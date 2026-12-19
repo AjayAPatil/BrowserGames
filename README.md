@@ -4,6 +4,16 @@ Zero-dependency browser games you can play directly in the browser on Windows an
 
 **Play online:** https://ajayapatil.github.io/BrowserGames/
 
+## Install as an App (Windows & Mobile)
+
+This site is a subpath-safe Progressive Web App (PWA) with offline caching via `manifest.webmanifest` and `service-worker.js`.
+
+- **Windows (Microsoft Edge / Google Chrome):** Open the site, then click the **Install App** button (or the install icon in the address bar) to add **Graph Paper Games** to your Start menu, taskbar, and desktop. Right-click the taskbar icon for quick shortcuts to Snake, Memory Match, Paper Plane Adventure, and Kids Academy.
+- **Android (Chrome / Edge):** Open the site and tap **Install App** (or menu **⋮ → Install app / Add to Home screen**).
+- **iPhone / iPad (Safari):** Open the site, tap **Share**, then choose **Add to Home Screen**.
+
+> **Note:** `kids-academy/` also includes its own standalone manifest and service worker if you want to install **Kids Academy** directly as a separate app.
+
 ## Games
 
 ### Graph Paper Kids Academy (`./kids-academy/`)

@@ -4,7 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Zero-dependency browser games you can play instantly on desktop and mobile.">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23e8eef2'/%3E%3Cpath d='M8 16h12v-4h4v8H8z' fill='%231d2b53'/%3E%3Ccircle cx='11' cy='10' r='3' fill='%23e4572e'/%3E%3C/svg%3E">
+<meta name="application-name" content="Graph Paper Games">
+<meta name="theme-color" content="#e8eef2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14202b" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Games">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon-180.png">
 <title>Games Archive</title>
 <style>
   :root {
@@ -42,7 +52,7 @@
     display: flex;
     flex-direction: column;
     min-height: 100vh;
-    padding: 24px 16px;
+    padding: calc(24px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
   }
   main {
     width: 100%;
@@ -141,6 +151,55 @@
     padding: 1px 6px;
     border-radius: 4px;
   }
+  .install-area {
+    margin-top: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .install-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: .92rem;
+    font-weight: 700;
+    color: #ffffff;
+    background: var(--ink);
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+    padding: 7px 14px;
+    transition: background .15s ease, border-color .15s ease, transform .1s ease;
+  }
+  @media (prefers-color-scheme: dark) {
+    .install-btn {
+      color: #14202b;
+    }
+  }
+  .install-btn:hover,
+  .install-btn:focus-visible {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+    outline: none;
+    transform: translateY(-1px);
+  }
+  .install-btn[hidden],
+  .install-tip[hidden] {
+    display: none;
+  }
+  .install-tip {
+    max-width: 380px;
+    font-size: .84rem;
+    line-height: 1.4;
+    color: var(--text);
+    background: var(--card);
+    border: 1.5px solid var(--ink);
+    border-radius: 6px;
+    padding: 8px 12px;
+  }
   footer {
     text-align: center;
     margin-top: 32px;
@@ -154,6 +213,13 @@
   <main>
     <header>
       <h1>Games</h1>
+      <div class="install-area">
+        <button type="button" id="install-app-btn" class="install-btn" hidden>
+          <span aria-hidden="true">&#8681;</span>
+          <span>Install App</span>
+        </button>
+        <p id="install-tip" class="install-tip" role="status" hidden></p>
+      </div>
     </header>
 
     <section class="game-section" aria-labelledby="game-1">
@@ -234,5 +300,89 @@
   </main>
 
   <footer>Created by AjayPatil</footer>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const isStandalone =
+        window.matchMedia("(display-mode: standalone)").matches ||
+        window.navigator.standalone === true;
+
+      const installBtn = document.getElementById("install-app-btn");
+      const installTip = document.getElementById("install-tip");
+      let deferredPrompt = null;
+
+      function showTip(message) {
+        if (!installTip) return;
+        installTip.textContent = message;
+        installTip.hidden = false;
+      }
+
+      if (!isStandalone && installBtn) {
+        const ua = window.navigator.userAgent || "";
+        const isIOS = /iPad|iPhone|iPod/.test(ua) || (window.navigator.platform === "MacIntel" && window.navigator.maxTouchPoints > 1);
+        const isSafari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
+
+        // Windows (Edge/Chrome) & Android (Chrome/Edge) native install prompt
+        window.addEventListener("beforeinstallprompt", (event) => {
+          event.preventDefault();
+          deferredPrompt = event;
+          installBtn.hidden = false;
+          if (installTip) installTip.hidden = true;
+        });
+
+        // iOS Safari fallback (does not fire beforeinstallprompt)
+        if (isIOS && isSafari) {
+          installBtn.hidden = false;
+        }
+
+        installBtn.addEventListener("click", async () => {
+          if (deferredPrompt) {
+            installBtn.disabled = true;
+            deferredPrompt.prompt();
+            try {
+              const choice = await deferredPrompt.userChoice;
+              if (choice && choice.outcome === "accepted") {
+                installBtn.hidden = true;
+              }
+            } finally {
+              deferredPrompt = null;
+              installBtn.disabled = false;
+            }
+            return;
+          }
+
+          if (isIOS && isSafari) {
+            if (!installTip.hidden) {
+              installTip.hidden = true;
+            } else {
+              showTip("On iPhone/iPad: tap Share, then choose \"Add to Home Screen\".");
+            }
+          }
+        });
+
+        window.addEventListener("appinstalled", () => {
+          deferredPrompt = null;
+          installBtn.hidden = true;
+          showTip("App installed! Launch it anytime from your Start menu or home screen.");
+        });
+      }
+
+      // Register offline service worker (safe on GitHub Pages subpaths and localhost)
+      if (
+        "serviceWorker" in navigator &&
+        (window.location.protocol === "https:" ||
+          window.location.hostname === "localhost" ||
+          window.location.hostname === "127.0.0.1")
+      ) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./service-worker.js", { scope: "./" }).catch(() => {
+            // Silently ignore if service workers are unavailable
+          });
+        });
+      }
+    })();
+  </script>
 </body>
 </html>
