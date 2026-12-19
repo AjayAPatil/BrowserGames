@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="description" content="Graph Paper Paper Plane Adventure — Fly your paper plane, dodge obstacles, collect stars and travel as far as possible! Zero-dependency offline browser game.">
+  <meta name="theme-color" content="#f4f8fc">
+  <title>Graph Paper Paper Plane Adventure</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/icons/favicon.svg">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <!-- Full-viewport live game canvas (also animates gently behind main menu) -->
+  <canvas id="game-canvas" aria-label="Graph Paper Paper Plane Adventure game area"></canvas>
+
+  <!-- Screen-reader live status announcements -->
+  <div id="sr-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- ======================== MAIN MENU SCREEN ======================== -->
+  <section id="menu-screen" class="screen menu-screen" aria-labelledby="game-logo-title">
+    <div class="notebook-sheet menu-sheet">
+      <!-- Decorative notebook binder holes -->
+      <div class="binder-holes" aria-hidden="true">
+        <span></span><span></span><span></span><span></span>
+      </div>
+
+      <header class="menu-header">
+        <div class="kicker-row">
+          <span class="logo-kicker">GraphPaper Games</span>
+          <span class="best-pill" id="menu-best-pill" title="Best score for selected mode and difficulty">
+            <span aria-hidden="true">🏆</span>
+            <span>Best: <strong id="menu-best-value">0</strong></span>
+          </span>
+        </div>
+        <h1 id="game-logo-title" class="logo-title">Paper Plane Adventure</h1>
+        <div class="hero-wrap" aria-hidden="true">
+          <img class="hero-plane-img" src="./assets/images/paper-plane-hero.svg" alt="" width="240" height="104">
+        </div>
+        <p class="menu-tagline">Fly your paper plane, dodge obstacles, collect stars &amp; travel as far as possible!</p>
+      </header>
+
+      <div class="menu-section">
+        <h2 class="section-label" id="mode-heading">Game Mode</h2>
+        <div class="selector-grid mode-grid" role="radiogroup" aria-labelledby="mode-heading" id="mode-options">
+          <button type="button" class="select-chip" role="radio" aria-checked="true" data-mode="classic">
+            <span class="chip-title">Classic</span>
+            <span class="chip-meta">Endless flight</span>
+          </button>
+          <button type="button" class="select-chip" role="radio" aria-checked="false" data-mode="challenge">
+            <span class="chip-title">Challenge</span>
+            <span class="chip-meta">Target goals</span>
+          </button>
+          <button type="button" class="select-chip" role="radio" aria-checked="false" data-mode="relax">
+            <span class="chip-title">Relax</span>
+            <span class="chip-meta">No game over</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="menu-section">
+        <h2 class="section-label" id="difficulty-heading">Difficulty</h2>
+        <div class="selector-grid difficulty-grid" role="radiogroup" aria-labelledby="difficulty-heading" id="difficulty-options">
+          <button type="button" class="select-chip" role="radio" aria-checked="false" data-difficulty="beginner">
+            <span class="chip-title">Beginner</span>
+            <span class="chip-meta">Easy glide</span>
+          </button>
+          <button type="button" class="select-chip" role="radio" aria-checked="true" data-difficulty="normal">
+            <span class="chip-title">Normal</span>
+            <span class="chip-meta">Balanced</span>
+          </button>
+          <button type="button" class="select-chip" role="radio" aria-checked="false" data-difficulty="hard">
+            <span class="chip-title">Hard</span>
+            <span class="chip-meta">Fast pace</span>
+          </button>
+          <button type="button" class="select-chip" role="radio" aria-checked="false" data-difficulty="extreme">
+            <span class="chip-title">Extreme</span>
+            <span class="chip-meta">Ace pilot</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="menu-primary-action">
+        <button type="button" id="btn-play" class="btn btn-primary btn-play">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5.5v13l10-6.5z" fill="currentColor"/></svg>
+          <span id="btn-play-label">Play Flight</span>
+        </button>
+      </div>
+
+      <div class="menu-actions-row">
+        <button type="button" id="btn-how-to-play" class="btn btn-secondary">
+          <span aria-hidden="true">?</span>
+          <span>How to Play</span>
+        </button>
+        <button type="button" id="btn-best-scores" class="btn btn-secondary">
+          <span aria-hidden="true">★</span>
+          <span>Best Scores</span>
+        </button>
+        <button type="button" id="btn-menu-sound" class="btn btn-secondary" aria-pressed="true">
+          <span class="sound-icon" aria-hidden="true">🔊</span>
+          <span class="sound-label">Sound ON</span>
+        </button>
+      </div>
+
+      <div class="menu-options-strip">
+        <label class="toggle-chip" for="chk-touch-controls">
+          <input type="checkbox" id="chk-touch-controls">
+          <span class="toggle-box" aria-hidden="true"></span>
+          <span>On-screen Up/Down buttons</span>
+        </label>
+      </div>
+
+      <footer class="menu-footer">
+        <a href="../index.html" class="back-home-link">
+          <span aria-hidden="true">←</span>
+          <span>Back to GraphPaper Games</span>
+        </a>
+      </footer>
+    </div>
+  </section>
+
+  <!-- ======================== GAMEPLAY HUD ======================== -->
+  <div id="hud" class="hud hidden" aria-label="Flight HUD">
+    <div class="hud-top">
+      <div class="hud-stats">
+        <div class="hud-pill hud-score" aria-label="Score">
+          <span class="hud-label">Score</span>
+          <span class="hud-value" id="hud-score">0</span>
+        </div>
+        <div class="hud-pill hud-dist" aria-label="Distance">
+          <span class="hud-label">Dist</span>
+          <span class="hud-value"><span id="hud-distance">0</span>m</span>
+        </div>
+        <div class="hud-pill hud-stars" aria-label="Stars collected">
+          <span class="hud-icon" aria-hidden="true">★</span>
+          <span class="hud-value" id="hud-stars">0</span>
+        </div>
+      </div>
+
+      <div class="hud-controls">
+        <button type="button" id="btn-hud-sound" class="icon-btn" aria-label="Toggle sound" aria-pressed="true" title="Sound (M)">
+          <span class="sound-icon" aria-hidden="true">🔊</span>
+        </button>
+        <button type="button" id="btn-pause" class="icon-btn" aria-label="Pause game" title="Pause (P / Esc)">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <rect x="6" y="5" width="4.5" height="14" rx="1.2" fill="currentColor"/>
+            <rect x="13.5" y="5" width="4.5" height="14" rx="1.2" fill="currentColor"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Challenge objective bar (visible only in Challenge mode) -->
+    <div id="challenge-bar" class="challenge-bar hidden" aria-label="Challenge objectives">
+      <span class="challenge-stage" id="challenge-stage-label">Stage 1</span>
+      <div class="challenge-goal">
+        <span aria-hidden="true">📏</span>
+        <span id="challenge-dist-text">0/200m</span>
+        <div class="mini-track"><div class="mini-fill dist-fill" id="challenge-dist-fill"></div></div>
+      </div>
+      <div class="challenge-goal">
+        <span aria-hidden="true">★</span>
+        <span id="challenge-star-text">0/12</span>
+        <div class="mini-track"><div class="mini-fill star-fill" id="challenge-star-fill"></div></div>
+      </div>
+      <div class="challenge-lives" id="challenge-lives" aria-label="Remaining hits">♥♥♥</div>
+    </div>
+
+    <!-- Active mode badge (Relax / Streak) -->
+    <div class="hud-sub-row">
+      <div id="relax-badge" class="status-tag relax-tag hidden">Relax Mode · No Game Over</div>
+      <div id="streak-badge" class="status-tag streak-tag hidden">★ Streak ×<span id="streak-count">0</span></div>
+      <div id="active-powerups" class="powerup-strip" aria-live="polite"></div>
+    </div>
+
+    <!-- First-flight gentle hint (fades out after first input) -->
+    <div id="flight-hint" class="flight-hint hidden" aria-hidden="true">
+      <span class="hint-desktop">Hold <kbd>Space</kbd> / <kbd>↑</kbd> / Click to fly up · <kbd>↓</kbd> to dive</span>
+      <span class="hint-mobile">Touch &amp; hold anywhere to fly up · Release to glide down</span>
+    </div>
+
+    <!-- Optional on-screen Up/Down buttons -->
+    <div id="touch-pad" class="touch-pad hidden" aria-label="On-screen flight controls">
+      <button type="button" id="btn-touch-down" class="touch-btn touch-down" aria-label="Fly down">
+        <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M12 17l-7-8h14z" fill="currentColor"/></svg>
+        <span>DOWN</span>
+      </button>
+      <button type="button" id="btn-touch-up" class="touch-btn touch-up" aria-label="Fly up">
+        <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M12 7l7 8H5z" fill="currentColor"/></svg>
+        <span>UP</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ======================== PAUSE OVERLAY ======================== -->
+  <div id="pause-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+    <div class="notebook-sheet modal-sheet compact-sheet">
+      <div class="binder-holes" aria-hidden="true">
+        <span></span><span></span><span></span>
+      </div>
+      <h2 id="pause-title" class="modal-title">Flight Paused</h2>
+      <p class="modal-subtitle" id="pause-meta">Classic · Normal</p>
+
+      <div class="modal-stack-actions">
+        <button type="button" id="btn-resume" class="btn btn-primary">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5.5v13l10-6.5z" fill="currentColor"/></svg>
+          <span>Resume Flight</span>
+        </button>
+        <button type="button" id="btn-pause-restart" class="btn btn-secondary">
+          <span aria-hidden="true">↻</span>
+          <span>Restart</span>
+        </button>
+        <button type="button" id="btn-pause-menu" class="btn btn-secondary">
+          <span aria-hidden="true">⌂</span>
+          <span>Main Menu</span>
+        </button>
+      </div>
+
+      <div class="modal-toggles">
+        <button type="button" id="btn-pause-sound" class="btn btn-ghost" aria-pressed="true">
+          <span class="sound-icon" aria-hidden="true">🔊</span>
+          <span class="sound-label">Sound ON</span>
+        </button>
+        <button type="button" id="btn-pause-touch" class="btn btn-ghost" aria-pressed="false">
+          <span aria-hidden="true">🎮</span>
+          <span id="pause-touch-label">On-screen Buttons: OFF</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== GAME OVER / STAGE CLEAR OVERLAY ======================== -->
+  <div id="gameover-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
+    <div class="notebook-sheet modal-sheet compact-sheet gameover-sheet">
+      <div class="binder-holes" aria-hidden="true">
+        <span></span><span></span><span></span>
+      </div>
+
+      <div id="new-record-ribbon" class="record-ribbon hidden">★ NEW RECORD! ★</div>
+      <div id="gameover-emoji" class="gameover-emoji" aria-hidden="true">✈️</div>
+      <h2 id="gameover-title" class="modal-title">Game Over</h2>
+      <p class="modal-subtitle" id="gameover-subtitle">Paper plane crumpled!</p>
+
+      <div class="results-grid">
+        <div class="result-card highlight">
+          <span class="result-label">Final Score</span>
+          <span class="result-value" id="res-score">0</span>
+        </div>
+        <div class="result-card">
+          <span class="result-label">Distance</span>
+          <span class="result-value" id="res-distance">0m</span>
+        </div>
+        <div class="result-card">
+          <span class="result-label">Stars</span>
+          <span class="result-value" id="res-stars">0</span>
+        </div>
+        <div class="result-card">
+          <span class="result-label">Best Score</span>
+          <span class="result-value" id="res-best">0</span>
+        </div>
+      </div>
+
+      <p id="res-bonus-note" class="bonus-note hidden"></p>
+
+      <div class="modal-stack-actions">
+        <button type="button" id="btn-next-stage" class="btn btn-success hidden">
+          <span aria-hidden="true">➜</span>
+          <span id="btn-next-stage-label">Next Stage</span>
+        </button>
+        <button type="button" id="btn-play-again" class="btn btn-primary">
+          <span aria-hidden="true">↻</span>
+          <span id="btn-play-again-label">Play Again</span>
+        </button>
+        <button type="button" id="btn-gameover-menu" class="btn btn-secondary">
+          <span aria-hidden="true">⌂</span>
+          <span>Main Menu</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== HOW TO PLAY MODAL ======================== -->
+  <div id="help-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <div class="notebook-sheet modal-sheet info-sheet">
+      <div class="binder-holes" aria-hidden="true">
+        <span></span><span></span><span></span>
+      </div>
+      <div class="modal-header-row">
+        <h2 id="help-title" class="modal-title">How to Play</h2>
+        <button type="button" class="close-btn" data-close-modal="help-modal" aria-label="Close How to Play">✕</button>
+      </div>
+
+      <div class="info-content">
+        <div class="info-block">
+          <h3>Controls</h3>
+          <ul>
+            <li><strong>Mobile:</strong> Touch &amp; hold anywhere to climb up. Release to glide down. Enable optional <em>Up/Down buttons</em> on the menu or pause screen.</li>
+            <li><strong>Desktop:</strong> Hold <kbd>Space</kbd>, <kbd>↑</kbd>, <kbd>W</kbd>, or Mouse Click to climb up. Hold <kbd>↓</kbd> or <kbd>S</kbd> to dive faster.</li>
+            <li><strong>Shortcuts:</strong> <kbd>P</kbd> / <kbd>Esc</kbd> to pause · <kbd>M</kbd> to toggle sound.</li>
+          </ul>
+        </div>
+
+        <div class="info-block">
+          <h3>Collectibles &amp; Scoring</h3>
+          <div class="legend-grid">
+            <div class="legend-item"><span class="swatch star-silver">★</span><span>Silver Star · <strong>+10</strong></span></div>
+            <div class="legend-item"><span class="swatch star-gold">★</span><span>Gold Star · <strong>+25</strong></span></div>
+            <div class="legend-item"><span class="swatch token-ap">A+</span><span>Bonus Token · <strong>+50</strong></span></div>
+            <div class="legend-item"><span class="swatch dist-swatch">m</span><span>Distance · <strong>+1 / 10m</strong></span></div>
+          </div>
+          <p class="info-note">Collect consecutive stars quickly to trigger streak bonuses!</p>
+        </div>
+
+        <div class="info-block">
+          <h3>Power-Ups</h3>
+          <div class="legend-grid">
+            <div class="legend-item"><span class="pu-badge pu-shield">🛡</span><span><strong>Shield:</strong> Blocks 1 crash</span></div>
+            <div class="legend-item"><span class="pu-badge pu-slow">⏱</span><span><strong>Slow Motion:</strong> Slower obstacles</span></div>
+            <div class="legend-item"><span class="pu-badge pu-magnet">🧲</span><span><strong>Magnet:</strong> Pulls nearby stars</span></div>
+            <div class="legend-item"><span class="pu-badge pu-double">2×</span><span><strong>Double Score:</strong> 2× star points</span></div>
+          </div>
+        </div>
+
+        <div class="info-block">
+          <h3>Game Modes</h3>
+          <ul>
+            <li><strong>Classic:</strong> Endless notebook flight — one crash ends the run.</li>
+            <li><strong>Challenge:</strong> Reach distance &amp; star goals with 3 hits allowed to clear stages for bonus points.</li>
+            <li><strong>Relax:</strong> Zero game over! Gently bounce off desk obstacles and enjoy collecting stars.</li>
+          </ul>
+        </div>
+
+        <div class="info-block">
+          <h3>Watch Out For</h3>
+          <p class="info-note">Pencils, notebook erasers, wooden rulers, paper clips, falling books (watch the red arrow warning!), flying crumpled paper balls, spiral notebook barriers, and moving obstacles.</p>
+        </div>
+      </div>
+
+      <div class="modal-footer-actions">
+        <button type="button" class="btn btn-primary" data-close-modal="help-modal">Got it!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== BEST SCORES & STATS MODAL ======================== -->
+  <div id="scores-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="scores-title">
+    <div class="notebook-sheet modal-sheet info-sheet">
+      <div class="binder-holes" aria-hidden="true">
+        <span></span><span></span><span></span>
+      </div>
+      <div class="modal-header-row">
+        <h2 id="scores-title" class="modal-title">Best Scores &amp; Stats</h2>
+        <button type="button" class="close-btn" data-close-modal="scores-modal" aria-label="Close Best Scores">✕</button>
+      </div>
+
+      <div class="stats-summary" id="stats-summary">
+        <div class="stat-box"><span class="stat-num" id="stat-flights">0</span><span class="stat-lbl">Flights</span></div>
+        <div class="stat-box"><span class="stat-num" id="stat-dist">0m</span><span class="stat-lbl">Total Dist</span></div>
+        <div class="stat-box"><span class="stat-num" id="stat-stars">0</span><span class="stat-lbl">Total Stars</span></div>
+        <div class="stat-box"><span class="stat-num" id="stat-cleared">0</span><span class="stat-lbl">Stages Won</span></div>
+      </div>
+
+      <div class="scores-table-wrap">
+        <table class="scores-table">
+          <thead>
+            <tr>
+              <th>Difficulty</th>
+              <th>Classic</th>
+              <th>Challenge</th>
+              <th>Relax</th>
+            </tr>
+          </thead>
+          <tbody id="scores-table-body">
+            <!-- Populated by script.js -->
+          </tbody>
+        </table>
+      </div>
+
+      <div class="modal-footer-actions space-between">
+        <button type="button" id="btn-reset-scores" class="btn btn-danger-ghost">Clear Saved Data</button>
+        <button type="button" class="btn btn-primary" data-close-modal="scores-modal">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./script.js"></script>
+</body>
+</html>
