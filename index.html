@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Games Archive</title>
+<style>
+  :root {
+    --paper: #e8eef2;
+    --grid: #c5d3dd;
+    --ink: #1d2b53;
+    --accent: #e4572e;
+    --text: #1d2b53;
+    --card: #ffffff;
+    --muted: #52667a;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #14202b;
+      --grid: #25374a;
+      --ink: #8fd3ff;
+      --accent: #ff7a4d;
+      --text: #d8e6f2;
+      --card: #1d2e40;
+      --muted: #8fa6bc;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background-color: var(--paper);
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 22px 22px;
+    color: var(--text);
+    font-family: "Trebuchet MS", system-ui, sans-serif;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    padding: 24px 16px;
+  }
+  main {
+    width: 100%;
+    max-width: 560px;
+    margin: 0 auto;
+    flex: 1;
+  }
+  header {
+    text-align: center;
+    margin-bottom: 28px;
+  }
+  h1 {
+    margin: 0;
+    font-size: 1.9rem;
+    font-weight: 700;
+    letter-spacing: .02em;
+    color: var(--ink);
+  }
+  .game-section {
+    background: var(--card);
+    border: 2.5px solid var(--ink);
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin-bottom: 18px;
+  }
+  .game-title {
+    margin: 0 0 10px 0;
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .version-list {
+    list-style: none;
+    margin: 0;
+    padding-left: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .version-list a {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    text-decoration: none;
+    color: var(--text);
+    font-size: 1rem;
+    font-weight: 600;
+    padding: 6px 12px;
+    border: 1.5px solid var(--grid);
+    border-radius: 6px;
+    background: var(--paper);
+    transition: border-color .15s ease, color .15s ease, transform .1s ease;
+  }
+  .version-list a:hover,
+  .version-list a:focus-visible {
+    border-color: var(--accent);
+    color: var(--accent);
+    outline: none;
+    transform: translateX(3px);
+  }
+  .version-note {
+    font-size: .82rem;
+    font-weight: 400;
+    color: var(--muted);
+  }
+  .badge {
+    font-size: .7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    background: var(--accent);
+    color: #ffffff;
+    padding: 1px 6px;
+    border-radius: 4px;
+  }
+  footer {
+    text-align: center;
+    margin-top: 32px;
+    padding-top: 12px;
+    font-size: .9rem;
+    color: var(--muted);
+  }
+</style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Games</h1>
+    </header>
+
+    <section class="game-section" aria-labelledby="game-1">
+      <h2 class="game-title" id="game-1">Graph Paper Snake</h2>
+      <ul class="version-list">
+        <li>
+          <a href="./Snake/snake-v8.html">v8 <span class="badge">Latest</span> <span class="version-note">— Full-screen swipe, mouse steer, hold boost &amp; auto-pause</span></a>
+        </li>
+        <li>
+          <a href="./Snake/snake-v7.html">v7 <span class="version-note">— Auto speed up toggle &amp; updated food legend</span></a>
+        </li>
+        <li>
+          <a href="./Snake/snake-v6.html">v6 <span class="version-note">— Fixed speed &amp; adjustable speed slider</span></a>
+        </li>
+        <li>
+          <a href="./Snake/snake-v5.html">v5 <span class="version-note">— Multiple red foods &amp; 40-pt golden food</span></a>
+        </li>
+        <li>
+          <a href="./Snake/snake-v4.html">v4 <span class="version-note">— Green &amp; red foods</span></a>
+        </li>
+        <li>
+          <a href="./Snake/snake-v3.html">v3 <span class="version-note">— Pause button &amp; golden food</span></a>
+        </li>
+        <li>
+          <a href="./Snake/snake-v2.html">v2 <span class="version-note">— Random obstacle blocks</span></a>
+        </li>
+        <li>
+          <a href="./Snake/snake-v1.html">v1 <span class="version-note">— Classic</span></a>
+        </li>
+      </ul>
+    </section>
+
+    <!-- Add new games below following the same structure -->
+    <!--
+    <section class="game-section" aria-labelledby="game-2">
+      <h2 class="game-title" id="game-2">Game2</h2>
+      <ul class="version-list">
+        <li><a href="./game2-v2.html">v2 <span class="badge">Latest</span></a></li>
+        <li><a href="./game2-v1.html">v1</a></li>
+      </ul>
+    </section>
+    -->
+  </main>
+
+  <footer>Created by AjayPatil</footer>
+</body>
+</html>
