@@ -6,6 +6,29 @@ Zero-dependency browser games you can play directly in the browser on Windows an
 
 ## Games
 
+### Graph Paper Kids Academy (`./kids-academy/`)
+
+A colorful, mobile-first, offline-ready educational notebook game for children aged 4–5 supporting **English** and **Marathi (मराठी)** with zero frameworks, zero external CDNs, and zero ads.
+
+- **Level 1 — Apple Garden:** Fully playable guided introduction to `A a` / Apple (सफरचंद), audio cues, identifying `A` from `A/B/C`, finger tracing `A`, counting 5 apples (`3`, `5`, `4`), and star/sticker reward.
+- **Alphabet Adventure (A–Z):** Uppercase & lowercase letters, custom local SVG illustrations for all 26 letters, English & Marathi words, phonetic sounds, finger tracing with optional stroke arrows, and 3-option matching quiz.
+- **Number Explorer (1–20):** Large numerals, English & Marathi Devanagari names (`एक`–`वीस`), interactive tap-to-count objects, finger tracing, number quiz, ascending order game, and missing number sequence game.
+- **Counting Garden (1–20):** 8 cute hand-drawn object types (apples, bananas, flowers, stars, balls, butterflies, fish, cats), bilingual questions, interactive tap-to-count chimes, gentle hints, star rewards, and accuracy tracking.
+- **Play & Learn (Stages 1–5):** Progressive mastery-gated stages (`A–E / 1–5`, `F–J / 6–10`, `K–O / 11–15`, `P–T / 16–20`, `U–Z / 1–20`) with a Revision Quiz before unlocking the next stage.
+- **Progress, Stickers & Parent Settings:** LocalStorage persistence (stars, streaks, stickers, mastery, counting accuracy) with adult math confirmation required to reset progress. No back button to the main Games Archive inside Kids Academy.
+- **Offline PWA Support:** Relative-path `manifest.webmanifest`, local PNG icons (`192`, `512`, maskable, Apple touch), local `.wav` sound effects, and versioned `service-worker.js` safe for GitHub Pages subpaths.
+
+#### Optional Local Voice Recordings
+Local sound effects are pre-generated in `kids-academy/assets/audio/effects/`. To add custom human-recorded English or Marathi voice clips, place MP3/WAV files in `kids-academy/assets/audio/english/` or `kids-academy/assets/audio/marathi/` (see each folder's `README.txt` for filenames) and list them in `window.GPKA.AUDIO_FILES` inside `kids-academy/js/audio-manager.js`. Without custom voice files, the app gracefully uses offline-capable device `speechSynthesis` (when available) plus Web Audio musical cues with zero 404 console errors.
+
+#### GitHub Pages Deployment
+All paths in `kids-academy/` are relative (`./...`), so it works out of the box both locally and under any GitHub Pages repository subpath (e.g., `https://ajayapatil.github.io/BrowserGames/kids-academy/`).
+1. Push the repository to GitHub.
+2. Open **Settings → Pages** and select your default branch (`main`) and root folder (`/`).
+3. Wait for deployment, then open `<your-pages-url>/kids-academy/` on Android Chrome to install it as an offline PWA (**Add to Home screen**).
+
+---
+
 ### Graph Paper Snake (`v1`–`v9`)
 
 Classic Snake styled like an engineering graph-paper notebook with automatic light/dark mode.

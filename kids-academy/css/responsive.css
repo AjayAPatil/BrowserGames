@@ -1,0 +1,142 @@
+/* ============================================================================
+   Graph Paper Kids Academy — Responsive Full-Screen Zero-Scroll Rules
+   ============================================================================ */
+
+/* Narrow mobile phones (<= 480px) */
+@media (max-width: 480px) {
+  .pill-label {
+    display: none;
+  }
+
+  .header-title {
+    font-size: 0.88rem;
+  }
+
+  .letter-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .stickers-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Very small phones (<= 360px) */
+@media (max-width: 360px) {
+  .header-title {
+    display: none;
+  }
+
+  .featured-desc {
+    display: none;
+  }
+
+  .letter-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+  }
+}
+
+/* Tablets & Desktops (>= 680px) — Spacious edge-to-edge full-screen grid */
+@media (min-width: 680px) {
+  .screen-root {
+    padding: clamp(10px, 1.8vh, 18px) clamp(18px, 3vw, 40px) clamp(12px, 2vh, 20px);
+  }
+
+  /* Home cards side-by-side filling the full viewport */
+  .home-main-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: 1fr;
+    gap: clamp(12px, 2vw, 22px);
+  }
+
+  .learning-card {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto auto auto;
+    justify-items: center;
+    text-align: center;
+    padding: clamp(12px, 2.2vh, 24px) clamp(12px, 1.5vw, 20px);
+    gap: clamp(4px, 1vh, 10px);
+  }
+
+  .card-illustration {
+    grid-row: auto;
+    width: clamp(78px, 16vh, 148px);
+    height: clamp(78px, 16vh, 148px);
+  }
+
+  .card-title {
+    padding-right: 0;
+    font-size: clamp(1.15rem, 2.6vh, 1.55rem);
+  }
+
+  .card-progress-wrap {
+    width: 100%;
+    max-width: 240px;
+  }
+
+  /* Alphabet & Number tiles fit beautifully on widescreen */
+  .letter-grid {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: clamp(8px, 1.1vw, 14px);
+  }
+
+  /* Numbers 1-20 look balanced in 5x4 on tablet/desktop */
+  #screen-numbers .letter-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  /* Stages fit comfortably in 3x2 grid */
+  .stages-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: clamp(10px, 1.6vw, 16px);
+  }
+
+  /* Stickers 4x3 on tablet/desktop */
+  .stickers-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: clamp(8px, 1.4vh, 14px);
+  }
+
+  /* Counting garden 5x4 on desktop */
+  .garden-arena.many-items {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-rows: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Wide desktop (>= 1024px) */
+@media (min-width: 1024px) {
+  .stickers-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .letter-grid {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+}
+
+/* Short landscape phones (height <= 500px) */
+@media (max-height: 500px) {
+  .welcome-mascot {
+    height: 22vh;
+  }
+
+  .hero-art-box {
+    height: 18vh;
+  }
+
+  .card-sub {
+    display: none;
+  }
+
+  .letter-grid {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .stickers-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}

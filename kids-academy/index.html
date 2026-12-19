@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="description" content="Graph Paper Kids Academy — A colorful, offline-ready bilingual (English & Marathi) learning notebook for ages 4–5.">
+  <meta name="theme-color" content="#ff8a5b">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Kids Academy">
+
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./assets/icons/icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon-180.png">
+
+  <title>Graph Paper Kids Academy</title>
+
+  <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="./css/animations.css">
+  <link rel="stylesheet" href="./css/responsive.css">
+</head>
+<body>
+  <!-- Subtle floating confetti canvas for positive rewards -->
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- Main app shell -->
+  <div id="app" class="app-shell">
+
+    <!-- Persistent compact header (hidden on welcome screen) -->
+    <header id="app-header" class="top-bar hidden" role="banner">
+      <button type="button" id="btn-header-home" class="icon-pill-btn home-pill" aria-label="Home">
+        <span class="btn-emoji" aria-hidden="true">🏠</span>
+        <span class="pill-label" data-i18n="home">Home</span>
+      </button>
+
+      <div class="top-bar-center">
+        <span id="header-title" class="header-title">Graph Paper Kids Academy</span>
+      </div>
+
+      <div class="top-bar-actions">
+        <button type="button" id="btn-header-stars" class="star-counter-pill" aria-label="My stars">
+          <span class="star-icon" aria-hidden="true">⭐</span>
+          <span id="header-star-count">0</span>
+        </button>
+        <button type="button" id="btn-header-lang" class="icon-pill-btn lang-pill" aria-label="Switch language">
+          <span id="header-lang-label">मराठी</span>
+        </button>
+        <button type="button" id="btn-header-sound" class="icon-pill-btn sound-pill" aria-label="Toggle sound" aria-pressed="true">
+          <span id="header-sound-icon" aria-hidden="true">🔊</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Screens container -->
+    <main id="screen-root" class="screen-root" role="main">
+
+      <!-- SCREEN: WELCOME -->
+      <section id="screen-welcome" class="screen screen-welcome active" aria-labelledby="welcome-title">
+        <div class="welcome-notebook">
+          <div class="welcome-top-controls">
+            <div class="lang-toggle-group" role="group" aria-label="Language selection">
+              <button type="button" class="lang-chip active" data-lang="en">English</button>
+              <button type="button" class="lang-chip" data-lang="mr">मराठी</button>
+            </div>
+            <button type="button" id="btn-welcome-sound" class="sound-round-btn" aria-label="Toggle sound" aria-pressed="true">
+              <span id="welcome-sound-icon" aria-hidden="true">🔊</span>
+            </button>
+          </div>
+
+          <div class="welcome-mascot" id="welcome-mascot" aria-hidden="true"></div>
+
+          <h1 id="welcome-title" class="welcome-title" data-i18n="appTitle">Graph Paper Kids Academy</h1>
+          <p class="welcome-subtitle" data-i18n="welcomeSubtitle">Draw, count, and learn English &amp; मराठी!</p>
+
+          <button type="button" id="btn-start-learning" class="pencil-btn pencil-btn-primary pencil-btn-xl pulse-soft">
+            <span class="btn-emoji" aria-hidden="true">✏️</span>
+            <span data-i18n="startLearning">Start Learning</span>
+          </button>
+
+          <div class="welcome-badges" aria-hidden="true">
+            <span class="mini-tag tag-red">A–Z</span>
+            <span class="mini-tag tag-blue">1–20</span>
+            <span class="mini-tag tag-green">🍎</span>
+            <span class="mini-tag tag-yellow">⭐</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN: HOME -->
+      <section id="screen-home" class="screen screen-home" aria-labelledby="home-greeting">
+        <div class="home-header-row">
+          <div>
+            <h2 id="home-greeting" class="page-title" data-i18n="homeGreeting">Let's Learn &amp; Play!</h2>
+            <p class="page-subtitle" data-i18n="homeSubtitle">Pick a fun notebook activity</p>
+          </div>
+          <div class="streak-badge" id="home-streak-badge" title="Learning streak">
+            <span aria-hidden="true">🔥</span>
+            <span id="home-streak-count">0</span>
+          </div>
+        </div>
+
+        <!-- Featured First Playable Level: Apple Garden -->
+        <button type="button" id="card-apple-garden" class="featured-level-card">
+          <div class="featured-level-art" id="home-apple-art" aria-hidden="true"></div>
+          <div class="featured-level-info">
+            <span class="level-chip" data-i18n="level1Tag">Level 1 • Start Here!</span>
+            <strong class="featured-title" data-i18n="appleGardenTitle">Apple Garden</strong>
+            <span class="featured-desc" data-i18n="appleGardenDesc">Meet A a, trace A &amp; count 5 apples</span>
+          </div>
+          <span class="featured-status" id="apple-garden-badge" aria-hidden="true">▶</span>
+        </button>
+
+        <!-- Three large main learning cards -->
+        <div class="home-main-grid">
+          <button type="button" class="learning-card card-abc" data-go="alphabet">
+            <span class="card-corner-symbol" aria-hidden="true">ABC</span>
+            <div class="card-illustration" id="home-abc-art" aria-hidden="true"></div>
+            <strong class="card-title" data-i18n="alphabetTitle">Alphabet Adventure</strong>
+            <span class="card-sub" data-i18n="alphabetSub">A – Z Letters &amp; Sounds</span>
+            <div class="card-progress-wrap">
+              <div class="card-progress-bar"><div class="card-progress-fill" id="home-abc-bar" style="width:0%"></div></div>
+              <span class="card-progress-text" id="home-abc-progress">0/26</span>
+            </div>
+          </button>
+
+          <button type="button" class="learning-card card-123" data-go="numbers">
+            <span class="card-corner-symbol" aria-hidden="true">123</span>
+            <div class="card-illustration" id="home-123-art" aria-hidden="true"></div>
+            <strong class="card-title" data-i18n="numbersTitle">Number Explorer</strong>
+            <span class="card-sub" data-i18n="numbersSub">1 – 20 Numbers &amp; Order</span>
+            <div class="card-progress-wrap">
+              <div class="card-progress-bar"><div class="card-progress-fill" id="home-123-bar" style="width:0%"></div></div>
+              <span class="card-progress-text" id="home-123-progress">0/20</span>
+            </div>
+          </button>
+
+          <button type="button" class="learning-card card-count" data-go="counting">
+            <span class="card-corner-symbol" aria-hidden="true">1+1</span>
+            <div class="card-illustration" id="home-count-art" aria-hidden="true"></div>
+            <strong class="card-title" data-i18n="countingTitle">Counting Garden</strong>
+            <span class="card-sub" data-i18n="countingSub">Count Cute Objects 1–20</span>
+            <div class="card-progress-wrap">
+              <div class="card-progress-bar"><div class="card-progress-fill" id="home-count-bar" style="width:0%"></div></div>
+              <span class="card-progress-text" id="home-count-progress">0%</span>
+            </div>
+          </button>
+        </div>
+
+        <!-- Secondary large buttons -->
+        <div class="home-secondary-grid">
+          <button type="button" class="pencil-btn pencil-btn-purple secondary-tile" data-go="stages">
+            <span class="btn-emoji" aria-hidden="true">🗺️</span>
+            <span data-i18n="playAndLearn">Play &amp; Learn</span>
+          </button>
+          <button type="button" class="pencil-btn pencil-btn-yellow secondary-tile" data-go="progress">
+            <span class="btn-emoji" aria-hidden="true">🏆</span>
+            <span data-i18n="myProgress">My Progress</span>
+          </button>
+          <button type="button" class="pencil-btn pencil-btn-teal secondary-tile" data-go="settings">
+            <span class="btn-emoji" aria-hidden="true">⚙️</span>
+            <span data-i18n="settings">Settings</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- SCREEN: APPLE GARDEN (Level 1) -->
+      <section id="screen-apple-garden" class="screen" aria-label="Apple Garden"></section>
+
+      <!-- SCREEN: ALPHABET ADVENTURE -->
+      <section id="screen-alphabet" class="screen" aria-label="Alphabet Adventure"></section>
+
+      <!-- SCREEN: NUMBER EXPLORER -->
+      <section id="screen-numbers" class="screen" aria-label="Number Explorer"></section>
+
+      <!-- SCREEN: COUNTING GARDEN -->
+      <section id="screen-counting" class="screen" aria-label="Counting Garden"></section>
+
+      <!-- SCREEN: PLAY & LEARN (Stages 1–5) -->
+      <section id="screen-stages" class="screen" aria-label="Play and Learn Stages"></section>
+
+      <!-- SCREEN: MY PROGRESS -->
+      <section id="screen-progress" class="screen" aria-label="My Progress"></section>
+
+      <!-- SCREEN: PARENT SETTINGS -->
+      <section id="screen-settings" class="screen" aria-label="Parent Settings"></section>
+    </main>
+
+    <!-- Gentle floating toast / sticker notification -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- Reusable friendly celebration modal -->
+    <div id="celebrate-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="celebrate-title">
+      <div class="modal-card celebrate-card">
+        <div id="celebrate-art" class="celebrate-art" aria-hidden="true"></div>
+        <h3 id="celebrate-title" class="celebrate-title">Awesome!</h3>
+        <p id="celebrate-msg" class="celebrate-msg"></p>
+        <div id="celebrate-actions" class="celebrate-actions"></div>
+      </div>
+    </div>
+
+    <!-- Adult confirmation modal (for resetting progress) -->
+    <div id="parent-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="parent-modal-title">
+      <div class="modal-card parent-card">
+        <h3 id="parent-modal-title" class="modal-title" data-i18n="parentCheckTitle">Parent Check</h3>
+        <p id="parent-modal-desc" class="modal-desc"></p>
+        <div class="parent-math-box" id="parent-math-box">
+          <span id="parent-math-q" class="math-question">3 + 4 = ?</span>
+          <input type="number" id="parent-math-input" class="math-input" inputmode="numeric" placeholder="?" aria-label="Answer">
+        </div>
+        <p id="parent-modal-error" class="modal-error hidden"></p>
+        <div class="modal-btn-row">
+          <button type="button" id="btn-parent-cancel" class="pencil-btn pencil-btn-outline" data-i18n="cancel">Cancel</button>
+          <button type="button" id="btn-parent-confirm" class="pencil-btn pencil-btn-danger" data-i18n="confirmReset">Reset</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts loaded in clean dependency order (works on file://, localhost, and GitHub Pages subpath!) -->
+  <script defer src="./js/data/i18n-data.js"></script>
+  <script defer src="./js/data/illustrations.js"></script>
+  <script defer src="./js/data/alphabet-data.js"></script>
+  <script defer src="./js/data/number-data.js"></script>
+  <script defer src="./js/data/stages-data.js"></script>
+  <script defer src="./js/progress-manager.js"></script>
+  <script defer src="./js/language-manager.js"></script>
+  <script defer src="./js/audio-manager.js"></script>
+  <script defer src="./js/confetti.js"></script>
+  <script defer src="./js/tracing-game.js"></script>
+  <script defer src="./js/navigation.js"></script>
+  <script defer src="./js/apple-garden.js"></script>
+  <script defer src="./js/alphabet-game.js"></script>
+  <script defer src="./js/number-game.js"></script>
+  <script defer src="./js/counting-game.js"></script>
+  <script defer src="./js/stages-game.js"></script>
+  <script defer src="./js/app.js"></script>
+</body>
+</html>
