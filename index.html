@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Zero-dependency browser games you can play instantly on desktop and mobile.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23e8eef2'/%3E%3Cpath d='M8 16h12v-4h4v8H8z' fill='%231d2b53'/%3E%3Ccircle cx='11' cy='10' r='3' fill='%23e4572e'/%3E%3C/svg%3E">
 <title>Games Archive</title>
 <style>
   :root {
@@ -75,25 +77,47 @@
   .version-list {
     list-style: none;
     margin: 0;
-    padding-left: 22px;
+    padding: 0;
     display: flex;
     flex-direction: column;
     gap: 8px;
   }
   .version-list a {
-    display: inline-flex;
+    display: flex;
     align-items: center;
     flex-wrap: wrap;
+    width: 100%;
     gap: 6px 8px;
     text-decoration: none;
     color: var(--text);
     font-size: 1rem;
     font-weight: 600;
-    padding: 6px 12px;
+    padding: 8px 12px;
     border: 1.5px solid var(--grid);
     border-radius: 6px;
     background: var(--paper);
     transition: border-color .15s ease, color .15s ease, transform .1s ease;
+  }
+  .version-list a.latest-link {
+    border-color: var(--ink);
+    border-width: 2px;
+  }
+  .archive-details {
+    margin-top: 10px;
+  }
+  .archive-details summary {
+    cursor: pointer;
+    font-size: .88rem;
+    font-weight: 600;
+    color: var(--muted);
+    padding: 4px 2px;
+    user-select: none;
+  }
+  .archive-details summary:hover {
+    color: var(--ink);
+  }
+  .archive-details .version-list {
+    margin-top: 8px;
   }
   .version-list a:hover,
   .version-list a:focus-visible {
@@ -136,30 +160,38 @@
       <h2 class="game-title" id="game-1">Graph Paper Snake</h2>
       <ul class="version-list">
         <li>
-          <a href="./Snake/snake-v8.html">v8 <span class="badge">Latest</span> <span class="version-note">— Full-screen swipe, mouse steer, hold boost &amp; auto-pause</span></a>
-        </li>
-        <li>
-          <a href="./Snake/snake-v7.html">v7 <span class="version-note">— Auto speed up toggle &amp; updated food legend</span></a>
-        </li>
-        <li>
-          <a href="./Snake/snake-v6.html">v6 <span class="version-note">— Fixed speed &amp; adjustable speed slider</span></a>
-        </li>
-        <li>
-          <a href="./Snake/snake-v5.html">v5 <span class="version-note">— Multiple red foods &amp; 40-pt golden food</span></a>
-        </li>
-        <li>
-          <a href="./Snake/snake-v4.html">v4 <span class="version-note">— Green &amp; red foods</span></a>
-        </li>
-        <li>
-          <a href="./Snake/snake-v3.html">v3 <span class="version-note">— Pause button &amp; golden food</span></a>
-        </li>
-        <li>
-          <a href="./Snake/snake-v2.html">v2 <span class="version-note">— Random obstacle blocks</span></a>
-        </li>
-        <li>
-          <a href="./Snake/snake-v1.html">v1 <span class="version-note">— Classic</span></a>
+          <a class="latest-link" href="./Snake/snake-v9.html">v9 <span class="badge">Latest</span> <span class="version-note">— Full-screen grid, top menu bar, settings popup, click/tap pause &amp; performance upgrades</span></a>
         </li>
       </ul>
+      <details class="archive-details">
+        <summary>Previous versions (v1–v8)</summary>
+        <ul class="version-list">
+          <li>
+            <a href="./Snake/snake-v8.html">v8 <span class="version-note">— Full-screen swipe, mouse steer, hold boost &amp; auto-pause</span></a>
+          </li>
+          <li>
+            <a href="./Snake/snake-v7.html">v7 <span class="version-note">— Auto speed up toggle &amp; updated food legend</span></a>
+          </li>
+          <li>
+            <a href="./Snake/snake-v6.html">v6 <span class="version-note">— Fixed speed &amp; adjustable speed slider</span></a>
+          </li>
+          <li>
+            <a href="./Snake/snake-v5.html">v5 <span class="version-note">— Multiple red foods &amp; 40-pt golden food</span></a>
+          </li>
+          <li>
+            <a href="./Snake/snake-v4.html">v4 <span class="version-note">— Green &amp; red foods</span></a>
+          </li>
+          <li>
+            <a href="./Snake/snake-v3.html">v3 <span class="version-note">— Pause button &amp; golden food</span></a>
+          </li>
+          <li>
+            <a href="./Snake/snake-v2.html">v2 <span class="version-note">— Random obstacle blocks</span></a>
+          </li>
+          <li>
+            <a href="./Snake/snake-v1.html">v1 <span class="version-note">— Classic</span></a>
+          </li>
+        </ul>
+      </details>
     </section>
 
     <!-- Add new games below following the same structure -->
@@ -167,8 +199,8 @@
     <section class="game-section" aria-labelledby="game-2">
       <h2 class="game-title" id="game-2">Game2</h2>
       <ul class="version-list">
-        <li><a href="./game2-v2.html">v2 <span class="badge">Latest</span></a></li>
-        <li><a href="./game2-v1.html">v1</a></li>
+        <li><a class="latest-link" href="./Game2/game2-v2.html">v2 <span class="badge">Latest</span></a></li>
+        <li><a href="./Game2/game2-v1.html">v1</a></li>
       </ul>
     </section>
     -->
