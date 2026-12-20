@@ -7,7 +7,7 @@
 
   window.GPKA.I18N = {
     en: {
-      appTitle: "Graph Paper Kids Academy",
+      appTitle: "Kids Academy",
       welcomeSubtitle: "Draw, count, and learn English & मराठी!",
       startLearning: "Start Learning",
       home: "Home",
@@ -125,7 +125,7 @@
     },
 
     mr: {
-      appTitle: "ग्राफ पेपर किड्स अकॅडमी",
+      appTitle: "किड्स अकॅडमी",
       welcomeSubtitle: "काढा, मोजा आणि English व मराठी शिका!",
       startLearning: "शिकायला सुरुवात करा",
       home: "मुख्यपृष्ठ",

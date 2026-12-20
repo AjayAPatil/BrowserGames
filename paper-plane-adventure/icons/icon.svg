@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#f4f8fc" stroke="#1d2b53" stroke-width="3.5"/>
+  <!-- subtle graph grid lines -->
+  <g stroke="#bfd5e8" stroke-width="1.2">
+    <line x1="18" y1="4" x2="18" y2="60"/>
+    <line x1="32" y1="4" x2="32" y2="60"/>
+    <line x1="46" y1="4" x2="46" y2="60"/>
+    <line x1="4" y1="18" x2="60" y2="18"/>
+    <line x1="4" y1="32" x2="60" y2="32"/>
+    <line x1="4" y1="46" x2="60" y2="46"/>
+  </g>
+  <!-- dashed flight arc -->
+  <path d="M10 46 Q20 42 25 36" fill="none" stroke="#e4572e" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="3.5 4"/>
+  <!-- golden star -->
+  <polygon points="18,16 20,21 25,21 21,24.5 22.5,29.5 18,26.5 13.5,29.5 15,24.5 11,21 16,21" fill="#f4b400" stroke="#1d2b53" stroke-width="1.5" stroke-linejoin="round"/>
+  <!-- folded paper airplane -->
+  <g transform="rotate(-12 36 30)">
+    <!-- upper wing -->
+    <polygon points="14,34 54,23 28,39" fill="#ffffff" stroke="#1d2b53" stroke-width="2.4" stroke-linejoin="round"/>
+    <!-- underside shadow fold -->
+    <polygon points="28,39 54,23 32,46" fill="#d9e7f3" stroke="#1d2b53" stroke-width="2.4" stroke-linejoin="round"/>
+    <!-- center crease -->
+    <polygon points="14,34 54,23 26,33" fill="#ebf3fa" stroke="#1d2b53" stroke-width="1.8" stroke-linejoin="round"/>
+    <!-- lower fin -->
+    <polygon points="32,46 39,40 31,37" fill="#b8d0e6" stroke="#1d2b53" stroke-width="1.8" stroke-linejoin="round"/>
+    <!-- nose tip accent -->
+    <path d="M46 25.2 L54 23 L48.5 28" fill="#e4572e" opacity="0.9"/>
+  </g>
+</svg>

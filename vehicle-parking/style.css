@@ -353,7 +353,7 @@ kbd {
   background: rgba(20, 32, 43, 0.36);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
-  overflow-y: auto;
+  overflow: hidden;
 }
 
 .modal {
@@ -365,8 +365,8 @@ kbd {
   position: relative;
   width: 100%;
   max-width: 780px;
-  max-height: calc(100dvh - 20px - var(--sat) - var(--sab));
-  overflow-y: auto;
+  max-height: calc(100dvh - 16px - var(--sat) - var(--sab));
+  overflow: hidden;
   background: var(--paper-card);
   background-image:
     linear-gradient(to right, rgba(191, 213, 232, 0.25) 1px, transparent 1px),
@@ -374,7 +374,7 @@ kbd {
   background-size: 20px 20px;
   border: 3px solid var(--ink);
   border-radius: var(--radius-sheet);
-  padding: 18px 22px 16px 34px;
+  padding: clamp(10px, 1.8vh, 18px) clamp(14px, 2.2vw, 22px) clamp(10px, 1.6vh, 16px) 34px;
   box-shadow: var(--shadow-sheet);
 }
 

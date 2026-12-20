@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="description" content="Graph Paper Kids Academy — A colorful, offline-ready bilingual (English & Marathi) learning notebook for ages 4–5.">
-  <meta name="theme-color" content="#ff8a5b">
+  <meta name="description" content="Kids Academy — A colorful, offline-ready bilingual (English & Marathi) learning notebook for ages 4–5.">
+  <meta name="theme-color" content="#f4f8fc">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -15,7 +15,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon-180.png">
 
-  <title>Graph Paper Kids Academy</title>
+  <title>Kids Academy</title>
 
   <link rel="stylesheet" href="./css/style.css">
   <link rel="stylesheet" href="./css/animations.css">
@@ -36,7 +36,7 @@
       </button>
 
       <div class="top-bar-center">
-        <span id="header-title" class="header-title">Graph Paper Kids Academy</span>
+        <span id="header-title" class="header-title">Kids Academy</span>
       </div>
 
       <div class="top-bar-actions">
@@ -71,7 +71,7 @@
 
           <div class="welcome-mascot" id="welcome-mascot" aria-hidden="true"></div>
 
-          <h1 id="welcome-title" class="welcome-title" data-i18n="appTitle">Graph Paper Kids Academy</h1>
+          <h1 id="welcome-title" class="welcome-title" data-i18n="appTitle">Kids Academy</h1>
           <p class="welcome-subtitle" data-i18n="welcomeSubtitle">Draw, count, and learn English &amp; मराठी!</p>
 
           <button type="button" id="btn-start-learning" class="pencil-btn pencil-btn-primary pencil-btn-xl pulse-soft">
@@ -85,6 +85,7 @@
             <span class="mini-tag tag-green">🍎</span>
             <span class="mini-tag tag-yellow">⭐</span>
           </div>
+          <button type="button" id="pwa-install-btn" class="pencil-btn" hidden style="margin-top:8px;padding:7px 14px;font-size:0.86rem;background:#ebf3fa;border:2px solid #1d2b53;border-radius:10px;box-shadow:0 3px 0 rgba(29,43,83,0.18);">⬇ Install App</button>
         </div>
       </section>
 
@@ -236,5 +237,24 @@
   <script defer src="./js/counting-game.js"></script>
   <script defer src="./js/stages-game.js"></script>
   <script defer src="./js/app.js"></script>
+  <script>
+    (function () {
+      var isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+      var btn = document.getElementById("pwa-install-btn");
+      var dp = null;
+      if (!isStandalone && btn) {
+        var ua = navigator.userAgent || "";
+        var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+        var isSafari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
+        window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); dp = e; btn.hidden = false; });
+        if (isIOS && isSafari) btn.hidden = false;
+        btn.addEventListener("click", function () {
+          if (dp) { dp.prompt(); dp.userChoice.finally(function () { dp = null; btn.hidden = true; }); }
+          else if (isIOS && isSafari) { alert("On iPhone/iPad: tap Share, then choose \"Add to Home Screen\"."); }
+        });
+        window.addEventListener("appinstalled", function () { dp = null; btn.hidden = true; });
+      }
+    })();
+  </script>
 </body>
 </html>

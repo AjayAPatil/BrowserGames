@@ -4,21 +4,21 @@
    ============================================================================ */
 
 :root {
-  /* Graph-paper palette */
-  --paper-bg: #fffdf5;
+  /* Graph-paper palette (matches Paper Plane Adventure) */
+  --paper-bg: #f4f8fc;
   --paper-card: #ffffff;
-  --grid-minor: #dceaf4;
-  --grid-major: #c2d9ea;
-  --margin-line: #f5b7b1;
+  --grid-minor: #d9e7f3;
+  --grid-major: #bfd5e8;
+  --margin-line: #f2b7b2;
 
   /* Friendly ink & text */
-  --ink: #243b53;
-  --ink-soft: #4e657a;
-  --ink-muted: #70889c;
+  --ink: #1d2b53;
+  --ink-soft: #3c5178;
+  --ink-muted: #5b7189;
 
   /* Vibrant child-friendly pencil accents */
-  --coral: #ff6f59;
-  --coral-dark: #d94c37;
+  --coral: #e4572e;
+  --coral-dark: #b83d1a;
   --sunny: #ffd166;
   --sunny-dark: #d9a429;
   --sky: #4cc9f0;
@@ -33,8 +33,8 @@
   --pink-dark: #d15674;
   --orange: #ff9f43;
   --orange-dark: #d4761c;
-  --danger: #e85d75;
-  --danger-dark: #b83b52;
+  --danger: #d9384e;
+  --danger-dark: #a62235;
 
   /* Typography (system fonts supporting Latin + Devanagari Marathi offline) */
   --font-main: "Fredoka", "Comic Sans MS", "Chalkboard SE", "Trebuchet MS", "Noto Sans Devanagari", "Nirmala UI", "Kohinoor Devanagari", "Mangal", system-ui, sans-serif;
@@ -45,8 +45,8 @@
   --radius-md: 18px;
   --radius-lg: 24px;
   --radius-pill: 999px;
-  --shadow-card: 0 5px 0 rgba(36, 59, 83, 0.10), 0 8px 18px rgba(36, 59, 83, 0.07);
-  --shadow-soft: 0 3px 10px rgba(36, 59, 83, 0.08);
+  --shadow-card: 0 5px 0 rgba(29, 43, 83, 0.11), 0 10px 22px rgba(29, 43, 83, 0.08);
+  --shadow-soft: 0 3px 10px rgba(29, 43, 83, 0.08);
 }
 
 *,
@@ -72,7 +72,7 @@ body {
     linear-gradient(to bottom, var(--grid-major) 1px, transparent 1px),
     linear-gradient(to right, var(--grid-minor) 1px, transparent 1px),
     linear-gradient(to bottom, var(--grid-minor) 1px, transparent 1px);
-  background-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px;
+  background-size: 110px 110px, 110px 110px, 22px 22px, 22px 22px;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -131,9 +131,9 @@ input:focus-visible {
   justify-content: space-between;
   gap: 8px;
   padding: clamp(5px, 1vh, 9px) clamp(10px, 2vw, 22px);
-  background: rgba(255, 253, 245, 0.94);
+  background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(8px);
-  border-bottom: 3px dashed var(--grid-major);
+  border-bottom: 2.5px solid var(--ink);
 }
 
 .top-bar-center {
@@ -838,12 +838,12 @@ input:focus-visible {
 .stage-filter-row {
   flex: 0 0 auto;
   display: flex;
-  gap: 6px;
-  overflow-x: auto;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+  overflow: hidden;
   padding-bottom: 2px;
-  scrollbar-width: none;
 }
-.stage-filter-row::-webkit-scrollbar { display: none; }
 
 .filter-pill {
   flex-shrink: 0;

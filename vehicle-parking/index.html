@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="description" content="Graph Paper Vehicle Parking — Drive carefully, avoid obstacles and park your vehicle perfectly! Zero-dependency offline browser parking simulator.">
+  <meta name="description" content="Vehicle Parking — Drive carefully, avoid obstacles and park your vehicle perfectly! Zero-dependency offline browser parking simulator.">
   <meta name="theme-color" content="#f4f8fc">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Vehicle Parking">
-  <title>Graph Paper Vehicle Parking</title>
-  <link rel="manifest" href="../manifest.webmanifest">
-  <link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon-180.png">
-  <link rel="icon" type="image/svg+xml" href="./assets/icons/favicon.svg">
+  <title>Vehicle Parking</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon-180.png">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
@@ -254,7 +254,8 @@
           <button type="button" id="btn-open-howto" class="link-btn">How to Play</button>
           <button type="button" id="btn-open-stats" class="link-btn">Statistics</button>
           <button type="button" id="btn-toggle-guide-menu" class="link-btn">Guide: <strong id="menu-guide-val">ON</strong></button>
-          <a href="../index.html" class="link-btn home-link">← GraphPaper Games</a>
+          <button type="button" id="pwa-install-btn" class="link-btn" hidden>⬇ Install App</button>
+          <a href="../index.html" class="link-btn home-link">← Graph Paper Games</a>
         </div>
       </div>
     </section>
@@ -388,5 +389,27 @@
   </div>
 
   <script src="./script.js"></script>
+  <script>
+    (function () {
+      var isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+      var btn = document.getElementById("pwa-install-btn");
+      var dp = null;
+      if (!isStandalone && btn) {
+        var ua = navigator.userAgent || "";
+        var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+        var isSafari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
+        window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); dp = e; btn.hidden = false; });
+        if (isIOS && isSafari) btn.hidden = false;
+        btn.addEventListener("click", function () {
+          if (dp) { dp.prompt(); dp.userChoice.finally(function () { dp = null; btn.hidden = true; }); }
+          else if (isIOS && isSafari) { alert("On iPhone/iPad: tap Share, then choose \"Add to Home Screen\"."); }
+        });
+        window.addEventListener("appinstalled", function () { dp = null; btn.hidden = true; });
+      }
+      if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+        window.addEventListener("load", function () { navigator.serviceWorker.register("./service-worker.js", { scope: "./" }).catch(function () {}); });
+      }
+    })();
+  </script>
 </body>
 </html>

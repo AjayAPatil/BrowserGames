@@ -1110,13 +1110,13 @@ a:focus-visible {
 .notebook-modal {
   width: 100%;
   max-width: 440px;
-  max-height: 90dvh;
-  overflow-y: auto;
+  max-height: calc(100dvh - 20px);
+  overflow: hidden;
   background: var(--paper-card);
   border: 3px solid var(--ink);
   border-radius: var(--radius-sheet);
   box-shadow: 0 8px 0 rgba(29, 43, 83, 0.14), 0 18px 40px rgba(29, 43, 83, 0.22);
-  padding: 22px;
+  padding: clamp(12px, 2vh, 22px);
   animation: modalIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -1310,7 +1310,7 @@ a:focus-visible {
 
 .scores-table-wrap {
   width: 100%;
-  overflow-x: auto;
+  overflow: hidden;
 }
 
 .scores-table {

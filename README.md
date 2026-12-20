@@ -6,13 +6,19 @@ Zero-dependency browser games you can play directly in the browser on Windows an
 
 ## Install as an App (Windows & Mobile)
 
-This site is a subpath-safe Progressive Web App (PWA) with offline caching via `manifest.webmanifest` and `service-worker.js`.
+Both the **Graph Paper Games** hub and **each individual game** are subpath-safe Progressive Web Apps (PWAs) with their own `manifest.webmanifest`, `service-worker.js`, and bespoke icons—so you can install the hub or install any game separately.
 
-- **Windows (Microsoft Edge / Google Chrome):** Open the site, then click the **Install App** button (or the install icon in the address bar) to add **Graph Paper Games** to your Start menu, taskbar, and desktop. Right-click the taskbar icon for quick shortcuts to Snake, Memory Match, Paper Plane Adventure, and Kids Academy.
-- **Android (Chrome / Edge):** Open the site and tap **Install App** (or menu **⋮ → Install app / Add to Home screen**).
-- **iPhone / iPad (Safari):** Open the site, tap **Share**, then choose **Add to Home Screen**.
+- **Windows (Microsoft Edge / Google Chrome):** Open the hub or any game and click **Install App** (or the install icon in the address bar). Right-click the hub taskbar icon for quick shortcuts to all 6 games.
+- **Android (Chrome / Edge):** Open the hub or any game and tap **Install App** (or menu **⋮ → Install app / Add to Home screen**).
+- **iPhone / iPad (Safari):** Open the hub or any game, tap **Share**, then choose **Add to Home Screen**.
 
-> **Note:** `kids-academy/` also includes its own standalone manifest and service worker if you want to install **Kids Academy** directly as a separate app.
+### Games
+- **Snake** (`./Snake/`)
+- **Kids Academy** (`./kids-academy/`)
+- **Memory Match** (`./memory-match/`)
+- **Paper Plane Adventure** (`./paper-plane-adventure/`)
+- **Dots & Boxes** (`./dots-and-boxes/`)
+- **Vehicle Parking** (`./vehicle-parking/`)
 
 ## Games
 

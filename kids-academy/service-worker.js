@@ -4,7 +4,7 @@
    Bump CACHE_VERSION whenever deploying updated assets.
    ============================================================================ */
 
-const CACHE_VERSION = "gpka-v1.4.0";
+const CACHE_VERSION = "gpka-v1.5.0";
 const CACHE_NAME = "graph-paper-kids-academy-" + CACHE_VERSION;
 
 const CORE_ASSETS = [
