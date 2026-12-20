@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 120" width="320" height="120">
+  <!-- Asphalt mini lot -->
+  <rect x="8" y="10" width="304" height="100" rx="14" fill="#3a4654" stroke="#1d2b53" stroke-width="3.5"/>
+  <!-- Road lane dashes -->
+  <line x1="22" y1="60" x2="298" y2="60" stroke="#e2ecf5" stroke-width="2.5" stroke-dasharray="12 10" opacity="0.5"/>
+  <!-- Parking bays top row -->
+  <g stroke="#f4f8fc" stroke-width="2.5" fill="none" opacity="0.85">
+    <path d="M40 16v32M96 16v32M152 16v32M208 16v32M264 16v32"/>
+  </g>
+  <!-- Highlighted target bay -->
+  <rect x="210" y="16" width="52" height="36" rx="4" fill="#229963" fill-opacity="0.32" stroke="#4ade80" stroke-width="2.5" stroke-dasharray="6 4"/>
+  <text x="236" y="40" text-anchor="middle" font-family="Trebuchet MS, sans-serif" font-size="18" font-weight="800" fill="#dcfce7">P</text>
+  <!-- Parked car 1 (Orange) -->
+  <g transform="translate(68 34)">
+    <rect x="-13" y="-16" width="26" height="32" rx="7" fill="#e4572e" stroke="#1d2b53" stroke-width="2"/>
+    <rect x="-9" y="-9" width="18" height="6" rx="2" fill="#cfe8ff"/>
+    <rect x="-8.5" y="5" width="17" height="5" rx="2" fill="#cfe8ff"/>
+    <rect x="-9" y="-2" width="18" height="6" rx="2" fill="#f37a56"/>
+  </g>
+  <!-- Parked car 2 (Yellow) -->
+  <g transform="translate(180 34)">
+    <rect x="-13" y="-16" width="26" height="32" rx="7" fill="#f4b400" stroke="#1d2b53" stroke-width="2"/>
+    <rect x="-9" y="-9" width="18" height="6" rx="2" fill="#cfe8ff"/>
+    <rect x="-8.5" y="5" width="17" height="5" rx="2" fill="#cfe8ff"/>
+    <rect x="-9" y="-2" width="18" height="6" rx="2" fill="#ffd24d"/>
+  </g>
+  <!-- Dashed guiding path -->
+  <path d="M110 86 Q 190 86, 224 62 Q 236 53, 236 44" fill="none" stroke="#4ade80" stroke-width="3" stroke-dasharray="7 6" stroke-linecap="round"/>
+  <!-- Player car driving toward bay -->
+  <g transform="translate(96 86) rotate(90)">
+    <!-- Headlight glow -->
+    <polygon points="-9,-20 -18,-48 18,-48 9,-20" fill="#fff6b3" opacity="0.22"/>
+    <!-- Body -->
+    <rect x="-13" y="-22" width="26" height="44" rx="8" fill="#2f80ed" stroke="#1d2b53" stroke-width="2.2"/>
+    <!-- Wheels -->
+    <rect x="-15" y="-14" width="4" height="9" rx="1.2" fill="#182230"/>
+    <rect x="11" y="-14" width="4" height="9" rx="1.2" fill="#182230"/>
+    <rect x="-15" y="6" width="4" height="9" rx="1.2" fill="#182230"/>
+    <rect x="11" y="6" width="4" height="9" rx="1.2" fill="#182230"/>
+    <!-- Windshield -->
+    <rect x="-9.5" y="-12" width="19" height="8" rx="2.5" fill="#bfe2ff"/>
+    <!-- Rear glass -->
+    <rect x="-8.5" y="9" width="17" height="6" rx="2" fill="#bfe2ff"/>
+    <!-- Roof -->
+    <rect x="-8.5" y="-3" width="17" height="10" rx="2.5" fill="#5da0f5"/>
+    <!-- Headlights -->
+    <rect x="-10" y="-22.5" width="6" height="3" rx="1" fill="#fff6b3"/>
+    <rect x="4" y="-22.5" width="6" height="3" rx="1" fill="#fff6b3"/>
+    <!-- Taillights -->
+    <rect x="-10" y="19.5" width="6" height="2.6" rx="1" fill="#ff5a5f"/>
+    <rect x="4" y="19.5" width="6" height="2.6" rx="1" fill="#ff5a5f"/>
+  </g>
+</svg>

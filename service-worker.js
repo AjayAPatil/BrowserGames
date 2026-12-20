@@ -5,7 +5,7 @@
    Bump CACHE_VERSION whenever deploying updated assets.
    ============================================================================ */
 
-const CACHE_VERSION = "gpg-v1.0.5";
+const CACHE_VERSION = "gpg-v1.0.6";
 const CACHE_NAME = "graph-paper-games-" + CACHE_VERSION;
 
 const KIDS_ACADEMY_PREFIX = new URL("./kids-academy/", self.registration.scope).pathname;
@@ -38,7 +38,14 @@ const CORE_ASSETS = [
   "./dots-and-boxes/style.css",
   "./dots-and-boxes/script.js",
   "./dots-and-boxes/assets/icons/favicon.svg",
-  "./dots-and-boxes/assets/images/dots-hero.svg"
+  "./dots-and-boxes/assets/images/dots-hero.svg",
+  "./vehicle-parking/",
+  "./vehicle-parking/index.html",
+  "./vehicle-parking/style.css",
+  "./vehicle-parking/script.js",
+  "./vehicle-parking/assets/icons/favicon.svg",
+  "./vehicle-parking/assets/images/parking-hero.svg",
+  "./vehicle-parking/assets/images/rotate-device.svg"
 ];
 
 self.addEventListener("install", (event) => {

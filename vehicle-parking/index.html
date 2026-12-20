@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="description" content="Graph Paper Vehicle Parking — Drive carefully, avoid obstacles and park your vehicle perfectly! Zero-dependency offline browser parking simulator.">
+  <meta name="theme-color" content="#f4f8fc">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Vehicle Parking">
+  <title>Graph Paper Vehicle Parking</title>
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon-180.png">
+  <link rel="icon" type="image/svg+xml" href="./assets/icons/favicon.svg">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <!-- Screen-reader live status announcements -->
+  <div id="sr-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Portrait Orientation Overlay (shown on mobile portrait) -->
+  <div id="rotate-overlay" class="rotate-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="rotate-title">
+    <div class="rotate-card">
+      <div class="rotate-art">
+        <img src="./assets/images/rotate-device.svg" alt="Rotate device illustration" width="160" height="160" class="rotate-svg">
+      </div>
+      <h2 id="rotate-title" class="rotate-title">Landscape Mode Required</h2>
+      <p class="rotate-message">Please rotate your device to landscape mode.</p>
+      <p class="rotate-sub">The game will automatically resume once your device is sideways.</p>
+      <button type="button" id="btn-try-landscape" class="btn btn-primary btn-sm">Try Fullscreen Landscape</button>
+    </div>
+  </div>
+
+  <!-- Full-viewport live game canvas -->
+  <div id="game-shell" class="game-shell">
+    <canvas id="game-canvas" aria-label="Graph Paper Vehicle Parking driving area" tabindex="0"></canvas>
+
+    <!-- ======================== GAMEPLAY HUD ======================== -->
+    <div id="hud" class="hud hidden" aria-label="Game status and controls">
+      <div class="hud-top">
+        <div class="hud-group hud-left">
+          <button type="button" id="hud-home-btn" class="hud-icon-btn" title="Main Menu" aria-label="Main Menu">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 10v10h14V10"/></svg>
+          </button>
+          <button type="button" id="hud-pause-btn" class="hud-icon-btn" title="Pause (Esc)" aria-label="Pause game">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><rect x="6" y="4" width="4.5" height="16" rx="1.2"/><rect x="13.5" y="4" width="4.5" height="16" rx="1.2"/></svg>
+          </button>
+          <button type="button" id="hud-restart-btn" class="hud-icon-btn" title="Restart Level (R)" aria-label="Restart level">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+          </button>
+          <div class="hud-pill hud-level-pill">
+            <span class="pill-kicker" id="hud-env">Beginner Lot</span>
+            <strong class="pill-val" id="hud-level">Lv 1</strong>
+          </div>
+          <div class="hud-pill hud-objective-pill" id="hud-objective-pill">
+            <span class="pill-kicker" id="hud-challenge">Straight Parking</span>
+            <span class="pill-sub" id="hud-objective">Drive forward into the bay</span>
+          </div>
+        </div>
+
+        <div class="hud-group hud-right">
+          <div class="hud-pill hud-stat-pill" title="Current Vehicle">
+            <span class="pill-kicker">Vehicle</span>
+            <strong class="pill-val" id="hud-vehicle">Compact</strong>
+          </div>
+          <div class="hud-pill hud-stat-pill">
+            <span class="pill-kicker">Score</span>
+            <strong class="pill-val" id="hud-score">1000</strong>
+          </div>
+          <div class="hud-pill hud-stat-pill" id="hud-timer-pill">
+            <span class="pill-kicker" id="hud-timer-label">Time</span>
+            <strong class="pill-val mono" id="hud-timer">00:00</strong>
+          </div>
+          <div class="hud-pill hud-stat-pill" id="hud-hits-pill">
+            <span class="pill-kicker">Hits</span>
+            <strong class="pill-val" id="hud-hits">0</strong>
+          </div>
+          <button type="button" id="hud-guide-btn" class="hud-icon-btn active" title="Toggle Driving Guide" aria-label="Toggle driving guide" aria-pressed="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="16.2,7.8 14,14 7.8,16.2 10,10"/></svg>
+          </button>
+          <button type="button" id="hud-sound-btn" class="hud-icon-btn" title="Toggle Sound" aria-label="Toggle sound" aria-pressed="true">
+            <svg class="icon-sound-on" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9.5 9.5 0 0 1 0 14"/></svg>
+            <svg class="icon-sound-off hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
+          </button>
+          <button type="button" id="hud-fs-btn" class="hud-icon-btn" title="Fullscreen" aria-label="Toggle fullscreen">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5"/><path d="M20 9V4h-5"/><path d="M4 15v5h5"/><path d="M20 15v5h-5"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Transient Status / Telemetry Banner -->
+      <div class="hud-center-banner">
+        <div id="hud-status-badge" class="status-badge hidden" aria-live="polite"></div>
+        <div id="hud-tutorial-banner" class="tutorial-banner hidden" role="status">
+          <span class="tut-step" id="tut-step">1/5</span>
+          <span class="tut-text" id="tut-text">Hold Forward (W / ↑ or FWD) to drive out.</span>
+          <button type="button" id="tut-skip-btn" class="tut-skip">Exit</button>
+        </div>
+      </div>
+
+      <!-- Live Telemetry Bar (compact bottom-center) -->
+      <div class="hud-telemetry" aria-hidden="true">
+        <span class="tele-chip" id="tele-gear">N</span>
+        <span class="tele-chip mono" id="tele-speed">0 km/h</span>
+        <span class="tele-chip mono" id="tele-dist">-- m</span>
+        <span class="tele-chip mono" id="tele-align">--°</span>
+      </div>
+
+      <!-- Ergonomic On-Screen Driving Controls -->
+      <div class="drive-controls" id="drive-controls">
+        <!-- Left side: Steering -->
+        <div class="ctrl-cluster ctrl-steer">
+          <button type="button" class="drive-btn steer-btn" data-control="left" aria-label="Steer Left">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            <span>LEFT</span>
+          </button>
+          <button type="button" class="drive-btn steer-btn" data-control="right" aria-label="Steer Right">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            <span>RIGHT</span>
+          </button>
+        </div>
+
+        <!-- Desktop keyboard hint -->
+        <div class="kb-hint" aria-hidden="true">
+          <kbd>W</kbd>/<kbd>↑</kbd> Drive · <kbd>S</kbd>/<kbd>↓</kbd> Rev · <kbd>A</kbd><kbd>D</kbd>/<kbd>←</kbd><kbd>→</kbd> Steer · <kbd>Space</kbd> Brake · <kbd>R</kbd> Reset
+        </div>
+
+        <!-- Right side: Pedals -->
+        <div class="ctrl-cluster ctrl-pedals">
+          <button type="button" class="drive-btn brake-btn" data-control="brake" aria-label="Brake">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><rect x="9" y="9" width="6" height="6" rx="1" fill="currentColor"/></svg>
+            <span>BRAKE</span>
+          </button>
+          <div class="pedal-stack">
+            <button type="button" class="drive-btn accel-btn" data-control="forward" aria-label="Accelerate Forward">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+              <span>FWD</span>
+            </button>
+            <button type="button" class="drive-btn rev-btn" data-control="reverse" aria-label="Reverse">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+              <span>REV</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================== MAIN MENU SCREEN ======================== -->
+    <section id="menu-screen" class="screen menu-screen" aria-labelledby="game-logo-title">
+      <div class="notebook-sheet menu-sheet">
+        <div class="binder-holes" aria-hidden="true">
+          <span></span><span></span><span></span><span></span>
+        </div>
+
+        <header class="menu-header">
+          <div class="kicker-row">
+            <span class="logo-kicker">GraphPaper Games</span>
+            <div class="header-actions">
+              <span class="best-pill" title="Total stars earned">
+                <span aria-hidden="true">⭐</span>
+                <strong id="menu-total-stars">0</strong>/<span id="menu-max-stars">90</span>
+              </span>
+              <button type="button" id="menu-sound-btn" class="mini-icon-btn" title="Toggle Sound" aria-label="Toggle sound" aria-pressed="true">
+                <svg class="icon-sound-on" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>
+                <svg class="icon-sound-off hidden" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
+              </button>
+              <button type="button" id="menu-fs-btn" class="mini-icon-btn" title="Fullscreen" aria-label="Toggle fullscreen">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5"/><path d="M20 9V4h-5"/><path d="M4 15v5h5"/><path d="M20 15v5h-5"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="menu-title-row">
+            <div class="menu-title-text">
+              <h1 id="game-logo-title" class="logo-title">Vehicle Parking</h1>
+              <p class="menu-tagline">Drive carefully, avoid obstacles and park your vehicle perfectly!</p>
+            </div>
+            <div class="hero-wrap" aria-hidden="true">
+              <canvas id="menu-hero-canvas" class="hero-canvas" width="240" height="92"></canvas>
+              <img class="hero-fallback-img" src="./assets/images/parking-hero.svg" alt="" width="240" height="92">
+            </div>
+          </div>
+        </header>
+
+        <!-- Game Mode Selection -->
+        <div class="menu-grid-body">
+          <div class="menu-col">
+            <h2 class="section-label" id="mode-heading">Game Mode</h2>
+            <div class="selector-grid mode-grid" role="radiogroup" aria-labelledby="mode-heading" id="mode-options">
+              <button type="button" class="select-chip" role="radio" aria-checked="true" data-mode="career">
+                <span class="chip-title">Career Mode</span>
+                <span class="chip-meta">30 Levels · 5 Lots</span>
+              </button>
+              <button type="button" class="select-chip" role="radio" aria-checked="false" data-mode="free">
+                <span class="chip-title">Free Parking</span>
+                <span class="chip-meta">Practice freely</span>
+              </button>
+              <button type="button" class="select-chip" role="radio" aria-checked="false" data-mode="time">
+                <span class="chip-title">Time Challenge</span>
+                <span class="chip-meta">Beat the clock</span>
+              </button>
+              <button type="button" class="select-chip" role="radio" aria-checked="false" data-mode="precision">
+                <span class="chip-title">Precision Parking</span>
+                <span class="chip-meta">Strict accuracy</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="menu-col">
+            <h2 class="section-label" id="diff-heading">Difficulty</h2>
+            <div class="selector-grid diff-grid" role="radiogroup" aria-labelledby="diff-heading" id="diff-options">
+              <button type="button" class="select-chip" role="radio" aria-checked="false" data-diff="beginner">
+                <span class="chip-title">Beginner</span>
+                <span class="chip-meta">Wide tolerance</span>
+              </button>
+              <button type="button" class="select-chip" role="radio" aria-checked="true" data-diff="easy">
+                <span class="chip-title">Easy</span>
+                <span class="chip-meta">Balanced</span>
+              </button>
+              <button type="button" class="select-chip" role="radio" aria-checked="false" data-diff="medium">
+                <span class="chip-title">Medium</span>
+                <span class="chip-meta">Tighter bays</span>
+              </button>
+              <button type="button" class="select-chip" role="radio" aria-checked="false" data-diff="hard">
+                <span class="chip-title">Hard</span>
+                <span class="chip-meta">Pro precision</span>
+              </button>
+            </div>
+
+            <!-- Free Parking Environment Picker (shown only when Free Parking mode active) -->
+            <div id="free-env-section" class="sub-picker hidden">
+              <span class="section-label">Environment</span>
+              <div class="env-mini-pills" id="free-env-pills"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Primary Action Bar -->
+        <div class="menu-primary-row">
+          <button type="button" id="btn-play" class="btn btn-primary btn-play">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg>
+            <span id="btn-play-label">Play Career Mode</span>
+          </button>
+          <button type="button" id="btn-open-vehicles" class="btn btn-secondary">
+            <span class="swatch-dot" id="menu-color-dot"></span>
+            <span id="menu-vehicle-label">Compact Car</span>
+          </button>
+          <button type="button" id="btn-open-levels" class="btn btn-secondary">Levels</button>
+        </div>
+
+        <!-- Secondary Utilities -->
+        <div class="menu-footer-row">
+          <button type="button" id="btn-open-howto" class="link-btn">How to Play</button>
+          <button type="button" id="btn-open-stats" class="link-btn">Statistics</button>
+          <button type="button" id="btn-toggle-guide-menu" class="link-btn">Guide: <strong id="menu-guide-val">ON</strong></button>
+          <a href="../index.html" class="link-btn home-link">← GraphPaper Games</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================== VEHICLE SELECTION MODAL ======================== -->
+    <div id="vehicles-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="vehicles-title">
+      <div class="notebook-sheet modal-sheet modal-wide">
+        <div class="modal-header">
+          <h2 id="vehicles-title">Vehicle Garage</h2>
+          <button type="button" class="close-btn" data-close-modal="vehicles-modal" aria-label="Close">×</button>
+        </div>
+        <div class="garage-layout">
+          <div class="garage-preview">
+            <canvas id="vehicle-preview-canvas" width="280" height="190" aria-label="Selected vehicle preview"></canvas>
+            <div class="preview-info">
+              <h3 id="preview-veh-name">Compact Car</h3>
+              <p id="preview-veh-desc">Short &amp; nimble with a tight turning radius.</p>
+              <div class="stat-bars" id="preview-stat-bars"></div>
+            </div>
+            <div class="color-picker">
+              <span class="section-label">Paint Color</span>
+              <div class="swatch-row" id="color-swatches"></div>
+            </div>
+          </div>
+          <div class="garage-grid" id="vehicle-cards"></div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-primary" data-close-modal="vehicles-modal">Done</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================== LEVEL SELECTION MODAL ======================== -->
+    <div id="levels-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="levels-title">
+      <div class="notebook-sheet modal-sheet modal-wide">
+        <div class="modal-header">
+          <h2 id="levels-title">Select Level</h2>
+          <button type="button" class="close-btn" data-close-modal="levels-modal" aria-label="Close">×</button>
+        </div>
+        <div class="env-tabs" id="env-tabs" role="tablist"></div>
+        <div class="levels-grid" id="levels-grid"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" data-close-modal="levels-modal">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================== HOW TO PLAY MODAL ======================== -->
+    <div id="howto-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="howto-title">
+      <div class="notebook-sheet modal-sheet modal-wide">
+        <div class="modal-header">
+          <h2 id="howto-title">How to Play</h2>
+          <button type="button" class="close-btn" data-close-modal="howto-modal" aria-label="Close">×</button>
+        </div>
+        <div class="howto-grid">
+          <div class="howto-card"><strong>1. Accelerate</strong><span>Hold <kbd>W</kbd> / <kbd>↑</kbd> or tap <b>FWD</b> to move forward smoothly.</span></div>
+          <div class="howto-card"><strong>2. Reverse</strong><span>Hold <kbd>S</kbd> / <kbd>↓</kbd> or tap <b>REV</b> to back up carefully.</span></div>
+          <div class="howto-card"><strong>3. Steering</strong><span>Use <kbd>A</kbd>/<kbd>D</kbd>, <kbd>←</kbd>/<kbd>→</kbd> or <b>LEFT</b>/<b>RIGHT</b>. Wheels steer realistically only while rolling!</span></div>
+          <div class="howto-card"><strong>4. Braking</strong><span>Hold <kbd>Space</kbd> or <b>BRAKE</b> for a crisp stop and lit brake lamps.</span></div>
+          <div class="howto-card"><strong>5. Speed Control</strong><span>Slow down before tight turns and entering the green parking bay.</span></div>
+          <div class="howto-card"><strong>6. Avoid Obstacles</strong><span>Hitting parked cars, pillars, carts, or walls deducts points and adds time penalty.</span></div>
+          <div class="howto-card"><strong>7. Reverse Parking</strong><span>When backing up, steering swings the rear end into the turn — just like a real car.</span></div>
+          <div class="howto-card"><strong>8. Alignment</strong><span>Fit all 4 wheels inside the highlighted bay matching the painted direction arrow.</span></div>
+          <div class="howto-card"><strong>9. Hold Still</strong><span>Keep speed near zero inside the bay until the completion ring fills.</span></div>
+          <div class="howto-card"><strong>10. Earn 3 Stars</strong><span>Park cleanly with zero collisions, high alignment accuracy, and minimal gear shifts!</span></div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="btn-start-tutorial" class="btn btn-primary">Launch Interactive Practice</button>
+          <button type="button" class="btn btn-secondary" data-close-modal="howto-modal">Got It</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================== STATISTICS MODAL ======================== -->
+    <div id="stats-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="stats-title">
+      <div class="notebook-sheet modal-sheet">
+        <div class="modal-header">
+          <h2 id="stats-title">Driver Statistics</h2>
+          <button type="button" class="close-btn" data-close-modal="stats-modal" aria-label="Close">×</button>
+        </div>
+        <div class="stats-grid" id="stats-grid"></div>
+        <div class="modal-actions">
+          <button type="button" id="btn-reset-stats" class="btn btn-danger-outline">Reset Progress</button>
+          <button type="button" class="btn btn-primary" data-close-modal="stats-modal">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================== PAUSE MODAL ======================== -->
+    <div id="pause-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <div class="notebook-sheet modal-sheet modal-compact">
+        <h2 id="pause-title" class="center-title">Paused</h2>
+        <p class="center-sub" id="pause-subtitle">Level 1 · Beginner Parking Lot</p>
+        <div class="pause-stack">
+          <button type="button" id="btn-resume" class="btn btn-primary">Resume</button>
+          <button type="button" id="btn-pause-restart" class="btn btn-secondary">Restart Level</button>
+          <button type="button" id="btn-pause-guide" class="btn btn-secondary">Driving Guide: <strong id="pause-guide-val">ON</strong></button>
+          <button type="button" id="btn-pause-sound" class="btn btn-secondary">Sound: <strong id="pause-sound-val">ON</strong></button>
+          <button type="button" id="btn-pause-fs" class="btn btn-secondary">Toggle Fullscreen</button>
+          <button type="button" id="btn-pause-menu" class="btn btn-ghost">Main Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================== LEVEL COMPLETE / RESULT MODAL ======================== -->
+    <div id="result-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="result-title">
+      <div class="notebook-sheet modal-sheet modal-compact">
+        <h2 id="result-title" class="center-title">Parked Perfectly!</h2>
+        <p class="center-sub" id="result-subtitle">Level 1 Complete</p>
+        <div class="stars-row" id="result-stars" aria-label="Stars earned"></div>
+        <div class="result-score-box">
+          <div class="result-score-big">
+            <span>Final Score</span>
+            <strong id="res-score">0</strong>
+          </div>
+          <div class="result-meta-grid">
+            <div><span>Accuracy</span><strong id="res-accuracy">0%</strong></div>
+            <div><span>Time</span><strong id="res-time">00:00</strong></div>
+            <div><span>Collisions</span><strong id="res-hits">0</strong></div>
+            <div><span>Best Score</span><strong id="res-best">0</strong></div>
+          </div>
+          <p class="result-breakdown" id="res-breakdown"></p>
+        </div>
+        <div class="modal-actions modal-actions-wrap">
+          <button type="button" id="btn-res-next" class="btn btn-primary">Next Level</button>
+          <button type="button" id="btn-res-retry" class="btn btn-secondary">Retry</button>
+          <button type="button" id="btn-res-menu" class="btn btn-ghost">Main Menu</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./script.js"></script>
+</body>
+</html>
