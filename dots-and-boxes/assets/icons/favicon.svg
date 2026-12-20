@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <rect x="2" y="2" width="60" height="60" rx="12" fill="#f4f8fc" stroke="#1d2b53" stroke-width="4"/>
+  <!-- Faint graph paper lines -->
+  <path d="M22 4v56M42 4v56M4 22h56M4 42h56" stroke="#d9e7f3" stroke-width="1.5"/>
+  <!-- Completed top-left box (Player 1 Blue) -->
+  <rect x="16" y="16" width="16" height="16" rx="2" fill="#2f80ed" fill-opacity="0.22"/>
+  <text x="24" y="27.5" text-anchor="middle" font-family="Trebuchet MS, sans-serif" font-size="11" font-weight="700" fill="#1d5cb5">1</text>
+  <!-- Completed bottom-right box (Player 2 Orange) -->
+  <rect x="32" y="32" width="16" height="16" rx="2" fill="#e4572e" fill-opacity="0.22"/>
+  <text x="40" y="43.5" text-anchor="middle" font-family="Trebuchet MS, sans-serif" font-size="11" font-weight="700" fill="#b83d1a">2</text>
+  <!-- Blue pencil edges -->
+  <path d="M16 16h16M16 16v16M32 16v16M16 32h16" stroke="#2f80ed" stroke-width="4" stroke-linecap="round"/>
+  <!-- Orange pencil edges -->
+  <path d="M32 32h16M48 32v16M32 48h16M32 32v16" stroke="#e4572e" stroke-width="4" stroke-linecap="round"/>
+  <!-- Dots -->
+  <g fill="#1d2b53">
+    <circle cx="16" cy="16" r="3.6"/>
+    <circle cx="32" cy="16" r="3.6"/>
+    <circle cx="48" cy="16" r="3.6"/>
+    <circle cx="16" cy="32" r="3.6"/>
+    <circle cx="32" cy="32" r="3.6"/>
+    <circle cx="48" cy="32" r="3.6"/>
+    <circle cx="16" cy="48" r="3.6"/>
+    <circle cx="32" cy="48" r="3.6"/>
+    <circle cx="48" cy="48" r="3.6"/>
+  </g>
+</svg>

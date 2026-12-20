@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 116" width="260" height="116">
+  <!-- Notebook card backing -->
+  <rect x="18" y="8" width="224" height="100" rx="12" fill="#ffffff" stroke="#1d2b53" stroke-width="2.5"/>
+  <!-- Subtle graph lines inside -->
+  <path d="M52 10v96M80 10v96M108 10v96M136 10v96M164 10v96M192 10v96M220 10v96M20 32h220M20 60h220M20 88h220" stroke="#e3edf6" stroke-width="1"/>
+  <!-- Left pink margin line -->
+  <line x1="36" y1="10" x2="36" y2="106" stroke="#f2b7b2" stroke-width="1.5"/>
+
+  <!-- Mini 4x3 Dots & Boxes illustration -->
+  <!-- Filled boxes -->
+  <rect x="64" y="26" width="44" height="32" rx="3" fill="#2f80ed" fill-opacity="0.16"/>
+  <path d="M70 52 L96 28 M79 56 L106 32" stroke="#2f80ed" stroke-opacity="0.18" stroke-width="2"/>
+  <text x="86" y="47" text-anchor="middle" font-family="Trebuchet MS, sans-serif" font-size="15" font-weight="800" fill="#1d5cb5">P1</text>
+
+  <rect x="108" y="58" width="44" height="32" rx="3" fill="#e4572e" fill-opacity="0.16"/>
+  <path d="M114 84 L140 60 M123 88 L150 64" stroke="#e4572e" stroke-opacity="0.18" stroke-width="2"/>
+  <text x="130" y="79" text-anchor="middle" font-family="Trebuchet MS, sans-serif" font-size="15" font-weight="800" fill="#b83d1a">P2</text>
+
+  <!-- Faint guide lines -->
+  <path d="M108 26h44M152 26v32M64 58v32M64 90h44" stroke="#c5d3dd" stroke-width="2" stroke-dasharray="4 4" stroke-linecap="round"/>
+
+  <!-- Blue player lines -->
+  <path d="M64 26h44M64 26v32M108 26v32M64 58h44M152 26h44" stroke="#2f80ed" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- Orange player lines -->
+  <path d="M108 58h44M108 58v32M152 58v32M108 90h44M152 90h44" stroke="#e4572e" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- Pencil doodle on right -->
+  <g transform="translate(198 44) rotate(-32)">
+    <rect x="-4" y="-22" width="10" height="34" rx="1.5" fill="#f4b400" stroke="#1d2b53" stroke-width="2"/>
+    <rect x="-4" y="-28" width="10" height="7" rx="2" fill="#f28b82" stroke="#1d2b53" stroke-width="2"/>
+    <polygon points="-4,12 6,12 1,24" fill="#ffe6c7" stroke="#1d2b53" stroke-width="2" stroke-linejoin="round"/>
+    <polygon points="-0.8,19.5 2.8,19.5 1,24" fill="#1d2b53"/>
+  </g>
+
+  <!-- Pencil dots -->
+  <g fill="#1d2b53">
+    <circle cx="64" cy="26" r="4.5"/>
+    <circle cx="108" cy="26" r="4.5"/>
+    <circle cx="152" cy="26" r="4.5"/>
+    <circle cx="196" cy="26" r="4.5"/>
+
+    <circle cx="64" cy="58" r="4.5"/>
+    <circle cx="108" cy="58" r="4.5"/>
+    <circle cx="152" cy="58" r="4.5"/>
+    <circle cx="196" cy="58" r="4.5"/>
+
+    <circle cx="64" cy="90" r="4.5"/>
+    <circle cx="108" cy="90" r="4.5"/>
+    <circle cx="152" cy="90" r="4.5"/>
+    <circle cx="196" cy="90" r="4.5"/>
+  </g>
+
+  <!-- Tiny sparkle -->
+  <path d="M46 24 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2 l5 -2 z" fill="#f4b400"/>
+</svg>

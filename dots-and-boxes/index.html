@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="description" content="Graph Paper Dots &amp; Boxes — Connect the dots, complete the boxes and outsmart your opponent! Zero-dependency offline browser game.">
+  <meta name="theme-color" content="#f4f8fc">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Games">
+  <title>Graph Paper Dots &amp; Boxes</title>
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon-180.png">
+  <link rel="icon" type="image/svg+xml" href="./assets/icons/favicon.svg">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <!-- Screen-reader live status announcements -->
+  <div id="sr-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Confetti celebration canvas (shown briefly on victory) -->
+  <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- ======================== MAIN MENU SCREEN ======================== -->
+  <section id="menu-screen" class="screen menu-screen" aria-labelledby="game-logo-title">
+    <div class="notebook-sheet menu-sheet">
+      <div class="binder-holes" aria-hidden="true">
+        <span></span><span></span><span></span><span></span>
+      </div>
+
+      <header class="menu-header">
+        <div class="kicker-row">
+          <span class="logo-kicker">GraphPaper Games</span>
+          <span class="best-pill" id="menu-best-pill" title="Best win streak">
+            <span aria-hidden="true">🏆</span>
+            <span>Streak: <strong id="menu-best-value">0</strong></span>
+          </span>
+        </div>
+        <h1 id="game-logo-title" class="logo-title">Dots &amp; Boxes</h1>
+
+        <!-- Animated live dots-and-boxes illustration -->
+        <div class="hero-wrap" aria-hidden="true">
+          <canvas id="menu-hero-canvas" class="hero-canvas" width="280" height="122"></canvas>
+          <img class="hero-fallback-img" src="./assets/images/dots-hero.svg" alt="" width="260" height="116">
+        </div>
+
+        <p class="menu-tagline">Connect the dots, complete the boxes and outsmart your opponent!</p>
+      </header>
+
+      <!-- Game Mode Selector -->
+      <div class="menu-section">
+        <h2 class="section-label" id="mode-heading">Game Mode</h2>
+        <div class="selector-grid mode-grid" role="radiogroup" aria-labelledby="mode-heading" id="mode-options">
+          <button type="button" class="select-chip" role="radio" aria-checked="true" data-mode="ai">
+            <span class="chip-title">vs Computer</span>
+            <span class="chip-meta">Play smart AI</span>
+          </button>
+          <button type="button" class="select-chip" role="radio" aria-checked="false" data-mode="pvp">
+            <span class="chip-title">Player vs Player</span>
+            <span class="chip-meta">Shared screen</span>
+          </button>
+          <button type="button" class="select-chip" role="radio" aria-checked="false" data-mode="local2p">
+            <span class="chip-title">Two Players</span>
+            <span class="chip-meta">Face-to-face</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Board Size Selector (all 5 sizes measured in dots) -->
+      <div class="menu-section">
+        <h2 class="section-label" id="size-heading">Board Size <span class="label-hint">(dots × dots)</span></h2>
+        <div class="selector-grid size-grid" role="radiogroup" aria-labelledby="size-heading" id="size-options">
+          <button type="button" class="select-chip" role="radio" aria-checked="false" data-size="3">
+            <span class="chip-title">3×3</span>
+            <span class="chip-meta">4 boxes</span>
+          </button>
+          <button type="button" class="select-chip" role="radio" aria-checked="true" data-size="4">
+            <span class="chip-title">4×4</span>
+            <span class="chip-meta">9 boxes</span>
+          </button>
+          <button type="button" class="select-chip" role="radio" aria-checked="false" data-size="5">
+            <span class="chip-title">5×5</span>
+            <span class="chip-meta">16 boxes</span>
+          </button>
+          <button type="button" class="select-chip" role="radio" aria-checked="false" data-size="6">
+            <span class="chip-title">6×6</span>
+            <span class="chip-meta">25 boxes</span>
+          </button>
+          <button type="button" class="select-chip" role="radio" aria-checked="false" data-size="8">
+            <span class="chip-title">8×8</span>
+            <span class="chip-meta">49 boxes</span>
+          </button>
+        </div>
+        <p class="size-description" id="size-description">Easy — 4 × 4 dots (9 possible boxes)</p>
+      </div>
+
+      <!-- AI Difficulty Selector (shown only for vs Computer mode) -->
+      <div class="menu-section" id="ai-difficulty-section">
+        <h2 class="section-label" id="difficulty-heading">AI Difficulty</h2>
+        <div class="selector-grid difficulty-grid" role="radiogroup" aria-labelledby="difficulty-heading" id="difficulty-options">
+          <button type="button" class="select-chip" role="radio" aria-checked="false" data-difficulty="easy">
+            <span class="chip-title">Easy</span>
+            <span class="chip-meta">Casual &amp; fun</span>
+          </button>
+          <button type="button" class="select-chip" role="radio" aria-checked="true" data-difficulty="medium">
+            <span class="chip-title">Medium</span>
+            <span class="chip-meta">Careful play</span>
+          </button>
+          <button type="button" class="select-chip" role="radio" aria-checked="false" data-difficulty="hard">
+            <span class="chip-title">Hard</span>
+            <span class="chip-meta">Chain master</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Player Names & Relevant Mode Options -->
+      <div class="menu-section" id="names-section">
+        <h2 class="section-label">Players</h2>
+        <div class="names-grid">
+          <label class="name-field name-p1" for="input-p1-name">
+            <span class="name-dot dot-p1" aria-hidden="true"></span>
+            <span class="name-label">Player 1 (Blue)</span>
+            <input type="text" id="input-p1-name" maxlength="16" placeholder="Player 1" autocomplete="off">
+          </label>
+          <label class="name-field name-p2" id="p2-name-field" for="input-p2-name">
+            <span class="name-dot dot-p2" aria-hidden="true"></span>
+            <span class="name-label">Player 2 (Orange)</span>
+            <input type="text" id="input-p2-name" maxlength="16" placeholder="Player 2" autocomplete="off">
+          </label>
+        </div>
+
+        <div class="mode-extra-row" id="local2p-options">
+          <label class="toggle-chip" for="chk-tabletop-flip">
+            <input type="checkbox" id="chk-tabletop-flip" checked>
+            <span class="toggle-box" aria-hidden="true"></span>
+            <span>Rotate Player 2 panel for opposite-side play</span>
+          </label>
+        </div>
+
+        <div class="mode-extra-row" id="starter-options">
+          <span class="inline-label">First turn:</span>
+          <div class="mini-pills" role="radiogroup" aria-label="First turn" id="starter-group">
+            <button type="button" class="mini-pill" role="radio" aria-checked="true" data-starter="1">Player 1</button>
+            <button type="button" class="mini-pill" role="radio" aria-checked="false" data-starter="2">Player 2</button>
+            <button type="button" class="mini-pill" role="radio" aria-checked="false" data-starter="alt">Alternate</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Primary Action -->
+      <div class="menu-primary-action">
+        <button type="button" id="btn-play" class="btn btn-primary btn-play">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5.5v13l10-6.5z" fill="currentColor"/></svg>
+          <span>Start Game</span>
+        </button>
+      </div>
+
+      <!-- Secondary Actions -->
+      <div class="menu-actions-row">
+        <button type="button" id="btn-how-to-play" class="btn btn-secondary">
+          <span aria-hidden="true">?</span>
+          <span>How to Play</span>
+        </button>
+        <button type="button" id="btn-best-scores" class="btn btn-secondary">
+          <span aria-hidden="true">★</span>
+          <span>Best Scores</span>
+        </button>
+        <button type="button" id="btn-menu-sound" class="btn btn-secondary" aria-pressed="true">
+          <span class="sound-icon" aria-hidden="true">🔊</span>
+          <span class="sound-label">Sound ON</span>
+        </button>
+      </div>
+
+      <footer class="menu-footer">
+        <a href="../index.html" class="back-home-link">
+          <span aria-hidden="true">←</span>
+          <span>Back to GraphPaper Games</span>
+        </a>
+      </footer>
+    </div>
+  </section>
+
+  <!-- ======================== GAMEPLAY SCREEN ======================== -->
+  <section id="game-screen" class="screen game-screen hidden" aria-label="Dots and Boxes game">
+    <!-- Top Compact Toolbar -->
+    <header class="hud-bar">
+      <div class="hud-left">
+        <button type="button" id="btn-home" class="icon-btn" title="Main Menu" aria-label="Main Menu">
+          <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M4 10.5L12 4l8 6.5V19a1 1 0 0 1-1 1h-5v-5h-4v5H5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="hud-meta">
+          <span class="hud-mode" id="hud-mode-label">vs Computer · Medium</span>
+          <span class="hud-board" id="hud-board-label">4×4 dots · 9 boxes</span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="boxes-progress-pill" title="Boxes completed and remaining">
+          <span><strong id="hud-boxes-done">0</strong>/<span id="hud-boxes-total">9</span></span>
+          <span class="progress-sep">·</span>
+          <span class="progress-left"><strong id="hud-boxes-left">9</strong> left</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <button type="button" id="btn-sound" class="icon-btn" title="Toggle sound" aria-label="Toggle sound" aria-pressed="true">
+          <span class="sound-icon" aria-hidden="true">🔊</span>
+        </button>
+        <button type="button" id="btn-pause" class="icon-btn" title="Pause game" aria-label="Pause game">
+          <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><rect x="6" y="5" width="4.5" height="14" rx="1.2" fill="currentColor"/><rect x="13.5" y="5" width="4.5" height="14" rx="1.2" fill="currentColor"/></svg>
+        </button>
+        <button type="button" id="btn-restart" class="icon-btn" title="Restart game" aria-label="Restart game">
+          <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M19 8a7.5 7.5 0 1 0 1.3 6.5M19 3.5V8h-4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button type="button" id="btn-new-game" class="text-icon-btn" title="New Game Setup">New</button>
+      </div>
+    </header>
+
+    <!-- Player Score Panels & Turn Banner -->
+    <div class="players-bar" id="players-bar">
+      <div class="player-card player-1 active" id="card-p1" data-player="1">
+        <div class="player-swatch swatch-p1" aria-hidden="true"></div>
+        <div class="player-info">
+          <span class="player-name" id="name-p1">Player 1</span>
+          <span class="player-status" id="status-p1">Your turn</span>
+        </div>
+        <div class="player-score" id="score-p1" aria-label="Player 1 score">0</div>
+      </div>
+
+      <div class="turn-pill" id="turn-pill" role="status">
+        <span class="turn-dot" id="turn-dot" aria-hidden="true"></span>
+        <span id="turn-text">Player 1's Turn</span>
+        <span class="thinking-dots hidden" id="thinking-dots" aria-hidden="true">
+          <i></i><i></i><i></i>
+        </span>
+      </div>
+
+      <div class="player-card player-2" id="card-p2" data-player="2">
+        <div class="player-score" id="score-p2" aria-label="Player 2 score">0</div>
+        <div class="player-info">
+          <span class="player-name" id="name-p2">Computer</span>
+          <span class="player-status" id="status-p2">Waiting</span>
+        </div>
+        <div class="player-swatch swatch-p2" aria-hidden="true"></div>
+      </div>
+    </div>
+
+    <!-- Main Interactive Game Board -->
+    <main class="board-stage" id="board-stage">
+      <div class="board-paper-frame" id="board-frame">
+        <canvas
+          id="game-canvas"
+          class="game-canvas"
+          tabindex="0"
+          role="application"
+          aria-label="Dots and Boxes board. Tap or drag between two adjacent dots to draw a line. Use arrow keys and Enter for keyboard play."
+        ></canvas>
+      </div>
+    </main>
+
+    <!-- Subtle Bottom Controls Strip -->
+    <footer class="board-footer">
+      <span class="hint-text" id="board-hint">Tap a line or drag between two adjacent dots</span>
+      <span class="timer-chip" id="hud-timer" aria-label="Elapsed time">00:00</span>
+    </footer>
+  </section>
+
+  <!-- ======================== PAUSE OVERLAY ======================== -->
+  <div id="pause-overlay" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+    <div class="notebook-sheet modal-sheet compact-sheet">
+      <h2 id="pause-title" class="modal-title">Game Paused</h2>
+      <p class="modal-subtitle">Take a breather! Your notebook grid is saved right where you left off.</p>
+      <div class="pause-stats">
+        <div class="mini-stat"><span>Score</span><strong id="pause-score">0 – 0</strong></div>
+        <div class="mini-stat"><span>Boxes Left</span><strong id="pause-left">9</strong></div>
+        <div class="mini-stat"><span>Time</span><strong id="pause-time">00:00</strong></div>
+      </div>
+      <div class="modal-stack-actions">
+        <button type="button" id="btn-resume" class="btn btn-primary">Resume Game</button>
+        <button type="button" id="btn-pause-restart" class="btn btn-secondary">Restart Match</button>
+        <button type="button" id="btn-pause-sound" class="btn btn-secondary" aria-pressed="true">
+          <span class="sound-icon" aria-hidden="true">🔊</span>
+          <span class="sound-label">Sound ON</span>
+        </button>
+        <button type="button" id="btn-pause-menu" class="btn btn-ghost">Main Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== GAME OVER OVERLAY ======================== -->
+  <div id="gameover-overlay" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
+    <div class="notebook-sheet modal-sheet result-sheet">
+      <div class="binder-holes" aria-hidden="true">
+        <span></span><span></span><span></span><span></span>
+      </div>
+      <div class="result-badge" id="result-badge" aria-hidden="true">🏆</div>
+      <h2 id="gameover-title" class="modal-title">Player 1 Wins!</h2>
+      <p class="modal-subtitle" id="gameover-subtitle">Brilliant chain strategy on the graph paper!</p>
+      <p class="record-banner hidden" id="record-banner">⭐ New Best Win Streak!</p>
+
+      <div class="final-score-grid">
+        <div class="final-score-box box-p1" id="final-box-p1">
+          <span class="final-player" id="final-name-p1">Player 1</span>
+          <strong class="final-num" id="final-score-p1">5</strong>
+          <span class="final-unit">boxes</span>
+        </div>
+        <span class="final-vs" aria-hidden="true">vs</span>
+        <div class="final-score-box box-p2" id="final-box-p2">
+          <span class="final-player" id="final-name-p2">Computer</span>
+          <strong class="final-num" id="final-score-p2">4</strong>
+          <span class="final-unit">boxes</span>
+        </div>
+      </div>
+
+      <div class="summary-stats">
+        <div class="summary-cell">
+          <span>Total Moves</span>
+          <strong id="final-moves">24</strong>
+        </div>
+        <div class="summary-cell">
+          <span>Boxes Done</span>
+          <strong id="final-boxes">9 / 9</strong>
+        </div>
+        <div class="summary-cell">
+          <span>Duration</span>
+          <strong id="final-duration">01:12</strong>
+        </div>
+      </div>
+
+      <div class="modal-stack-actions">
+        <button type="button" id="btn-rematch" class="btn btn-primary">Rematch</button>
+        <div class="two-col-actions">
+          <button type="button" id="btn-over-new" class="btn btn-secondary">New Game</button>
+          <button type="button" id="btn-over-menu" class="btn btn-secondary">Main Menu</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== HOW TO PLAY MODAL ======================== -->
+  <div id="howto-overlay" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="howto-title">
+    <div class="notebook-sheet modal-sheet info-sheet">
+      <div class="modal-header-row">
+        <h2 id="howto-title" class="modal-title">How to Play</h2>
+        <button type="button" class="close-x" id="btn-close-howto" aria-label="Close How to Play">✕</button>
+      </div>
+
+      <div class="howto-steps">
+        <div class="howto-step">
+          <svg viewBox="0 0 88 64" width="88" height="64" class="howto-svg" aria-hidden="true">
+            <rect x="2" y="2" width="84" height="60" rx="8" fill="#f4f8fc" stroke="#bfd5e8" stroke-width="1.5"/>
+            <line x1="24" y1="20" x2="64" y2="20" stroke="#2f80ed" stroke-width="4" stroke-linecap="round"/>
+            <line x1="24" y1="44" x2="64" y2="44" stroke="#c5d3dd" stroke-width="2" stroke-dasharray="4 4"/>
+            <circle cx="24" cy="20" r="4.5" fill="#1d2b53"/>
+            <circle cx="64" cy="20" r="4.5" fill="#1d2b53"/>
+            <circle cx="24" cy="44" r="4.5" fill="#1d2b53"/>
+            <circle cx="64" cy="44" r="4.5" fill="#1d2b53"/>
+          </svg>
+          <div>
+            <h3>1. Connect Two Dots</h3>
+            <p>Each dot is a corner of a square. On your turn, tap or drag to draw <strong>one horizontal or vertical line</strong> between two adjacent dots.</p>
+          </div>
+        </div>
+
+        <div class="howto-step">
+          <svg viewBox="0 0 88 64" width="88" height="64" class="howto-svg" aria-hidden="true">
+            <rect x="2" y="2" width="84" height="60" rx="8" fill="#f4f8fc" stroke="#bfd5e8" stroke-width="1.5"/>
+            <rect x="24" y="12" width="40" height="40" rx="2" fill="#2f80ed" fill-opacity="0.22"/>
+            <text x="44" y="38" text-anchor="middle" font-family="Trebuchet MS, sans-serif" font-size="16" font-weight="800" fill="#1d5cb5">+1</text>
+            <path d="M24 12h40M24 12v40M64 12v40" stroke="#e4572e" stroke-width="3.5" stroke-linecap="round"/>
+            <line x1="24" y1="52" x2="64" y2="52" stroke="#2f80ed" stroke-width="4.5" stroke-linecap="round"/>
+            <circle cx="24" cy="12" r="4" fill="#1d2b53"/>
+            <circle cx="64" cy="12" r="4" fill="#1d2b53"/>
+            <circle cx="24" cy="52" r="4" fill="#1d2b53"/>
+            <circle cx="64" cy="52" r="4" fill="#1d2b53"/>
+          </svg>
+          <div>
+            <h3>2. Complete a Box</h3>
+            <p>Draw the <strong>4th side</strong> of a square to claim it in your color and earn <strong>+1 point</strong>. One line can even complete two boxes at once!</p>
+          </div>
+        </div>
+
+        <div class="howto-step">
+          <svg viewBox="0 0 88 64" width="88" height="64" class="howto-svg" aria-hidden="true">
+            <rect x="2" y="2" width="84" height="60" rx="8" fill="#f4f8fc" stroke="#bfd5e8" stroke-width="1.5"/>
+            <rect x="14" y="14" width="28" height="36" rx="2" fill="#2f80ed" fill-opacity="0.20"/>
+            <rect x="46" y="14" width="28" height="36" rx="2" fill="#2f80ed" fill-opacity="0.10" stroke="#2f80ed" stroke-width="1.8" stroke-dasharray="3 3"/>
+            <path d="M36 32h16M47 27l5 5-5 5" fill="none" stroke="#1d5cb5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <div>
+            <h3>3. Earn an Extra Turn</h3>
+            <p>Whenever you complete a box, you immediately get <strong>another turn</strong>! Chain multiple boxes in a row to build a big lead.</p>
+          </div>
+        </div>
+
+        <div class="howto-step">
+          <svg viewBox="0 0 88 64" width="88" height="64" class="howto-svg" aria-hidden="true">
+            <rect x="2" y="2" width="84" height="60" rx="8" fill="#f4f8fc" stroke="#bfd5e8" stroke-width="1.5"/>
+            <path d="M24 14h40v12c0 11-9 18-20 18s-20-7-20-18z" fill="#f4b400" stroke="#1d2b53" stroke-width="2.2"/>
+            <path d="M44 44v8M34 52h20" stroke="#1d2b53" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+          <div>
+            <h3>4. Tip &amp; Winning</h3>
+            <p>Avoid drawing the <strong>3rd side</strong> of a box early — that hands your opponent a point. When all boxes are claimed, the <strong>highest score wins</strong> (equal scores end in a draw).</p>
+          </div>
+        </div>
+      </div>
+
+      <p class="howto-keyboard">
+        <strong>Keyboard:</strong> <kbd>Arrows</kbd> or <kbd>WASD</kbd> move · <kbd>Enter</kbd>/<kbd>Space</kbd> draw · <kbd>P</kbd> pause · <kbd>R</kbd> restart · <kbd>M</kbd> mute
+      </p>
+
+      <div class="modal-footer-action">
+        <button type="button" id="btn-howto-done" class="btn btn-primary">Got It!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== BEST SCORES MODAL ======================== -->
+  <div id="scores-overlay" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="scores-title">
+    <div class="notebook-sheet modal-sheet info-sheet">
+      <div class="modal-header-row">
+        <h2 id="scores-title" class="modal-title">Best Scores &amp; Stats</h2>
+        <button type="button" class="close-x" id="btn-close-scores" aria-label="Close Best Scores">✕</button>
+      </div>
+
+      <div class="stats-tabs" role="tablist" aria-label="Statistics category">
+        <button type="button" class="stats-tab active" role="tab" aria-selected="true" data-stats-tab="ai">vs Computer</button>
+        <button type="button" class="stats-tab" role="tab" aria-selected="false" data-stats-tab="pvp">Player vs Player</button>
+      </div>
+
+      <div id="stats-panel-ai" class="stats-panel" role="tabpanel">
+        <div class="stats-cards-grid">
+          <div class="stat-tile"><span>Played</span><strong id="stat-ai-played">0</strong></div>
+          <div class="stat-tile win"><span>Won</span><strong id="stat-ai-won">0</strong></div>
+          <div class="stat-tile loss"><span>Lost</span><strong id="stat-ai-lost">0</strong></div>
+          <div class="stat-tile draw"><span>Draws</span><strong id="stat-ai-draws">0</strong></div>
+          <div class="stat-tile streak span-2"><span>Best Win Streak</span><strong id="stat-ai-streak">0</strong></div>
+        </div>
+        <h3 class="sub-heading">By AI Difficulty</h3>
+        <div class="diff-stats-list" id="stat-ai-breakdown">
+          <div class="diff-stat-row"><span>Easy</span><span id="stat-diff-easy">0W · 0L · 0D</span></div>
+          <div class="diff-stat-row"><span>Medium</span><span id="stat-diff-medium">0W · 0L · 0D</span></div>
+          <div class="diff-stat-row"><span>Hard</span><span id="stat-diff-hard">0W · 0L · 0D</span></div>
+        </div>
+      </div>
+
+      <div id="stats-panel-pvp" class="stats-panel hidden" role="tabpanel">
+        <div class="stats-cards-grid">
+          <div class="stat-tile"><span>Played</span><strong id="stat-pvp-played">0</strong></div>
+          <div class="stat-tile win"><span>P1 Wins</span><strong id="stat-pvp-won">0</strong></div>
+          <div class="stat-tile loss"><span>P2 Wins</span><strong id="stat-pvp-lost">0</strong></div>
+          <div class="stat-tile draw"><span>Draws</span><strong id="stat-pvp-draws">0</strong></div>
+          <div class="stat-tile streak span-2"><span>Best P1 Win Streak</span><strong id="stat-pvp-streak">0</strong></div>
+        </div>
+        <p class="stats-note">Includes both Player vs Player and Face-to-Face Two Player matches on this device.</p>
+      </div>
+
+      <div class="modal-footer-row">
+        <button type="button" id="btn-reset-stats" class="btn btn-danger-ghost">Reset Stats</button>
+        <button type="button" id="btn-scores-done" class="btn btn-primary">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./script.js"></script>
+</body>
+</html>
