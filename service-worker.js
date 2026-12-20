@@ -5,7 +5,7 @@
    Bump CACHE_VERSION whenever deploying updated assets.
    ============================================================================ */
 
-const CACHE_VERSION = "gpg-v1.0.0";
+const CACHE_VERSION = "gpg-v1.0.4";
 const CACHE_NAME = "graph-paper-games-" + CACHE_VERSION;
 
 const KIDS_ACADEMY_PREFIX = new URL("./kids-academy/", self.registration.scope).pathname;

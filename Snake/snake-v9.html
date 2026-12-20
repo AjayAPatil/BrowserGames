@@ -35,7 +35,18 @@
     --overlay-bg: rgba(232, 238, 242, 0.72);
     --border-subtle: rgba(29, 43, 83, 0.16);
     --shadow: 0 12px 32px rgba(29, 43, 83, 0.18);
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --app-height: 100dvh;
     color-scheme: light;
+  }
+  /* Installed Android / HyperOS PWAs can draw edge-to-edge behind the bottom
+     gesture indicator or navigation bar while reporting 0px (or under-reporting)
+     env(safe-area-inset-bottom). Keep a safe floor only in that mode. */
+  html.android-standalone {
+    --safe-bottom: max(env(safe-area-inset-bottom, 0px), 48px);
   }
   @media (prefers-color-scheme: dark) {
     :root {
@@ -68,7 +79,7 @@
 
   html, body {
     height: 100%;
-    height: 100dvh;
+    height: var(--app-height, 100dvh);
     margin: 0;
     overflow: hidden;
     overscroll-behavior: none;
@@ -92,7 +103,7 @@
     justify-content: space-between;
     gap: 8px;
     min-height: 48px;
-    padding: calc(6px + env(safe-area-inset-top, 0px)) calc(12px + env(safe-area-inset-right, 0px)) 6px calc(12px + env(safe-area-inset-left, 0px));
+    padding: calc(6px + var(--safe-top)) calc(12px + var(--safe-right)) 6px calc(12px + var(--safe-left));
     background: var(--surface);
     border-bottom: 2px solid var(--ink);
     z-index: 20;
@@ -242,7 +253,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
     background-color: var(--paper);
     background-image:
       linear-gradient(var(--grid) 1px, transparent 1px),
@@ -254,6 +265,7 @@
 
   canvas#c {
     display: block;
+    box-sizing: content-box;
     border: 2px solid var(--ink);
     background: var(--paper);
     touch-action: none;
@@ -271,7 +283,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 16px;
+    padding: 16px calc(16px + var(--safe-right)) calc(16px + var(--safe-bottom)) calc(16px + var(--safe-left));
     background: var(--overlay-bg);
     backdrop-filter: blur(2px);
     -webkit-backdrop-filter: blur(2px);
@@ -384,36 +396,59 @@
   .dot.red { background: var(--red-food); border: 1.5px solid var(--red-edge); border-radius: 2px; }
   .dot.block { background: var(--block); border: 1.5px solid var(--block-edge); border-radius: 2px; }
 
-  /* Optional Floating D-Pad */
-  .pad {
-    position: absolute;
-    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-    left: 50%;
-    transform: translateX(-50%);
+  /* Docked Direction Buttons Panel (enabled via Settings) */
+  .pad-dock {
+    flex-shrink: 0;
     display: none;
-    grid-template-columns: repeat(3, 56px);
-    grid-template-rows: repeat(2, 46px);
-    gap: 6px;
-    z-index: 8;
-    opacity: 0.85;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 10px calc(12px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(12px + var(--safe-left));
+    background-color: var(--paper);
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 24px 24px;
+    border-top: 2px solid var(--ink);
+    z-index: 15;
     touch-action: manipulation;
   }
-  .pad.visible { display: grid; }
+  body.buttons-enabled .pad-dock { display: flex; }
+  body.buttons-enabled .playfield { padding-bottom: 0; }
+  body.buttons-enabled .overlay { padding-bottom: 16px; }
+
+  .pad {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(56px, 72px));
+    grid-template-rows: repeat(2, 46px);
+    gap: 8px;
+    touch-action: manipulation;
+  }
   .pad button {
     border: 2px solid var(--ink);
-    background: var(--surface-alpha);
+    background-color: var(--paper);
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 12px 12px;
+    background-position: -1px -1px;
     color: var(--ink);
     border-radius: 8px;
-    font-size: 1.15rem;
+    font-size: 1.2rem;
+    font-weight: 700;
     cursor: pointer;
     touch-action: manipulation;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+    transition: background-color .1s, color .1s, transform .08s;
   }
-  .pad button:active { background: var(--ink); color: var(--paper); }
+  .pad button:active { background-color: var(--ink); background-image: none; color: var(--paper); transform: translateY(1px); }
   .pad .up { grid-column: 2; grid-row: 1; }
   .pad .left { grid-column: 1; grid-row: 2; }
   .pad .down { grid-column: 2; grid-row: 2; }
   .pad .right { grid-column: 3; grid-row: 2; }
+  @media (max-height: 520px) {
+    .pad-dock { padding-top: 6px; padding-bottom: calc(6px + var(--safe-bottom)); }
+    .pad { grid-template-rows: repeat(2, 38px); gap: 6px; }
+  }
 
   /* Settings Modal */
   .modal-backdrop {
@@ -425,7 +460,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 16px;
+    padding: calc(16px + var(--safe-top)) calc(16px + var(--safe-right)) calc(16px + var(--safe-bottom)) calc(16px + var(--safe-left));
     z-index: 50;
     touch-action: auto;
   }
@@ -434,7 +469,7 @@
   .modal {
     width: 100%;
     max-width: 400px;
-    max-height: calc(100dvh - 32px);
+    max-height: calc(var(--app-height, 100dvh) - 32px - var(--safe-top) - var(--safe-bottom));
     overflow-y: auto;
     background: var(--surface);
     color: var(--text);
@@ -653,7 +688,7 @@
 
   /* Compact Mobile Top Bar */
   @media (max-width: 600px) {
-    .topbar { padding-left: calc(8px + env(safe-area-inset-left, 0px)); padding-right: calc(8px + env(safe-area-inset-right, 0px)); gap: 6px; }
+    .topbar { padding-left: calc(8px + var(--safe-left)); padding-right: calc(8px + var(--safe-right)); gap: 6px; }
     .title-group h1 { font-size: .95rem; }
     .stat-pill { padding: 3px 6px; font-size: .78rem; }
     .stat-pill .lbl { display: none; }
@@ -728,13 +763,16 @@
       </div>
     </div>
 
-    <div class="pad" id="pad" aria-label="Direction controls">
+  </main>
+
+  <footer class="pad-dock" id="padDock" aria-label="Direction controls">
+    <div class="pad" id="pad">
       <button class="up" data-d="up" type="button" aria-label="Up">▲</button>
       <button class="left" data-d="left" type="button" aria-label="Left">◀</button>
       <button class="down" data-d="down" type="button" aria-label="Down">▼</button>
       <button class="right" data-d="right" type="button" aria-label="Right">▶</button>
     </div>
-  </main>
+  </footer>
 
   <div class="modal-backdrop hide" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
     <div class="modal">
@@ -800,10 +838,10 @@
 
         <div class="setting-row">
           <div class="setting-info">
-            <label for="dpadToggle">On-Screen D-Pad</label>
-            <small>Show floating arrow buttons over the bottom edge.</small>
+            <label for="dpadToggle">Control by Buttons</label>
+            <small>Show arrow buttons below the grid and reduce the snake window.</small>
           </div>
-          <label class="switch" aria-label="Toggle on-screen D-pad">
+          <label class="switch" aria-label="Toggle control by buttons">
             <input id="dpadToggle" type="checkbox">
             <span class="slider-toggle"></span>
           </label>
@@ -884,6 +922,7 @@
   var overlayMsg = document.getElementById('overlayMsg');
   var overlayBtn = document.getElementById('overlayBtn');
   var newBestTag = document.getElementById('newBestTag');
+  var padDock = document.getElementById('padDock');
   var padEl = document.getElementById('pad');
   var backLink = document.getElementById('backLink');
   var pauseBtn = document.getElementById('pauseBtn');
@@ -1093,6 +1132,10 @@
     }
   }
 
+  function applyButtonsMode() {
+    document.body.classList.toggle('buttons-enabled', settings.showDpad);
+  }
+
   function syncSettingsUI() {
     var label = settings.speedLevel + ' / 10';
     if (settings.speedLevel === 1) label = '1 (Slowest)';
@@ -1104,7 +1147,7 @@
     autoPauseToggle.checked = settings.autoPauseOnLeave;
     soundToggle.checked = settings.sound;
     dpadToggle.checked = settings.showDpad;
-    padEl.classList.toggle('visible', settings.showDpad);
+    applyButtonsMode();
     gridMeta.textContent = cols + ' × ' + rows + ' grid';
     syncHud();
   }
@@ -1213,13 +1256,45 @@
     }
   }
 
-  function resizeBoard() {
-    var pw = playfield.clientWidth;
-    var ph = playfield.clientHeight;
-    if (pw < 120 || ph < 120) return;
+  function detectAndroidStandalone() {
+    var isAndroid = /Android/i.test(navigator.userAgent || '');
+    if (!isAndroid) return false;
+    try {
+      return window.matchMedia('(display-mode: standalone)').matches ||
+             window.matchMedia('(display-mode: minimal-ui)').matches ||
+             window.matchMedia('(display-mode: fullscreen)').matches ||
+             window.navigator.standalone === true ||
+             (document.referrer && document.referrer.indexOf('android-app://') === 0);
+    } catch (e) {
+      return false;
+    }
+  }
 
-    var availW = Math.max(120, pw - 8);
-    var availH = Math.max(120, ph - 8);
+  function syncViewportEnv() {
+    document.documentElement.classList.toggle('android-standalone', detectAndroidStandalone());
+    var h = window.innerHeight;
+    if (window.visualViewport && window.visualViewport.height > 0) {
+      h = Math.min(h, Math.round(window.visualViewport.height));
+    }
+    if (h > 0) {
+      document.documentElement.style.setProperty('--app-height', h + 'px');
+    }
+  }
+
+  function resizeBoard() {
+    syncViewportEnv();
+    var pcs = getComputedStyle(playfield);
+    var padL = parseFloat(pcs.paddingLeft) || 0;
+    var padR = parseFloat(pcs.paddingRight) || 0;
+    var padT = parseFloat(pcs.paddingTop) || 0;
+    var padB = parseFloat(pcs.paddingBottom) || 0;
+    var innerW = playfield.clientWidth - padL - padR;
+    var innerH = playfield.clientHeight - padT - padB;
+    if (innerW < 120 || innerH < 120) return;
+
+    // Leave room for the 2px canvas border on each side (4px total) + slight margin
+    var availW = Math.max(120, innerW - 8);
+    var availH = Math.max(120, innerH - 8);
 
     // Responsive cell size balancing readability & full-screen coverage
     var minDim = Math.min(availW, availH);
@@ -1248,6 +1323,7 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     playfield.style.backgroundSize = cell + 'px ' + cell + 'px';
+    padDock.style.backgroundSize = cell + 'px ' + cell + 'px';
 
     if (dimsChanged || snake.length === 0) {
       occ = new Uint8Array(cols * rows);
@@ -1922,8 +1998,9 @@
 
   dpadToggle.addEventListener('change', function () {
     settings.showDpad = dpadToggle.checked;
-    padEl.classList.toggle('visible', settings.showDpad);
+    applyButtonsMode();
     saveSettings();
+    scheduleResize();
   });
 
   resetBestBtn.addEventListener('click', function () {
@@ -1952,10 +2029,13 @@
   });
 
   Array.prototype.forEach.call(padEl.querySelectorAll('button'), function (b) {
-    b.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
-    b.addEventListener('click', function (e) {
+    b.addEventListener('pointerdown', function (e) {
       e.stopPropagation();
       turn(b.getAttribute('data-d'));
+    });
+    b.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (e.detail === 0) turn(b.getAttribute('data-d'));
     });
   });
 
@@ -2155,10 +2235,16 @@
   if (typeof ResizeObserver !== 'undefined') {
     new ResizeObserver(scheduleResize).observe(playfield);
   }
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', scheduleResize);
+  }
+  window.addEventListener('orientationchange', scheduleResize);
   window.addEventListener('resize', scheduleResize);
 
   // Boot
+  syncViewportEnv();
   loadStorage();
+  applyButtonsMode();
   readColors();
   resizeBoard();
   syncSettingsUI();

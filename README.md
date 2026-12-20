@@ -39,7 +39,7 @@ All paths in `kids-academy/` are relative (`./...`), so it works out of the box 
 
 ---
 
-### Graph Paper Snake (`v1`–`v9`)
+### Graph Paper Snake (`v9`)
 
 Classic Snake styled like an engineering graph-paper notebook with automatic light/dark mode.
 
