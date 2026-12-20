@@ -71,30 +71,59 @@
     const msgEl = container.querySelector('[data-role="msg"]');
     const arrowsBtn = container.querySelector('[data-role="toggle-arrows"]');
 
+    const clearBtn = container.querySelector('[data-role="clear"]');
+    const checkBtn = container.querySelector('[data-role="check"]');
+
     // Offscreen ink layer so we can redraw background/arrows cleanly
     const inkCanvas = document.createElement("canvas");
     const inkCtx = inkCanvas.getContext("2d");
-    let cssSize = 320;
-    let dpr = 1;
+    let cssSize = 0;
+    let dpr = 0;
 
     function computeSize() {
       const stage = canvas.parentElement.parentElement;
       const stageRect = stage ? stage.getBoundingClientRect() : canvas.parentElement.getBoundingClientRect();
       const availW = Math.floor(stageRect.width || 280);
       const availH = Math.floor(stageRect.height || 280);
-      cssSize = Math.max(150, Math.min(360, availW, availH) - 6);
+      const nextCssSize = Math.max(150, Math.min(360, availW, availH) - 6);
+      const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
+      const pixelSize = Math.round(nextCssSize * nextDpr);
+
+      if (
+        nextCssSize === cssSize &&
+        nextDpr === dpr &&
+        canvas.width === pixelSize &&
+        canvas.height === pixelSize
+      ) {
+        return;
+      }
+
+      const prevCssSize = cssSize;
+      let inkSnapshot = null;
+      if (prevCssSize > 0 && inkCanvas.width > 0 && inkCanvas.height > 0) {
+        inkSnapshot = document.createElement("canvas");
+        inkSnapshot.width = inkCanvas.width;
+        inkSnapshot.height = inkCanvas.height;
+        inkSnapshot.getContext("2d").drawImage(inkCanvas, 0, 0);
+      }
+
+      cssSize = nextCssSize;
+      dpr = nextDpr;
       const frame = canvas.parentElement;
       frame.style.width = cssSize + "px";
       frame.style.height = cssSize + "px";
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = cssSize * dpr;
-      canvas.height = cssSize * dpr;
+      canvas.width = pixelSize;
+      canvas.height = pixelSize;
       canvas.style.width = cssSize + "px";
       canvas.style.height = cssSize + "px";
-      inkCanvas.width = cssSize * dpr;
-      inkCanvas.height = cssSize * dpr;
+      inkCanvas.width = pixelSize;
+      inkCanvas.height = pixelSize;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       inkCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      if (inkSnapshot) {
+        inkCtx.drawImage(inkSnapshot, 0, 0, cssSize, cssSize);
+      }
     }
 
     function buildGuideMask() {
@@ -177,10 +206,9 @@
       ctx.strokeText(currentGlyph, cssSize / 2, cssSize / 2 + cssSize * 0.03);
       ctx.restore();
 
-      // Optional directional arrows
+      // Optional directional arrows (exact case lookup so lowercase doesn't show uppercase arrows)
       if (showArrows) {
-        const key = currentGlyph.toUpperCase();
-        const strokes = window.GPKA.STROKE_GUIDES[key];
+        const strokes = window.GPKA.STROKE_GUIDES && window.GPKA.STROKE_GUIDES[currentGlyph];
         if (strokes) drawArrows(strokes);
       }
 
@@ -254,7 +282,7 @@
       }
     }
 
-    function markCoverage(x, y) {
+    function markCoverage(x, y, deferUI) {
       const nx = x / cssSize;
       const ny = y / cssSize;
       // Match visual brush radius (11px) with slight forgiveness (~1.45x)
@@ -269,7 +297,7 @@
           coveredSet.add(i);
         }
       }
-      updateCoverageUI();
+      if (!deferUI) updateCoverageUI();
     }
 
     function markLineCoverage(p1, p2) {
@@ -277,12 +305,14 @@
       const steps = Math.max(1, Math.ceil(dist / 8));
       for (let s = 1; s <= steps; s++) {
         const t = s / steps;
-        markCoverage(p1.x + (p2.x - p1.x) * t, p1.y + (p2.y - p1.y) * t);
+        markCoverage(p1.x + (p2.x - p1.x) * t, p1.y + (p2.y - p1.y) * t, true);
       }
+      updateCoverageUI();
     }
 
     function getPos(e) {
       const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return { x: 0, y: 0 };
       return {
         x: (e.clientX - rect.left) * (cssSize / rect.width),
         y: (e.clientY - rect.top) * (cssSize / rect.height)
@@ -343,11 +373,29 @@
       drawBackground();
     }
 
-    function setGlyph(glyph) {
+    function setGlyph(glyph, nextShowArrows) {
       currentGlyph = String(glyph);
+      if (typeof nextShowArrows === "boolean") {
+        showArrows = nextShowArrows;
+        arrowsBtn.classList.toggle("active", showArrows);
+      }
       canvas.setAttribute("aria-label", "Trace " + currentGlyph);
       buildGuideMask();
       clear();
+    }
+
+    function updateLabels() {
+      const tr = window.GPKA.lang.t;
+      arrowsBtn.textContent = `➜ ${tr("showArrows")}`;
+      if (clearBtn) clearBtn.textContent = `🧹 ${tr("clear")}`;
+      if (checkBtn) checkBtn.textContent = `✨ ${tr("done")}`;
+      if (completed) {
+        msgEl.textContent = `🌟 ${tr("traceDone")}`;
+      } else if (msgEl.classList.contains("hint")) {
+        msgEl.textContent = `✏️ ${tr("traceMore")}`;
+      } else {
+        msgEl.textContent = tr("tracePrompt");
+      }
     }
 
     // Wire events
@@ -355,6 +403,7 @@
     canvas.addEventListener("pointermove", onPointerMove);
     canvas.addEventListener("pointerup", onPointerUp);
     canvas.addEventListener("pointercancel", onPointerUp);
+    canvas.addEventListener("lostpointercapture", onPointerUp);
 
     container.querySelectorAll(".crayon-dot").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -409,6 +458,15 @@
       drawBackground();
     });
 
+    const destroy = () => {
+      window.removeEventListener("resize", onResize);
+      canvas.removeEventListener("pointerdown", onPointerDown);
+      canvas.removeEventListener("pointermove", onPointerMove);
+      canvas.removeEventListener("pointerup", onPointerUp);
+      canvas.removeEventListener("pointercancel", onPointerUp);
+      canvas.removeEventListener("lostpointercapture", onPointerUp);
+    };
+
     const onResize = () => {
       if (!document.body.contains(canvas)) {
         window.removeEventListener("resize", onResize);
@@ -419,7 +477,7 @@
     };
     window.addEventListener("resize", onResize);
 
-    return { setGlyph, clear, redraw: () => { computeSize(); drawBackground(); } };
+    return { setGlyph, clear, redraw: () => { computeSize(); drawBackground(); }, destroy, updateLabels };
   }
 
   window.GPKA.tracing = { createTracer };

@@ -206,7 +206,7 @@ kbd {
 }
 
 .btn-primary {
-  background: var(--p1);
+  background: #2368c9;
   color: #ffffff;
   border-color: var(--ink);
 }
@@ -255,7 +255,7 @@ kbd {
   width: 100%;
   padding: clamp(6px, 1.15dvh, 11px) 16px;
   font-size: clamp(0.86rem, 1.85dvh, 1.04rem);
-  background: var(--p2);
+  background: #c8431e;
   border-color: var(--ink);
   color: #ffffff;
 }
@@ -1052,7 +1052,11 @@ kbd {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 10px;
+  padding:
+    max(10px, env(safe-area-inset-top))
+    max(10px, env(safe-area-inset-right))
+    max(10px, env(safe-area-inset-bottom))
+    max(10px, env(safe-area-inset-left));
   z-index: 60;
   overflow: hidden;
 }
@@ -1060,8 +1064,10 @@ kbd {
 .modal-sheet {
   width: 100%;
   max-width: 480px;
-  max-height: calc(100dvh - 20px);
-  overflow: hidden;
+  max-height: calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   padding: clamp(12px, 2vh, 22px) clamp(14px, 2.2vw, 24px) clamp(12px, 1.8vh, 20px) 44px;
   animation: modalPop 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }

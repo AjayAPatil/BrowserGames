@@ -133,10 +133,31 @@
     double: { id: 'double', label: '2× Score', icon: '2×', duration: 8.5, color: '#f4b400', oneHit: false }
   };
 
+  const TIMED_POWERUP_KEYS = ['slow', 'magnet', 'double'];
+  const ALL_POWERUP_KEYS = ['shield', 'slow', 'magnet', 'double'];
+
   const PLANE_W = 54;
   const PLANE_H = 24;
   const PIXELS_PER_METER = 26;
   const STREAK_WINDOW = 3.2;
+
+  let reducedMotion = false;
+  if (window.GPG && window.GPG.a11y && typeof window.GPG.a11y.prefersReducedMotion === 'function') {
+    reducedMotion = window.GPG.a11y.prefersReducedMotion();
+    window.GPG.a11y.onReducedMotionChange((val) => {
+      reducedMotion = Boolean(val);
+    });
+  } else if (window.matchMedia) {
+    try {
+      const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+      reducedMotion = motionQuery.matches;
+      const onMotionChange = (e) => { reducedMotion = Boolean(e.matches); };
+      if (motionQuery.addEventListener) motionQuery.addEventListener('change', onMotionChange);
+      else if (motionQuery.addListener) motionQuery.addListener(onMotionChange);
+    } catch {
+      reducedMotion = false;
+    }
+  }
 
   /* ==========================================================================
      2. UTILITY HELPERS
@@ -182,29 +203,44 @@
 
     load() {
       const base = this.defaultState();
+      const safeCount = (val) => {
+        const n = Number(val);
+        return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
+      };
       try {
         const raw = window.localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed && typeof parsed === 'object') {
-            base.bestScores = (parsed.bestScores && typeof parsed.bestScores === 'object')
-              ? parsed.bestScores : {};
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+            if (parsed.bestScores && typeof parsed.bestScores === 'object' && !Array.isArray(parsed.bestScores)) {
+              const cleanScores = {};
+              for (const key of Object.keys(parsed.bestScores)) {
+                cleanScores[key] = safeCount(parsed.bestScores[key]);
+              }
+              base.bestScores = cleanScores;
+            } else if (parsed.bestScores !== undefined) {
+              console.warn('[Paper Plane Adventure] Invalid bestScores format in storage; using empty scores.');
+            }
             if (MODES[parsed.selectedMode]) base.selectedMode = parsed.selectedMode;
             if (DIFFICULTIES[parsed.selectedDifficulty]) base.selectedDifficulty = parsed.selectedDifficulty;
             if (typeof parsed.soundOn === 'boolean') base.soundOn = parsed.soundOn;
             if (typeof parsed.showTouchControls === 'boolean') base.showTouchControls = parsed.showTouchControls;
-            if (parsed.stats && typeof parsed.stats === 'object') {
+            if (parsed.stats && typeof parsed.stats === 'object' && !Array.isArray(parsed.stats)) {
               base.stats = {
-                totalFlights: Number(parsed.stats.totalFlights) || 0,
-                totalDistance: Number(parsed.stats.totalDistance) || 0,
-                totalStars: Number(parsed.stats.totalStars) || 0,
-                challengesCleared: Number(parsed.stats.challengesCleared) || 0
+                totalFlights: safeCount(parsed.stats.totalFlights),
+                totalDistance: safeCount(parsed.stats.totalDistance),
+                totalStars: safeCount(parsed.stats.totalStars),
+                challengesCleared: safeCount(parsed.stats.challengesCleared)
               };
+            } else if (parsed.stats !== undefined) {
+              console.warn('[Paper Plane Adventure] Invalid stats format in storage; using default stats.');
             }
+          } else {
+            console.warn('[Paper Plane Adventure] Invalid saved data format; using defaults.');
           }
         }
-      } catch {
-        // localStorage unavailable or blocked; keep safe in-memory defaults
+      } catch (err) {
+        console.warn('[Paper Plane Adventure] Failed to load saved data:', err);
       }
       this.data = base;
       return base;
@@ -214,8 +250,8 @@
       if (!this.data) return;
       try {
         window.localStorage.setItem(STORAGE_KEY, JSON.stringify(this.data));
-      } catch {
-        // Gracefully ignore storage quota / privacy restrictions
+      } catch (err) {
+        console.warn('[Paper Plane Adventure] Failed to save data:', err);
       }
     },
 
@@ -265,19 +301,30 @@
     }
 
     unlock() {
-      if (!this.enabled) return;
+      if (!this.enabled || document.hidden) return;
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return;
       if (!this.ctx) {
         try {
           this.ctx = new AudioCtx();
           this.buildNoiseBuffer();
-        } catch {
+        } catch (err) {
+          console.warn('[Paper Plane Adventure] AudioContext creation failed:', err);
           return;
         }
       }
       if (this.ctx.state === 'suspended') {
-        this.ctx.resume().catch(() => {});
+        this.ctx.resume().catch((err) => {
+          console.warn('[Paper Plane Adventure] AudioContext resume failed:', err);
+        });
+      }
+    }
+
+    suspend() {
+      if (this.ctx && this.ctx.state === 'running') {
+        this.ctx.suspend().catch((err) => {
+          console.warn('[Paper Plane Adventure] AudioContext suspend failed:', err);
+        });
       }
     }
 
@@ -299,41 +346,49 @@
 
     playTone(freq, endFreq, duration, type = 'sine', volume = 0.12, delay = 0) {
       if (!this.ready()) return;
-      const now = this.ctx.currentTime + delay;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, now);
-      if (endFreq && endFreq !== freq) {
-        osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + duration);
+      try {
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (endFreq && endFreq !== freq) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + duration);
+        }
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(volume, now + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      } catch (err) {
+        console.warn('[Paper Plane Adventure] playTone failed:', err);
       }
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(volume, now + 0.012);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-      osc.connect(gain);
-      gain.connect(this.ctx.destination);
-      osc.start(now);
-      osc.stop(now + duration + 0.02);
     }
 
     playNoise(duration, filterFreq, volume = 0.08, q = 1.2) {
       if (!this.ready() || !this.noiseBuffer) return;
-      const now = this.ctx.currentTime;
-      const src = this.ctx.createBufferSource();
-      src.buffer = this.noiseBuffer;
-      const filter = this.ctx.createBiquadFilter();
-      filter.type = 'bandpass';
-      filter.frequency.setValueAtTime(filterFreq, now);
-      filter.Q.setValueAtTime(q, now);
-      const gain = this.ctx.createGain();
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(volume, now + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-      src.connect(filter);
-      filter.connect(gain);
-      gain.connect(this.ctx.destination);
-      src.start(now);
-      src.stop(now + duration + 0.03);
+      try {
+        const now = this.ctx.currentTime;
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuffer;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(filterFreq, now);
+        filter.Q.setValueAtTime(q, now);
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(volume, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        src.start(now);
+        src.stop(now + duration + 0.03);
+      } catch (err) {
+        console.warn('[Paper Plane Adventure] playNoise failed:', err);
+      }
     }
 
     click() {
@@ -421,6 +476,16 @@
       for (let i = 0; i < this.particles.length; i++) this.particles[i].active = false;
       for (let i = 0; i < this.texts.length; i++) this.texts[i].active = false;
       this.trail.length = 0;
+    }
+
+    hasActive() {
+      for (let i = 0; i < this.particles.length; i++) {
+        if (this.particles[i].active) return true;
+      }
+      for (let i = 0; i < this.texts.length; i++) {
+        if (this.texts[i].active) return true;
+      }
+      return false;
     }
 
     spawnParticle(x, y, vx, vy, size, life, color, shape = 'circle', stroke = '') {
@@ -516,6 +581,10 @@
           p.active = false;
           continue;
         }
+        if (reducedMotion) {
+          p.x -= scrollSpeed * 0.25 * dt;
+          continue;
+        }
         p.x += (p.vx - scrollSpeed * 0.25) * dt;
         p.y += p.vy * dt;
         p.vy += 260 * dt;
@@ -531,6 +600,7 @@
           t.active = false;
           continue;
         }
+        if (reducedMotion) continue;
         t.y += t.vy * dt;
         t.vy *= 0.96;
       }
@@ -995,13 +1065,13 @@
       ctx.restore();
     }
 
-    drawObstacle(ctx, o) {
+    drawObstacle(ctx, o, time) {
       ctx.save();
       if (o.type === 'pencil') this.drawPencil(ctx, o);
       else if (o.type === 'eraser') this.drawEraser(ctx, o);
       else if (o.type === 'ruler') this.drawRuler(ctx, o);
       else if (o.type === 'paperclip') this.drawPaperClip(ctx, o);
-      else if (o.type === 'book') this.drawFallingBook(ctx, o);
+      else if (o.type === 'book') this.drawFallingBook(ctx, o, time);
       else if (o.type === 'paperball') this.drawPaperBall(ctx, o);
       else if (o.type === 'barrier') this.drawNotebookBarrier(ctx, o);
       ctx.restore();
@@ -1177,12 +1247,12 @@
       drawLoop('#f1f6fb', 1.6);
     }
 
-    drawFallingBook(ctx, o) {
+    drawFallingBook(ctx, o, time) {
       // Warning arrow at top of corridor before it drops
       if (!o.falling) {
         const top = this.layout.corridorTop;
         const cx = o.x + o.w * 0.5;
-        const pulse = 0.65 + Math.sin(performance.now() * 0.02) * 0.35;
+        const pulse = 0.65 + Math.sin(time * 20) * 0.35;
         ctx.save();
         ctx.globalAlpha = pulse;
         // Dashed drop guide line
@@ -1621,7 +1691,7 @@
       ctx.scale(world.scale, world.scale);
 
       // Subtle screen shake on impact
-      if (state.shakeTimer > 0) {
+      if (state.shakeTimer > 0 && !reducedMotion) {
         const mag = state.shakeIntensity * (state.shakeTimer / 0.3);
         ctx.translate(rand(-mag, mag), rand(-mag, mag));
       }
@@ -1630,7 +1700,7 @@
       this.drawTrail(ctx, fx.trail);
 
       for (let i = 0; i < state.obstacles.length; i++) {
-        this.drawObstacle(ctx, state.obstacles[i]);
+        this.drawObstacle(ctx, state.obstacles[i], state.time);
       }
 
       const magnetActive = state.powerups.magnet > 0;
@@ -1787,6 +1857,7 @@
       );
 
       this.ui.showGameplay(this);
+      this.startLoop();
       this.ui.announce(`Flight started. ${MODES[this.mode].label} mode, ${DIFFICULTIES[this.difficulty].label} difficulty.`);
     }
 
@@ -1798,6 +1869,7 @@
     pause() {
       if (this.phase !== 'playing') return;
       this.phase = 'paused';
+      this.stopLoop();
       this.clearInputs();
       this.ui.showPause(this);
     }
@@ -1807,6 +1879,7 @@
       this.phase = 'playing';
       this.lastTime = performance.now();
       this.ui.hidePause();
+      this.startLoop();
     }
 
     returnToMenu() {
@@ -1815,6 +1888,7 @@
         this.recordStatsAndBest(false);
       }
       this.clearInputs();
+      this.ui.clearHintTimers();
       this.phase = 'menu';
       this.fx.clear();
       this.state.obstacles = [];
@@ -1822,6 +1896,7 @@
       this.state.powerups = { shield: 0, slow: 0, magnet: 0, double: 0 };
       this.state.invulnTimer = 0;
       this.ui.showMenu(this);
+      this.startLoop();
     }
 
     clearInputs() {
@@ -1854,20 +1929,119 @@
       const relY = clamp((this.state.plane.y - oldTop) / oldH, 0.05, 0.95);
 
       this.layout.resize();
-      this.renderer.buildGridTile();
+      if (!this.renderer.gridPattern) {
+        this.renderer.buildGridTile();
+      }
+
+      const newTop = this.layout.corridorTop;
+      const newBottom = this.layout.corridorBottom;
+      const newH = this.layout.corridorH || 1;
+      const scaleY = newH / oldH;
 
       this.state.plane.x = this.layout.planeX;
-      this.state.plane.y = this.layout.corridorTop + relY * this.layout.corridorH;
+      this.state.plane.y = newTop + relY * newH;
+
+      if (Math.abs(newTop - oldTop) > 0.01 || Math.abs(newH - oldH) > 0.01) {
+        const s = this.state;
+        const mapY = (y) => newTop + ((y - oldTop) / oldH) * newH;
+
+        for (let i = 0; i < s.obstacles.length; i++) {
+          const o = s.obstacles[i];
+          if (o.type === 'pencil') {
+            if (typeof o.baseH === 'number') o.baseH = Math.max(24, o.baseH * scaleY);
+            o.h = Math.max(24, o.h * scaleY);
+            if (typeof o.amp === 'number') o.amp *= scaleY;
+            if (o.side === 'top') {
+              o.y = newTop;
+            } else {
+              o.y = newBottom - o.h;
+              if (typeof o.baseY === 'number') o.baseY = newBottom - o.baseH;
+            }
+          } else if (o.type === 'ruler' || o.type === 'barrier') {
+            if (typeof o.baseH === 'number') o.baseH = Math.max(24, o.baseH * scaleY);
+            o.h = Math.max(24, o.h * scaleY);
+            if (typeof o.amp === 'number') o.amp *= scaleY;
+            if (o.side === 'top') {
+              o.y = newTop;
+              if (typeof o.baseY === 'number') o.baseY = newTop;
+            } else {
+              o.y = newBottom - o.h;
+              if (typeof o.baseY === 'number') o.baseY = newBottom - (typeof o.baseH === 'number' ? o.baseH : o.h);
+            }
+          } else if (o.type === 'eraser' || o.type === 'paperclip') {
+            if (typeof o.amp === 'number') o.amp *= scaleY;
+            const maxY = Math.max(newTop + 8, newBottom - o.h - 8);
+            o.y = clamp(mapY(o.y), newTop + 8, maxY);
+            if (typeof o.baseY === 'number') o.baseY = clamp(mapY(o.baseY), newTop + 8, maxY);
+          } else if (o.type === 'paperball') {
+            if (typeof o.vyWave === 'number') o.vyWave *= scaleY;
+            const minBallY = newTop + o.r + 8;
+            const maxBallY = Math.max(minBallY, newBottom - o.r - 8);
+            o.y = clamp(mapY(o.y), minBallY, maxBallY);
+            if (typeof o.baseY === 'number') o.baseY = clamp(mapY(o.baseY), minBallY, maxBallY);
+          } else if (o.type === 'book') {
+            if (!o.falling) {
+              o.y = newTop - o.h - 18;
+            } else {
+              o.y = mapY(o.y);
+            }
+          }
+        }
+
+        for (let i = 0; i < s.collectibles.length; i++) {
+          const item = s.collectibles[i];
+          const minItemY = newTop + 20;
+          const maxItemY = Math.max(minItemY, newBottom - 20);
+          item.y = clamp(mapY(item.y), minItemY, maxItemY);
+          if (typeof item.baseY === 'number') item.baseY = clamp(mapY(item.baseY), minItemY, maxItemY);
+        }
+
+        for (let i = 0; i < s.clouds.length; i++) {
+          const c = s.clouds[i];
+          c.y = newTop + clamp((c.y - oldTop) / oldH, 0, 1) * newH;
+        }
+        for (let i = 0; i < s.doodles.length; i++) {
+          const d = s.doodles[i];
+          d.y = newTop + clamp((d.y - oldTop) / oldH, 0, 1) * newH;
+        }
+      }
+
+      if (this.phase === 'paused' || this.phase === 'gameover' || this.phase === 'stageclear') {
+        this.renderer.render(this.layout, this.state, this.fx);
+      }
+    }
+
+    stopLoop() {
+      if (this.rafId !== null) {
+        window.cancelAnimationFrame(this.rafId);
+        this.rafId = null;
+      }
     }
 
     startLoop() {
-      if (this.rafId !== null) return;
+      if (this.rafId !== null || document.hidden) return;
       this.lastTime = performance.now();
       const tick = (now) => {
+        this.rafId = null;
+        if (document.hidden) return;
+
         const dt = Math.min(Math.max((now - this.lastTime) / 1000, 0), 0.05);
         this.lastTime = now;
         this.update(dt);
-        this.renderer.render(this.layout, this.state, this.fx);
+
+        if (this.phase !== 'paused') {
+          this.renderer.render(this.layout, this.state, this.fx);
+        }
+
+        if (this.phase === 'paused') {
+          return;
+        }
+        if ((this.phase === 'gameover' || this.phase === 'stageclear') &&
+            this.state.shakeTimer <= 0 &&
+            !this.fx.hasActive()) {
+          return;
+        }
+
         this.rafId = window.requestAnimationFrame(tick);
       };
       this.rafId = window.requestAnimationFrame(tick);
@@ -1940,7 +2114,8 @@
       if (s.shakeTimer > 0) s.shakeTimer = Math.max(0, s.shakeTimer - dt);
 
       // Update timed power-ups
-      for (const key of ['slow', 'magnet', 'double']) {
+      for (let i = 0; i < TIMED_POWERUP_KEYS.length; i++) {
+        const key = TIMED_POWERUP_KEYS[i];
         if (s.powerups[key] > 0) {
           s.powerups[key] = Math.max(0, s.powerups[key] - dt);
         }
@@ -2031,7 +2206,7 @@
         }
 
         const paceTighten = Math.min(s.elapsed * 0.011, diff.spawnInterval - diff.minSpawnInterval);
-        const nextInterval = (diff.spawnInterval - paceTighten) * (relax ? 1.25 : 1) * (s.powerups.slow > 0 ? 1.25 : 1);
+        const nextInterval = (diff.spawnInterval - paceTighten) * (relax ? 1.25 : 1) * (s.powerups.slow > 0 ? 1 / 0.55 : 1);
         s.spawnTimer = Math.max(diff.minSpawnInterval, nextInterval) + rand(-0.08, 0.14);
       }
 
@@ -2376,10 +2551,85 @@
 
       this.engine = null;
       this.hintTimeout = null;
+      this.hintHideTimeout = null;
+      this.activeCanvasPointerId = null;
+      this.touchPointerResets = [];
+      this._fallbackLastFocus = null;
       this.puEls = {};
       this.lastHudScore = -1;
       this.lastHudDist = -1;
       this.lastHudStars = -1;
+      this.lastChallengeStage = -1;
+      this.lastChallengeDistText = '';
+      this.lastChallengeDistWidth = '';
+      this.lastChallengeStarText = '';
+      this.lastChallengeStarWidth = '';
+      this.lastChallengeLives = '';
+      this.lastStreak = -1;
+    }
+
+    trapModal(modalEl, initialFocus, onEscape) {
+      if (!modalEl) return;
+      if (window.GPG && window.GPG.a11y && typeof window.GPG.a11y.trapFocus === 'function') {
+        window.GPG.a11y.trapFocus(modalEl, {
+          initialFocus: initialFocus || undefined,
+          onEscape: onEscape || undefined
+        });
+        return;
+      }
+      this._fallbackLastFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      const target = initialFocus || modalEl.querySelector('button:not([disabled]):not(.hidden), [href], [tabindex="0"]');
+      if (target && typeof target.focus === 'function') {
+        try {
+          target.focus({ preventScroll: true });
+        } catch {
+          target.focus();
+        }
+      }
+    }
+
+    releaseModalFocus() {
+      if (window.GPG && window.GPG.a11y && typeof window.GPG.a11y.releaseFocus === 'function') {
+        window.GPG.a11y.releaseFocus();
+        return;
+      }
+      const restore = this._fallbackLastFocus;
+      this._fallbackLastFocus = null;
+      if (restore && restore.isConnected && typeof restore.focus === 'function') {
+        try {
+          restore.focus({ preventScroll: true });
+        } catch {
+          restore.focus();
+        }
+      }
+    }
+
+    closeInfoModal(modalEl) {
+      if (!modalEl || modalEl.classList.contains('hidden')) return;
+      modalEl.classList.add('hidden');
+      this.releaseModalFocus();
+    }
+
+    setupRovingGroupFallback(container, itemSelector) {
+      if (!container) return;
+      container.addEventListener('keydown', (e) => {
+        const keys = ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp', 'Home', 'End'];
+        if (keys.indexOf(e.key) === -1) return;
+        const items = Array.prototype.slice.call(container.querySelectorAll(itemSelector)).filter((el) => !el.disabled);
+        if (!items.length) return;
+        const curIdx = items.indexOf(document.activeElement);
+        if (curIdx === -1) return;
+        e.preventDefault();
+        let nextIdx = curIdx;
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') nextIdx = (curIdx + 1) % items.length;
+        else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') nextIdx = (curIdx - 1 + items.length) % items.length;
+        else if (e.key === 'Home') nextIdx = 0;
+        else if (e.key === 'End') nextIdx = items.length - 1;
+        items.forEach((el, idx) => el.setAttribute('tabindex', idx === nextIdx ? '0' : '-1'));
+        const target = items[nextIdx];
+        target.focus();
+        target.click();
+      });
     }
 
     bind(engine) {
@@ -2409,6 +2659,15 @@
         this.syncMenuSelections();
       });
 
+      // Roving tabindex arrow-key navigation for radiogroups
+      if (window.GPG && window.GPG.a11y && typeof window.GPG.a11y.setupRovingGroup === 'function') {
+        window.GPG.a11y.setupRovingGroup(this.el.modeOptions, '[data-mode]', { activeAttr: 'aria-checked' });
+        window.GPG.a11y.setupRovingGroup(this.el.difficultyOptions, '[data-difficulty]', { activeAttr: 'aria-checked' });
+      } else {
+        this.setupRovingGroupFallback(this.el.modeOptions, '[data-mode]');
+        this.setupRovingGroupFallback(this.el.difficultyOptions, '[data-difficulty]');
+      }
+
       // Primary actions
       this.el.btnPlay.addEventListener('click', () => {
         engine.sound.click();
@@ -2418,12 +2677,22 @@
       this.el.btnHowToPlay.addEventListener('click', () => {
         engine.sound.click();
         this.el.helpModal.classList.remove('hidden');
+        this.trapModal(
+          this.el.helpModal,
+          this.el.helpModal.querySelector('[data-close-modal="help-modal"]'),
+          () => this.closeInfoModal(this.el.helpModal)
+        );
       });
 
       this.el.btnBestScores.addEventListener('click', () => {
         engine.sound.click();
         this.populateScoresModal();
         this.el.scoresModal.classList.remove('hidden');
+        this.trapModal(
+          this.el.scoresModal,
+          this.el.scoresModal.querySelector('[data-close-modal="scores-modal"]'),
+          () => this.closeInfoModal(this.el.scoresModal)
+        );
       });
 
       this.el.btnResetScores.addEventListener('click', () => {
@@ -2440,7 +2709,7 @@
         btn.addEventListener('click', () => {
           engine.sound.click();
           const target = document.getElementById(btn.dataset.closeModal);
-          if (target) target.classList.add('hidden');
+          this.closeInfoModal(target);
         });
       });
 
@@ -2484,6 +2753,7 @@
       this.el.btnPauseRestart.addEventListener('click', () => {
         engine.sound.click();
         this.el.pauseModal.classList.add('hidden');
+        this.releaseModalFocus();
         engine.startFlight(this.engine.mode === 'challenge');
       });
       this.el.btnPauseMenu.addEventListener('click', () => {
@@ -2494,11 +2764,13 @@
       this.el.btnNextStage.addEventListener('click', () => {
         engine.sound.click();
         this.el.gameoverModal.classList.add('hidden');
+        this.releaseModalFocus();
         engine.nextChallengeStage();
       });
       this.el.btnPlayAgain.addEventListener('click', () => {
         engine.sound.click();
         this.el.gameoverModal.classList.add('hidden');
+        this.releaseModalFocus();
         engine.startFlight(this.engine.mode === 'challenge' && this.engine.phase === 'stageclear');
       });
       this.el.btnGameoverMenu.addEventListener('click', () => {
@@ -2510,33 +2782,53 @@
       this.el.canvas.addEventListener('pointerdown', (e) => {
         if (engine.phase !== 'playing') return;
         if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+        if (this.activeCanvasPointerId !== null) return;
         e.preventDefault();
+        this.activeCanvasPointerId = e.pointerId;
         engine.sound.unlock();
         engine.registerInteraction();
         engine.input.pointerUp = true;
       });
-      const releasePointer = () => { engine.input.pointerUp = false; };
+      const releasePointer = (e) => {
+        if (this.activeCanvasPointerId === null) return;
+        if (e && e.pointerId !== this.activeCanvasPointerId) return;
+        this.activeCanvasPointerId = null;
+        engine.input.pointerUp = false;
+      };
       window.addEventListener('pointerup', releasePointer);
       window.addEventListener('pointercancel', releasePointer);
 
       // Optional on-screen Up / Down button bindings
       const bindHoldBtn = (btn, field) => {
+        let btnPointerId = null;
+        this.touchPointerResets.push(() => { btnPointerId = null; });
         btn.addEventListener('pointerdown', (e) => {
+          if (engine.phase !== 'playing') return;
+          if (btnPointerId !== null) return;
           e.preventDefault();
           e.stopPropagation();
+          btnPointerId = e.pointerId;
+          try {
+            if (btn.setPointerCapture) btn.setPointerCapture(e.pointerId);
+          } catch {
+            // Ignore if pointer capture is unsupported or already lost
+          }
           engine.sound.unlock();
           engine.registerInteraction();
           engine.input[field] = true;
           btn.classList.add('active');
         });
         const release = (e) => {
+          if (btnPointerId === null) return;
+          if (e && e.pointerId !== btnPointerId) return;
           if (e) e.stopPropagation();
+          btnPointerId = null;
           engine.input[field] = false;
           btn.classList.remove('active');
         };
         btn.addEventListener('pointerup', release);
         btn.addEventListener('pointercancel', release);
-        btn.addEventListener('pointerleave', release);
+        btn.addEventListener('lostpointercapture', release);
       };
       bindHoldBtn(this.el.btnTouchUp, 'btnUp');
       bindHoldBtn(this.el.btnTouchDown, 'btnDown');
@@ -2555,22 +2847,27 @@
             engine.registerInteraction();
             engine.input.keyDown = true;
           } else if (code === 'KeyP' || code === 'Escape') {
+            if (e.repeat) return;
             e.preventDefault();
             engine.pause();
           } else if (code === 'KeyM') {
+            if (e.repeat) return;
             toggleSound();
           }
         } else if (engine.phase === 'paused') {
           if (code === 'KeyP' || code === 'Escape' || code === 'Space') {
+            if (e.repeat) return;
             e.preventDefault();
             engine.resume();
           } else if (code === 'KeyM') {
+            if (e.repeat) return;
             toggleSound();
           }
         } else if (code === 'Escape') {
+          if (e.repeat) return;
           // Close open info modals on menu
-          this.el.helpModal.classList.add('hidden');
-          this.el.scoresModal.classList.add('hidden');
+          this.closeInfoModal(this.el.helpModal);
+          this.closeInfoModal(this.el.scoresModal);
         }
       }, { passive: false });
 
@@ -2583,10 +2880,21 @@
         }
       });
 
-      // Auto-pause when tab/app goes into background
+      // Clear stuck inputs when window loses focus
+      window.addEventListener('blur', () => {
+        engine.clearInputs();
+      });
+
+      // Auto-pause, suspend audio, and stop rAF when tab/app goes into background
       document.addEventListener('visibilitychange', () => {
-        if (document.hidden && engine.phase === 'playing') {
-          engine.pause();
+        if (document.hidden) {
+          engine.sound.suspend();
+          engine.stopLoop();
+          if (engine.phase === 'playing') {
+            engine.pause();
+          }
+        } else if (engine.phase !== 'paused') {
+          engine.startLoop();
         }
       });
 
@@ -2605,7 +2913,7 @@
       // Clicking outside info modals closes them
       [this.el.helpModal, this.el.scoresModal].forEach((backdrop) => {
         backdrop.addEventListener('click', (e) => {
-          if (e.target === backdrop) backdrop.classList.add('hidden');
+          if (e.target === backdrop) this.closeInfoModal(backdrop);
         });
       });
     }
@@ -2613,10 +2921,14 @@
     syncMenuSelections() {
       const { mode, difficulty } = this.engine;
       this.el.modeOptions.querySelectorAll('[data-mode]').forEach((btn) => {
-        btn.setAttribute('aria-checked', String(btn.dataset.mode === mode));
+        const active = btn.dataset.mode === mode;
+        btn.setAttribute('aria-checked', String(active));
+        btn.setAttribute('tabindex', active ? '0' : '-1');
       });
       this.el.difficultyOptions.querySelectorAll('[data-difficulty]').forEach((btn) => {
-        btn.setAttribute('aria-checked', String(btn.dataset.difficulty === difficulty));
+        const active = btn.dataset.difficulty === difficulty;
+        btn.setAttribute('aria-checked', String(active));
+        btn.setAttribute('tabindex', active ? '0' : '-1');
       });
       this.el.menuBestValue.textContent = String(Storage.getBest(mode, difficulty));
       this.el.btnPlayLabel.textContent = mode === 'challenge'
@@ -2646,15 +2958,37 @@
     }
 
     clearTouchActiveStates() {
+      this.activeCanvasPointerId = null;
+      for (let i = 0; i < this.touchPointerResets.length; i++) {
+        this.touchPointerResets[i]();
+      }
       this.el.btnTouchUp.classList.remove('active');
       this.el.btnTouchDown.classList.remove('active');
     }
 
     announce(msg) {
-      if (this.el.sr) this.el.sr.textContent = msg;
+      if (!this.el.sr) return;
+      if (window.GPG && window.GPG.a11y && typeof window.GPG.a11y.announce === 'function') {
+        window.GPG.a11y.announce(this.el.sr, msg);
+      } else {
+        this.el.sr.textContent = msg;
+      }
+    }
+
+    clearHintTimers() {
+      if (this.hintTimeout) {
+        window.clearTimeout(this.hintTimeout);
+        this.hintTimeout = null;
+      }
+      if (this.hintHideTimeout) {
+        window.clearTimeout(this.hintHideTimeout);
+        this.hintHideTimeout = null;
+      }
     }
 
     showMenu(engine) {
+      this.clearHintTimers();
+      this.releaseModalFocus();
       document.body.classList.remove('in-game');
       this.el.menuScreen.classList.remove('hidden');
       this.el.hud.classList.add('hidden');
@@ -2662,6 +2996,9 @@
       this.el.gameoverModal.classList.add('hidden');
       this.syncMenuSelections();
       engine.handleResize();
+      if (this.el.btnPlay && typeof this.el.btnPlay.focus === 'function') {
+        try { this.el.btnPlay.focus({ preventScroll: true }); } catch { this.el.btnPlay.focus(); }
+      }
     }
 
     showGameplay(engine) {
@@ -2679,19 +3016,28 @@
       this.syncTouchToggle();
 
       // Show brief flight hint
+      this.clearHintTimers();
       this.el.flightHint.classList.remove('hidden', 'fade-out');
-      if (this.hintTimeout) window.clearTimeout(this.hintTimeout);
       this.hintTimeout = window.setTimeout(() => this.hideFlightHint(), 5200);
 
       this.lastHudScore = -1;
       this.lastHudDist = -1;
       this.lastHudStars = -1;
+      this.lastChallengeStage = -1;
+      this.lastChallengeDistText = '';
+      this.lastChallengeDistWidth = '';
+      this.lastChallengeStarText = '';
+      this.lastChallengeStarWidth = '';
+      this.lastChallengeLives = '';
+      this.lastStreak = -1;
       this.updateHUD(engine);
     }
 
     hideFlightHint() {
       this.el.flightHint.classList.add('fade-out');
-      window.setTimeout(() => {
+      if (this.hintHideTimeout) window.clearTimeout(this.hintHideTimeout);
+      this.hintHideTimeout = window.setTimeout(() => {
+        this.hintHideTimeout = null;
         if (this.el.flightHint.classList.contains('fade-out')) {
           this.el.flightHint.classList.add('hidden');
         }
@@ -2701,10 +3047,12 @@
     showPause(engine) {
       this.el.pauseMeta.textContent = `${MODES[engine.mode].label} · ${DIFFICULTIES[engine.difficulty].label}`;
       this.el.pauseModal.classList.remove('hidden');
+      this.trapModal(this.el.pauseModal, this.el.btnResume, () => engine.resume());
     }
 
     hidePause() {
       this.el.pauseModal.classList.add('hidden');
+      this.releaseModalFocus();
     }
 
     updateHUD(engine) {
@@ -2722,47 +3070,77 @@
         this.lastHudStars = s.stars;
       }
 
-      // Challenge goals
+      // Challenge goals (dirty-checked)
       if (engine.mode === 'challenge') {
-        this.el.challengeStageLabel.textContent = `Stage ${engine.challengeStage}`;
+        if (engine.challengeStage !== this.lastChallengeStage) {
+          this.el.challengeStageLabel.textContent = `Stage ${engine.challengeStage}`;
+          this.lastChallengeStage = engine.challengeStage;
+        }
         const dGoal = engine.challengeGoalDist;
         const sGoal = engine.challengeGoalStars;
-        this.el.challengeDistText.textContent = `${Math.min(s.distance, dGoal)}/${dGoal}m`;
-        this.el.challengeDistFill.style.width = `${clamp((s.distance / dGoal) * 100, 0, 100)}%`;
-        this.el.challengeStarText.textContent = `${Math.min(s.stars, sGoal)}/${sGoal}`;
-        this.el.challengeStarFill.style.width = `${clamp((s.stars / sGoal) * 100, 0, 100)}%`;
-        this.el.challengeLives.textContent = '♥'.repeat(engine.challengeLives) + '♡'.repeat(Math.max(0, 3 - engine.challengeLives));
+        const distText = `${Math.min(s.distance, dGoal)}/${dGoal}m`;
+        if (distText !== this.lastChallengeDistText) {
+          this.el.challengeDistText.textContent = distText;
+          this.lastChallengeDistText = distText;
+        }
+        const distWidth = `${Math.round(clamp((s.distance / dGoal) * 100, 0, 100) * 10) / 10}%`;
+        if (distWidth !== this.lastChallengeDistWidth) {
+          this.el.challengeDistFill.style.width = distWidth;
+          this.lastChallengeDistWidth = distWidth;
+        }
+        const starText = `${Math.min(s.stars, sGoal)}/${sGoal}`;
+        if (starText !== this.lastChallengeStarText) {
+          this.el.challengeStarText.textContent = starText;
+          this.lastChallengeStarText = starText;
+        }
+        const starWidth = `${Math.round(clamp((s.stars / sGoal) * 100, 0, 100) * 10) / 10}%`;
+        if (starWidth !== this.lastChallengeStarWidth) {
+          this.el.challengeStarFill.style.width = starWidth;
+          this.lastChallengeStarWidth = starWidth;
+        }
+        const livesText = '♥'.repeat(engine.challengeLives) + '♡'.repeat(Math.max(0, 3 - engine.challengeLives));
+        if (livesText !== this.lastChallengeLives) {
+          this.el.challengeLives.textContent = livesText;
+          this.lastChallengeLives = livesText;
+        }
       }
 
-      // Streak badge
-      if (s.streak >= 3) {
-        this.el.streakBadge.classList.remove('hidden');
-        this.el.streakCount.textContent = String(s.streak);
-      } else {
-        this.el.streakBadge.classList.add('hidden');
+      // Streak badge (dirty-checked)
+      const activeStreak = s.streak >= 3 ? s.streak : 0;
+      if (activeStreak !== this.lastStreak) {
+        this.lastStreak = activeStreak;
+        if (activeStreak > 0) {
+          this.el.streakBadge.classList.remove('hidden');
+          this.el.streakCount.textContent = String(activeStreak);
+        } else {
+          this.el.streakBadge.classList.add('hidden');
+        }
       }
 
-      // Active power-up pills
-      for (const id of ['shield', 'slow', 'magnet', 'double']) {
+      // Active power-up pills (hoisted keys & cached fill element)
+      for (let i = 0; i < ALL_POWERUP_KEYS.length; i++) {
+        const id = ALL_POWERUP_KEYS[i];
         const val = s.powerups[id];
         const cfg = POWERUP_CONFIG[id];
         if (val > 0) {
-          let chip = this.puEls[id];
-          if (!chip) {
-            chip = document.createElement('div');
+          let entry = this.puEls[id];
+          if (!entry) {
+            const chip = document.createElement('div');
             chip.className = `pu-chip ${id}`;
             chip.innerHTML = `<span aria-hidden="true">${cfg.icon}</span><span>${cfg.label}</span><div class="pu-timer-track"><div class="pu-timer-fill"></div></div>`;
             this.el.activePowerups.appendChild(chip);
-            this.puEls[id] = chip;
+            entry = { chip, fill: chip.querySelector('.pu-timer-fill'), lastWidth: '' };
+            this.puEls[id] = entry;
           }
-          const fill = chip.querySelector('.pu-timer-fill');
-          if (cfg.oneHit) {
-            fill.style.width = '100%';
-          } else {
-            fill.style.width = `${clamp((val / cfg.duration) * 100, 0, 100)}%`;
+          const nextWidth = cfg.oneHit
+            ? '100%'
+            : `${Math.round(clamp((val / cfg.duration) * 100, 0, 100) * 10) / 10}%`;
+          if (nextWidth !== entry.lastWidth) {
+            entry.fill.style.width = nextWidth;
+            entry.lastWidth = nextWidth;
           }
         } else if (this.puEls[id]) {
-          this.puEls[id].remove();
+          this.puEls[id].chip.remove();
           delete this.puEls[id];
         }
       }
@@ -2783,6 +3161,7 @@
       this.el.btnNextStage.classList.add('hidden');
       this.el.btnPlayAgainLabel.textContent = 'Play Again';
       this.el.gameoverModal.classList.remove('hidden');
+      this.trapModal(this.el.gameoverModal, this.el.btnPlayAgain);
     }
 
     showStageClear(engine, bonus) {
@@ -2802,6 +3181,7 @@
       this.el.btnNextStage.classList.remove('hidden');
       this.el.btnPlayAgainLabel.textContent = 'Replay Stage';
       this.el.gameoverModal.classList.remove('hidden');
+      this.trapModal(this.el.gameoverModal, this.el.btnNextStage);
     }
 
     populateScoresModal() {

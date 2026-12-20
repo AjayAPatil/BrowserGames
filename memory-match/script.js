@@ -363,6 +363,51 @@
   };
 
   /* ======================== SAFE STORAGE ======================== */
+  function isPlainObject(val) {
+    return val !== null && typeof val === 'object' && !Array.isArray(val);
+  }
+
+  function isFiniteNonNegative(val) {
+    return typeof val === 'number' && Number.isFinite(val) && val >= 0;
+  }
+
+  function validateBestRecords(rawRecords) {
+    if (!isPlainObject(rawRecords)) {
+      if (rawRecords !== undefined) {
+        console.warn('[MemoryMatch Storage] Invalid bestRecords structure; ignoring.');
+      }
+      return {};
+    }
+    const clean = {};
+    Object.keys(rawRecords).forEach((key) => {
+      if (!DIFFICULTIES[key]) return;
+      const entry = rawRecords[key];
+      if (!isPlainObject(entry)) {
+        console.warn('[MemoryMatch Storage] Ignoring non-object record for difficulty:', key);
+        return;
+      }
+      if (
+        !isFiniteNonNegative(entry.bestTime) ||
+        !isFiniteNonNegative(entry.bestMoves) ||
+        !isFiniteNonNegative(entry.bestScore)
+      ) {
+        console.warn('[MemoryMatch Storage] Ignoring invalid numeric fields for difficulty:', key);
+        return;
+      }
+      let bestStars = 1;
+      if (typeof entry.bestStars === 'number' && Number.isFinite(entry.bestStars)) {
+        bestStars = Math.min(3, Math.max(1, Math.floor(entry.bestStars)));
+      }
+      clean[key] = {
+        bestTime: entry.bestTime,
+        bestMoves: entry.bestMoves,
+        bestScore: entry.bestScore,
+        bestStars,
+      };
+    });
+    return clean;
+  }
+
   const Storage = {
     available: null,
 
@@ -373,7 +418,8 @@
         window.localStorage.setItem(testKey, '1');
         window.localStorage.removeItem(testKey);
         this.available = true;
-      } catch {
+      } catch (err) {
+        console.warn('[MemoryMatch Storage] localStorage unavailable:', err);
         this.available = false;
       }
       return this.available;
@@ -395,12 +441,15 @@
         const raw = window.localStorage.getItem(STORAGE_KEY);
         if (!raw) return defaults;
         const parsed = JSON.parse(raw);
-        if (!parsed || typeof parsed !== 'object') return defaults;
+        if (!isPlainObject(parsed)) {
+          console.warn('[MemoryMatch Storage] Stored data is not a plain object; using defaults.');
+          return defaults;
+        }
 
         const diff = DIFFICULTIES[parsed.selectedDifficulty] ? parsed.selectedDifficulty : defaults.selectedDifficulty;
         const cat = CATEGORIES[parsed.selectedCategory] ? parsed.selectedCategory : defaults.selectedCategory;
         const sound = typeof parsed.soundEnabled === 'boolean' ? parsed.soundEnabled : defaults.soundEnabled;
-        const records = parsed.bestRecords && typeof parsed.bestRecords === 'object' ? parsed.bestRecords : {};
+        const records = validateBestRecords(parsed.bestRecords);
 
         return {
           soundEnabled: sound,
@@ -408,7 +457,8 @@
           selectedCategory: cat,
           bestRecords: records,
         };
-      } catch {
+      } catch (err) {
+        console.warn('[MemoryMatch Storage] Failed to load saved data; using defaults:', err);
         return defaults;
       }
     },
@@ -418,7 +468,19 @@
       try {
         window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
         return true;
-      } catch {
+      } catch (err) {
+        const isQuota =
+          err &&
+          (err.name === 'QuotaExceededError' ||
+            err.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+            err.code === 22 ||
+            err.code === 1014);
+        console.warn(
+          isQuota
+            ? '[MemoryMatch Storage] Storage quota exceeded while saving:'
+            : '[MemoryMatch Storage] Failed to save data:',
+          err
+        );
         return false;
       }
     },
@@ -436,7 +498,8 @@
       if (!this.ctx) {
         try {
           this.ctx = new AudioCtx();
-        } catch {
+        } catch (err) {
+          console.warn('[MemoryMatch Sound] Failed to create AudioContext:', err);
           return null;
         }
       }
@@ -444,6 +507,11 @@
         this.ctx.resume().catch(() => {});
       }
       return this.ctx;
+    },
+
+    unlock() {
+      const ctx = this.ensureContext();
+      return Boolean(ctx && ctx.state === 'running');
     },
 
     tone({ freq, endFreq = null, duration = 0.1, type = 'triangle', volume = 0.1, delay = 0 }) {
@@ -503,11 +571,28 @@
     ctx: null,
     rafId: null,
     particles: [],
+    width: 0,
+    height: 0,
+    dpr: 1,
     colors: ['#e4572e', '#f4b400', '#2f80ed', '#229963', '#f06595', '#9775fa'],
 
     init(canvasEl) {
       this.canvas = canvasEl;
       this.ctx = canvasEl ? canvasEl.getContext('2d') : null;
+      this.resize();
+    },
+
+    resize() {
+      if (!this.canvas || !this.ctx) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+      this.dpr = dpr;
+      this.width = width;
+      this.height = height;
+      this.canvas.width = Math.floor(width * dpr);
+      this.canvas.height = Math.floor(height * dpr);
+      this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     },
 
     stop() {
@@ -517,7 +602,7 @@
       }
       this.particles = [];
       if (this.ctx && this.canvas) {
-        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        this.ctx.clearRect(0, 0, this.width || this.canvas.width, this.height || this.canvas.height);
       }
     },
 
@@ -526,12 +611,9 @@
       if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
       this.stop();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const width = window.innerWidth;
-      const height = window.innerHeight;
-      this.canvas.width = Math.floor(width * dpr);
-      this.canvas.height = Math.floor(height * dpr);
-      this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      this.resize();
+      const width = this.width;
+      const height = this.height;
 
       const count = width < 520 ? 55 : 85;
       for (let i = 0; i < count; i++) {
@@ -550,7 +632,12 @@
 
       const tick = () => {
         if (!this.ctx || !this.canvas) return;
-        this.ctx.clearRect(0, 0, width, height);
+        if (window.innerWidth !== this.width || window.innerHeight !== this.height) {
+          this.resize();
+        }
+        const curW = this.width;
+        const curH = this.height;
+        this.ctx.clearRect(0, 0, curW, curH);
         let alive = 0;
 
         for (const p of this.particles) {
@@ -560,7 +647,7 @@
           p.vx *= 0.99;
           p.angle += p.spin;
           p.life -= 0.0085;
-          if (p.life > 0 && p.y < height + 30) {
+          if (p.life > 0 && p.y < curH + 30) {
             alive++;
             this.ctx.save();
             this.ctx.globalAlpha = Math.max(0, Math.min(1, p.life * 1.4));
@@ -726,21 +813,37 @@
     moves: 0,
     streak: 0,
     score: 0,
+    elapsedMs: 0,
     elapsedSeconds: 0,
+    timerLastTickAt: null,
     timerStarted: false,
     timerInterval: null,
     isPaused: false,
     isLocked: false,
     isGameOver: false,
 
+    mismatchTimeoutId: null,
+    mismatchRemainingMs: 0,
+    mismatchStartedAt: null,
+    mismatchPair: null,
+
     pendingTimeouts: new Set(),
+    announceTimeoutId: null,
     streakToastTimeout: null,
     confirmCallback: null,
     focusedCardIndex: 0,
     resizeRaf: null,
+    focusStack: [],
+    activeTrap: null,
   };
 
   /* ======================== TIMER & TIMEOUT MANAGEMENT ======================== */
+  function nowMs() {
+    return typeof performance !== 'undefined' && typeof performance.now === 'function'
+      ? performance.now()
+      : Date.now();
+  }
+
   function scheduleTimeout(fn, delay) {
     const id = window.setTimeout(() => {
       state.pendingTimeouts.delete(id);
@@ -753,22 +856,46 @@
   function clearAllTimeouts() {
     state.pendingTimeouts.forEach((id) => window.clearTimeout(id));
     state.pendingTimeouts.clear();
+    state.mismatchTimeoutId = null;
+    state.mismatchRemainingMs = 0;
+    state.mismatchStartedAt = null;
+    state.mismatchPair = null;
+    state.streakToastTimeout = null;
+  }
+
+  function syncElapsedTime() {
+    if (!state.timerStarted || state.isPaused || state.isGameOver || state.view !== 'game') return;
+    if (state.timerLastTickAt === null) {
+      state.timerLastTickAt = nowMs();
+      return;
+    }
+    const now = nowMs();
+    state.elapsedMs += Math.max(0, now - state.timerLastTickAt);
+    state.timerLastTickAt = now;
+    state.elapsedSeconds = Math.floor(state.elapsedMs / 1000);
   }
 
   function startTimerIfNeeded() {
     if (state.timerStarted || state.isGameOver || state.isPaused) return;
     state.timerStarted = true;
+    state.timerLastTickAt = nowMs();
     startTimerInterval();
   }
 
   function startTimerInterval() {
     stopTimerInterval();
+    if (state.timerStarted && !state.isPaused && !state.isGameOver && state.view === 'game') {
+      state.timerLastTickAt = nowMs();
+    }
     state.timerInterval = window.setInterval(() => {
       if (!state.isPaused && !state.isGameOver && state.view === 'game') {
-        state.elapsedSeconds += 1;
-        el.hudTimer.textContent = formatTime(state.elapsedSeconds);
+        const prevSeconds = state.elapsedSeconds;
+        syncElapsedTime();
+        if (state.elapsedSeconds !== prevSeconds) {
+          el.hudTimer.textContent = formatTime(state.elapsedSeconds);
+        }
       }
-    }, 1000);
+    }, 250);
   }
 
   function stopTimerInterval() {
@@ -776,6 +903,43 @@
       window.clearInterval(state.timerInterval);
       state.timerInterval = null;
     }
+  }
+
+  function clearMismatchTimer() {
+    if (state.mismatchTimeoutId !== null) {
+      window.clearTimeout(state.mismatchTimeoutId);
+      state.pendingTimeouts.delete(state.mismatchTimeoutId);
+      state.mismatchTimeoutId = null;
+    }
+  }
+
+  function resolveMismatchPair() {
+    const pair = state.mismatchPair;
+    clearMismatchTimer();
+    state.mismatchRemainingMs = 0;
+    state.mismatchStartedAt = null;
+    state.mismatchPair = null;
+    if (!pair) return;
+    const [first, second] = pair;
+    first.el.classList.remove('is-flipped', 'mismatch-shake');
+    second.el.classList.remove('is-flipped', 'mismatch-shake');
+    first.el.setAttribute('aria-pressed', 'false');
+    second.el.setAttribute('aria-pressed', 'false');
+    first.el.setAttribute('aria-label', `Card ${first.index + 1}, face down`);
+    second.el.setAttribute('aria-label', `Card ${second.index + 1}, face down`);
+    state.flipped = [];
+    state.isLocked = false;
+  }
+
+  function scheduleMismatchFlip(delayMs) {
+    clearMismatchTimer();
+    const safeDelay = Math.max(0, delayMs);
+    state.mismatchRemainingMs = safeDelay;
+    state.mismatchStartedAt = nowMs();
+    state.mismatchTimeoutId = scheduleTimeout(() => {
+      state.mismatchTimeoutId = null;
+      resolveMismatchPair();
+    }, safeDelay);
   }
 
   /* ======================== PERSISTENCE HELPERS ======================== */
@@ -789,12 +953,20 @@
   }
 
   function announce(message) {
-    if (el.announcer) {
-      el.announcer.textContent = '';
-      window.setTimeout(() => {
-        if (el.announcer) el.announcer.textContent = message;
-      }, 20);
+    if (!el.announcer) return;
+    if (window.GPG && window.GPG.a11y && typeof window.GPG.a11y.announce === 'function') {
+      window.GPG.a11y.announce(el.announcer, message);
+      return;
     }
+    if (state.announceTimeoutId !== null) {
+      window.clearTimeout(state.announceTimeoutId);
+      state.announceTimeoutId = null;
+    }
+    el.announcer.textContent = '';
+    state.announceTimeoutId = window.setTimeout(() => {
+      state.announceTimeoutId = null;
+      if (el.announcer) el.announcer.textContent = message;
+    }, 20);
   }
 
   /* ======================== SOUND UI SYNC ======================== */
@@ -825,10 +997,38 @@
     el.difficultyOptions.querySelectorAll('[data-difficulty]').forEach((btn) => {
       const selected = btn.dataset.difficulty === state.difficulty;
       btn.setAttribute('aria-checked', String(selected));
+      btn.setAttribute('tabindex', selected ? '0' : '-1');
     });
     el.categoryOptions.querySelectorAll('[data-category]').forEach((btn) => {
       const selected = btn.dataset.category === state.category;
       btn.setAttribute('aria-checked', String(selected));
+      btn.setAttribute('tabindex', selected ? '0' : '-1');
+    });
+  }
+
+  function setupRadioGroup(container, itemSelector) {
+    if (!container) return;
+    if (window.GPG && window.GPG.a11y && typeof window.GPG.a11y.setupRovingGroup === 'function') {
+      window.GPG.a11y.setupRovingGroup(container, itemSelector);
+      return;
+    }
+    container.addEventListener('keydown', (e) => {
+      const keys = ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp', 'Home', 'End'];
+      if (!keys.includes(e.key)) return;
+      const items = Array.from(container.querySelectorAll(itemSelector)).filter((node) => !node.disabled);
+      if (!items.length) return;
+      const curIdx = items.indexOf(document.activeElement);
+      if (curIdx === -1) return;
+      e.preventDefault();
+      let nextIdx = curIdx;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') nextIdx = (curIdx + 1) % items.length;
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') nextIdx = (curIdx - 1 + items.length) % items.length;
+      else if (e.key === 'Home') nextIdx = 0;
+      else if (e.key === 'End') nextIdx = items.length - 1;
+      items.forEach((node, idx) => node.setAttribute('tabindex', idx === nextIdx ? '0' : '-1'));
+      const target = items[nextIdx];
+      target.focus();
+      target.click();
     });
   }
 
@@ -919,6 +1119,9 @@
     state.resizeRaf = requestAnimationFrame(() => {
       state.resizeRaf = null;
       computeBoardLayout();
+      if (Confetti.rafId !== null) {
+        Confetti.resize();
+      }
     });
   }
 
@@ -959,7 +1162,6 @@
       btn.className = 'memory-card';
       btn.dataset.index = String(idx);
       btn.dataset.pairId = String(entry.pairId);
-      btn.setAttribute('role', 'gridcell');
       btn.setAttribute('aria-label', `Card ${idx + 1}, face down`);
       btn.setAttribute('aria-pressed', 'false');
       btn.innerHTML =
@@ -1038,7 +1240,9 @@
     state.moves = 0;
     state.streak = 0;
     state.score = 0;
+    state.elapsedMs = 0;
     state.elapsedSeconds = 0;
+    state.timerLastTickAt = null;
     state.timerStarted = false;
     state.isPaused = false;
     state.isLocked = false;
@@ -1065,6 +1269,10 @@
     state.isPaused = false;
     state.isLocked = false;
     state.flipped = [];
+    state.elapsedMs = 0;
+    state.elapsedSeconds = 0;
+    state.timerLastTickAt = null;
+    state.timerStarted = false;
     setPauseUI(false);
     el.cardGrid.classList.remove('is-paused');
     syncMenuSelectors();
@@ -1118,21 +1326,48 @@
     if (state.view !== 'game' || state.isGameOver) return;
     const next = typeof forceState === 'boolean' ? forceState : !state.isPaused;
     if (next === state.isPaused) return;
-    state.isPaused = next;
-    setPauseUI(next);
+    if (next) {
+      syncElapsedTime();
+      state.timerLastTickAt = null;
+      stopTimerInterval();
+      if (state.mismatchPair && state.mismatchTimeoutId !== null) {
+        const elapsed = state.mismatchStartedAt !== null ? Math.max(0, nowMs() - state.mismatchStartedAt) : 0;
+        state.mismatchRemainingMs = Math.max(0, state.mismatchRemainingMs - elapsed);
+        state.mismatchStartedAt = null;
+        clearMismatchTimer();
+      }
+      state.isPaused = true;
+      setPauseUI(true);
+      activateFocusTrap(el.pauseOverlay, el.btnResume);
+    } else {
+      state.isPaused = false;
+      setPauseUI(false);
+      deactivateFocusTrap(el.pauseOverlay, { restore: false });
+      if (state.timerStarted) {
+        state.timerLastTickAt = nowMs();
+        startTimerInterval();
+      }
+      if (state.mismatchPair && state.mismatchTimeoutId === null) {
+        scheduleMismatchFlip(state.mismatchRemainingMs);
+      }
+      if (state.cardElements[state.focusedCardIndex]) {
+        state.cardElements[state.focusedCardIndex].focus({ preventScroll: true });
+      }
+    }
     Sound.click();
     announce(next ? 'Game paused' : 'Game resumed');
-    if (next) {
-      el.btnResume.focus({ preventScroll: true });
-    } else if (state.cardElements[state.focusedCardIndex]) {
-      state.cardElements[state.focusedCardIndex].focus({ preventScroll: true });
-    }
   }
 
   /* ======================== CARD INTERACTION ======================== */
   function handleCardClick(cardEl) {
     if (!cardEl || state.view !== 'game' || state.isPaused || state.isLocked || state.isGameOver) return;
-    if (cardEl.classList.contains('is-matched') || cardEl.classList.contains('is-flipped')) return;
+    if (
+      cardEl.classList.contains('is-matched') ||
+      cardEl.classList.contains('is-flipped') ||
+      cardEl.getAttribute('aria-disabled') === 'true'
+    ) {
+      return;
+    }
     if (state.flipped.length >= 2) return;
 
     const index = Number(cardEl.dataset.index);
@@ -1168,8 +1403,8 @@
 
       first.el.classList.add('is-matched', 'match-pop');
       second.el.classList.add('is-matched', 'match-pop');
-      first.el.disabled = true;
-      second.el.disabled = true;
+      first.el.setAttribute('aria-disabled', 'true');
+      second.el.setAttribute('aria-disabled', 'true');
       first.el.setAttribute('aria-label', `Matched pair: ${first.label}`);
       second.el.setAttribute('aria-label', `Matched pair: ${second.label}`);
 
@@ -1199,20 +1434,14 @@
       Sound.mismatch();
       announce(`No match. ${first.label} and ${second.label}.`);
 
-      scheduleTimeout(() => {
-        first.el.classList.remove('is-flipped', 'mismatch-shake');
-        second.el.classList.remove('is-flipped', 'mismatch-shake');
-        first.el.setAttribute('aria-pressed', 'false');
-        second.el.setAttribute('aria-pressed', 'false');
-        first.el.setAttribute('aria-label', `Card ${first.index + 1}, face down`);
-        second.el.setAttribute('aria-label', `Card ${second.index + 1}, face down`);
-        state.flipped = [];
-        state.isLocked = false;
-      }, MISMATCH_DELAY_MS);
+      state.mismatchPair = [first, second];
+      scheduleMismatchFlip(MISMATCH_DELAY_MS);
     }
   }
 
   function handleWin() {
+    syncElapsedTime();
+    state.timerLastTickAt = null;
     state.isGameOver = true;
     stopTimerInterval();
 
@@ -1273,22 +1502,126 @@
         }
       });
 
-      openModal('win-modal');
-      el.btnPlayAgain.focus({ preventScroll: true });
+      openModal('win-modal', el.btnPlayAgain);
       announce(`Congratulations! ${titles[stars]} ${stars} stars, time ${formatTime(state.elapsedSeconds)}, ${state.moves} moves.`);
     }, WIN_MODAL_DELAY_MS);
   }
 
-  /* ======================== MODALS ======================== */
-  function openModal(modalId) {
+  /* ======================== MODALS & FOCUS MANAGEMENT ======================== */
+  const FALLBACK_FOCUSABLE =
+    'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+  function getFocusableElements(container) {
+    if (!container) return [];
+    return Array.from(container.querySelectorAll(FALLBACK_FOCUSABLE)).filter(
+      (node) => !node.hidden && node.offsetParent !== null && node.getAttribute('aria-hidden') !== 'true'
+    );
+  }
+
+  function engageTrap(container, initialFocus) {
+    releaseActiveTrap();
+    if (!container) return;
+    if (window.GPG && window.GPG.a11y && typeof window.GPG.a11y.trapFocus === 'function') {
+      state.activeTrap = window.GPG.a11y.trapFocus(container, {
+        initialFocus: initialFocus || undefined,
+        restoreFocus: null,
+      });
+      return;
+    }
+    const items = getFocusableElements(container);
+    const target = (initialFocus && !initialFocus.disabled ? initialFocus : null) || items[0] || container;
+    if (target && typeof target.focus === 'function') {
+      try {
+        target.focus({ preventScroll: true });
+      } catch {
+        target.focus();
+      }
+    }
+    const onKeyDown = (e) => {
+      if (e.key !== 'Tab') return;
+      const focusables = getFocusableElements(container);
+      if (!focusables.length) {
+        e.preventDefault();
+        return;
+      }
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey) {
+        if (document.activeElement === first || !container.contains(document.activeElement)) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (document.activeElement === last || !container.contains(document.activeElement)) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown, true);
+    state.activeTrap = () => document.removeEventListener('keydown', onKeyDown, true);
+  }
+
+  function releaseActiveTrap() {
+    if (typeof state.activeTrap === 'function') {
+      const cleanup = state.activeTrap;
+      state.activeTrap = null;
+      cleanup();
+    } else if (window.GPG && window.GPG.a11y && typeof window.GPG.a11y.releaseFocus === 'function') {
+      window.GPG.a11y.releaseFocus();
+    }
+  }
+
+  function activateFocusTrap(container, initialFocus) {
+    if (!container) return;
+    const prevFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const existingIdx = state.focusStack.findIndex((entry) => entry.container === container);
+    if (existingIdx !== -1) {
+      state.focusStack.splice(existingIdx, 1);
+    }
+    state.focusStack.push({ container, restoreFocus: prevFocus });
+    engageTrap(container, initialFocus);
+  }
+
+  function deactivateFocusTrap(container, { restore = true } = {}) {
+    const idx = state.focusStack.findIndex((entry) => entry.container === container);
+    if (idx === -1) return;
+    const [removed] = state.focusStack.splice(idx, 1);
+    const isTop = idx === state.focusStack.length;
+    if (!isTop) return;
+
+    releaseActiveTrap();
+    const restoreEl = restore && removed && removed.restoreFocus && removed.restoreFocus.isConnected && !removed.restoreFocus.disabled
+      ? removed.restoreFocus
+      : null;
+
+    if (state.focusStack.length > 0) {
+      const nextEntry = state.focusStack[state.focusStack.length - 1];
+      const nextInitial = restoreEl && nextEntry.container.contains(restoreEl) ? restoreEl : null;
+      engageTrap(nextEntry.container, nextInitial);
+    } else if (restoreEl && typeof restoreEl.focus === 'function') {
+      try {
+        restoreEl.focus({ preventScroll: true });
+      } catch {
+        restoreEl.focus();
+      }
+    }
+  }
+
+  function clearFocusStack() {
+    state.focusStack = [];
+    releaseActiveTrap();
+  }
+
+  function openModal(modalId, initialFocus) {
     const modal = document.getElementById(modalId);
     if (!modal) return;
     modal.classList.remove('hidden');
+    activateFocusTrap(modal, initialFocus);
   }
 
-  function closeModal(modalId) {
+  function closeModal(modalId, { restore = true } = {}) {
     const modal = document.getElementById(modalId);
     if (!modal) return;
+    const wasOpen = !modal.classList.contains('hidden');
     modal.classList.add('hidden');
     if (modalId === 'win-modal') {
       Confetti.stop();
@@ -1296,10 +1629,14 @@
     if (modalId === 'confirm-modal') {
       state.confirmCallback = null;
     }
+    if (wasOpen) {
+      deactivateFocusTrap(modal, { restore });
+    }
   }
 
   function closeAllModals() {
-    ['win-modal', 'howto-modal', 'scores-modal', 'confirm-modal'].forEach(closeModal);
+    ['confirm-modal', 'scores-modal', 'howto-modal', 'win-modal'].forEach((id) => closeModal(id, { restore: false }));
+    clearFocusStack();
   }
 
   function hasOpenModal() {
@@ -1314,8 +1651,7 @@
     el.btnConfirmOk.textContent = okLabel;
     el.btnConfirmCancel.textContent = cancelLabel;
     state.confirmCallback = onConfirm;
-    openModal('confirm-modal');
-    el.btnConfirmCancel.focus({ preventScroll: true });
+    openModal('confirm-modal', el.btnConfirmCancel);
   }
 
   function renderScoresTable() {
@@ -1436,6 +1772,20 @@
 
   /* ======================== EVENT BINDING ======================== */
   function bindEvents() {
+    // Early Web Audio unlock on first user gesture
+    const onFirstGesture = () => {
+      if (Sound.unlock()) {
+        document.removeEventListener('pointerdown', onFirstGesture);
+        document.removeEventListener('keydown', onFirstGesture);
+      }
+    };
+    document.addEventListener('pointerdown', onFirstGesture, { passive: true });
+    document.addEventListener('keydown', onFirstGesture, { passive: true });
+
+    // Roving keyboard access for menu radiogroups
+    setupRadioGroup(el.difficultyOptions, '[data-difficulty]');
+    setupRadioGroup(el.categoryOptions, '[data-category]');
+
     el.difficultyOptions.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-difficulty]');
       if (btn) selectDifficulty(btn.dataset.difficulty);
@@ -1511,6 +1861,8 @@
           savePreferences();
           renderScoresTable();
           announce('Best scores cleared');
+          const doneBtn = el.scoresModal.querySelector('[data-close-modal="scores-modal"]');
+          if (doneBtn) doneBtn.focus({ preventScroll: true });
         },
       });
     });

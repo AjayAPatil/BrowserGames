@@ -8,6 +8,71 @@
 
   let toastTimer = null;
   let parentAnswer = 7;
+  let parentQuestion = { a: 3, b: 4 };
+  let fallbackModalKeyHandler = null;
+  let fallbackLastFocus = null;
+
+  function trapModal(modal, onEscape, initialFocus) {
+    releaseModalTrap();
+    if (window.GPG && window.GPG.a11y && typeof window.GPG.a11y.trapFocus === "function") {
+      window.GPG.a11y.trapFocus(modal, { onEscape, initialFocus });
+      return;
+    }
+    fallbackLastFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    if (initialFocus && typeof initialFocus.focus === "function") {
+      try { initialFocus.focus({ preventScroll: true }); } catch (e) { initialFocus.focus(); }
+    }
+    fallbackModalKeyHandler = (e) => {
+      if (e.key === "Escape" && typeof onEscape === "function") {
+        e.preventDefault();
+        onEscape();
+      }
+    };
+    document.addEventListener("keydown", fallbackModalKeyHandler, true);
+  }
+
+  function releaseModalTrap() {
+    if (window.GPG && window.GPG.a11y && typeof window.GPG.a11y.releaseFocus === "function") {
+      window.GPG.a11y.releaseFocus();
+    }
+    if (fallbackModalKeyHandler) {
+      document.removeEventListener("keydown", fallbackModalKeyHandler, true);
+      fallbackModalKeyHandler = null;
+    }
+    if (fallbackLastFocus) {
+      const el = fallbackLastFocus;
+      fallbackLastFocus = null;
+      if (el.isConnected && typeof el.focus === "function") {
+        try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); }
+      }
+    }
+  }
+
+  function closeCelebrateModal() {
+    const modal = document.getElementById("celebrate-modal");
+    if (!modal || modal.classList.contains("hidden")) return;
+    modal.classList.add("hidden");
+    releaseModalTrap();
+  }
+
+  function closeParentModal() {
+    const modal = document.getElementById("parent-modal");
+    if (!modal || modal.classList.contains("hidden")) return;
+    modal.classList.add("hidden");
+    releaseModalTrap();
+  }
+
+  function syncOpenParentModalLang() {
+    const modal = document.getElementById("parent-modal");
+    if (!modal || modal.classList.contains("hidden")) return;
+    const t = window.GPKA.lang.t;
+    const desc = document.getElementById("parent-modal-desc");
+    if (desc) desc.textContent = t("parentCheckDesc");
+    const err = document.getElementById("parent-modal-error");
+    if (err && !err.classList.contains("hidden")) {
+      err.textContent = t("parentCheckWrong");
+    }
+  }
 
   function showToast(msg) {
     const el = document.getElementById("toast");
@@ -23,7 +88,7 @@
     const st = window.GPKA.STICKERS_DATA.find((s) => s.id === ids[0]);
     if (!st) return;
     const name = window.GPKA.lang.getLang() === "mr" ? st.nameMr : st.nameEn;
-    showToast(`🏅 New Sticker: ${name}!`);
+    showToast(window.GPKA.lang.t("newStickerToast", { name }));
   }
 
   function showCelebrate(opts) {
@@ -41,12 +106,13 @@
       btn.textContent = act.label;
       btn.addEventListener("click", () => {
         window.GPKA.audio.playEffect("tap");
-        modal.classList.add("hidden");
+        closeCelebrateModal();
         if (typeof act.onClick === "function") act.onClick();
       });
       actionsEl.appendChild(btn);
     });
     modal.classList.remove("hidden");
+    trapModal(modal, closeCelebrateModal, actionsEl.querySelector("button"));
   }
 
   function syncSoundIcons() {
@@ -165,12 +231,16 @@
     const t = window.GPKA.lang.t;
     const a = 3 + Math.floor(Math.random() * 6);
     const b = 2 + Math.floor(Math.random() * 5);
+    parentQuestion = { a, b };
     parentAnswer = a + b;
+    const input = document.getElementById("parent-math-input");
     document.getElementById("parent-modal-desc").textContent = t("parentCheckDesc");
-    document.getElementById("parent-math-q").textContent = `${a} + ${b} = ?`;
-    document.getElementById("parent-math-input").value = "";
+    document.getElementById("parent-math-q").textContent = `${parentQuestion.a} + ${parentQuestion.b} = ?`;
+    input.value = "";
     document.getElementById("parent-modal-error").classList.add("hidden");
-    document.getElementById("parent-modal").classList.remove("hidden");
+    const modal = document.getElementById("parent-modal");
+    modal.classList.remove("hidden");
+    trapModal(modal, closeParentModal, input);
   }
 
   function renderSettingsScreen() {
@@ -204,7 +274,7 @@
             <strong>${t("soundSetting")}</strong>
             <span>${t("soundSettingSub")}</span>
           </div>
-          <button type="button" class="toggle-switch ${state.sound ? "on" : ""}" id="set-sound-toggle">
+          <button type="button" class="toggle-switch ${state.sound ? "on" : ""}" id="set-sound-toggle" aria-pressed="${Boolean(state.sound)}">
             ${state.sound ? t("soundOn") : t("soundOff")}
           </button>
         </div>
@@ -214,7 +284,7 @@
             <strong>${t("musicSetting")}</strong>
             <span>${t("musicSettingSub")}</span>
           </div>
-          <button type="button" class="toggle-switch ${state.music ? "on" : ""}" id="set-music-toggle">
+          <button type="button" class="toggle-switch ${state.music ? "on" : ""}" id="set-music-toggle" aria-pressed="${Boolean(state.music)}">
             ${state.music ? t("soundOn") : t("soundOff")}
           </button>
         </div>
@@ -304,8 +374,8 @@
     if (window.location.protocol !== "https:" && window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1") {
       return;
     }
-    navigator.serviceWorker.register("./service-worker.js", { scope: "./" }).catch(() => {
-      // Ignore quietly if SW registration is unavailable
+    navigator.serviceWorker.register("./service-worker.js", { scope: "./" }).catch((err) => {
+      console.warn("[GPKA] Service worker registration failed:", err);
     });
   }
 
@@ -319,7 +389,18 @@
     // Subscribe to progress updates
     window.GPKA.progress.subscribe(updateHomeMetrics);
     window.GPKA.lang.onChange(() => {
-      window.GPKA.nav.refreshCurrent();
+      window.GPKA.nav.updateHeader();
+      const cur = window.GPKA.nav.getCurrent();
+      if (cur === "alphabet" && window.GPKA.alphabet && typeof window.GPKA.alphabet.updateLang === "function") {
+        window.GPKA.alphabet.updateLang();
+      } else if (cur === "numbers" && window.GPKA.numbers && typeof window.GPKA.numbers.updateLang === "function") {
+        window.GPKA.numbers.updateLang();
+      } else if (cur === "apple-garden" && window.GPKA.appleGarden && typeof window.GPKA.appleGarden.updateLang === "function") {
+        window.GPKA.appleGarden.updateLang();
+      } else {
+        window.GPKA.nav.refreshCurrent();
+      }
+      syncOpenParentModalLang();
     });
 
     // Welcome screen controls
@@ -374,13 +455,14 @@
 
     // Parent confirmation modal
     document.getElementById("btn-parent-cancel").addEventListener("click", () => {
-      document.getElementById("parent-modal").classList.add("hidden");
+      closeParentModal();
     });
-    document.getElementById("btn-parent-confirm").addEventListener("click", () => {
+    const submitParentReset = () => {
       const val = parseInt(document.getElementById("parent-math-input").value, 10);
       if (val === parentAnswer) {
         window.GPKA.progress.resetAll();
-        document.getElementById("parent-modal").classList.add("hidden");
+        syncSoundIcons();
+        closeParentModal();
         showToast(window.GPKA.lang.t("resetDone"));
         renderSettingsScreen();
         updateHomeMetrics();
@@ -388,6 +470,13 @@
         const err = document.getElementById("parent-modal-error");
         err.textContent = window.GPKA.lang.t("parentCheckWrong");
         err.classList.remove("hidden");
+      }
+    };
+    document.getElementById("btn-parent-confirm").addEventListener("click", submitParentReset);
+    document.getElementById("parent-math-input").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        submitParentReset();
       }
     });
 

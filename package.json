@@ -1,0 +1,15 @@
+{
+  "name": "browser-games-tests",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Development-only Playwright test suite for Graph Paper Games (not a runtime dependency).",
+  "scripts": {
+    "test": "playwright test",
+    "test:desktop": "playwright test --project=desktop-chromium",
+    "test:mobile": "playwright test --project=mobile-chromium",
+    "test:report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.51.1"
+  }
+}

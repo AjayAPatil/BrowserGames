@@ -613,7 +613,7 @@
       ],
       hardExtras: [cart(980, 330, 60)],
       markings: [decoBay(910, 530, 124, 68, 90)],
-      arrows: [arrow(480, 140, 0), arrow(1040, 240, 90), arrow(1030, 380, -90)]
+      arrows: [arrow(480, 140, 0), arrow(1040, 240, 90), arrow(1030, 380, 90)]
     },
 
     // ---------- ENVIRONMENT 4: OFFICE PARKING (19–24) ----------
@@ -747,8 +747,8 @@
       spawn: { x: 180, y: 540, angle: deg(0) },
       target: bay(610, 145, 90, "reverse", 120, 64),
       obstacles: [
-        wall(525, 145, 26, 200),
-        wall(695, 145, 26, 200),
+        wall(525, 152.5, 26, 185),
+        wall(695, 152.5, 26, 185),
         wall(610, 48, 196, 24),
         wall(310, 380, 320, 26),
         wall(910, 380, 320, 26),
@@ -756,7 +756,7 @@
       ],
       hardExtras: [cone(610, 470)],
       markings: [],
-      arrows: [arrow(480, 540, 0), arrow(610, 370, 90)]
+      arrows: [arrow(480, 540, 0), arrow(610, 370, -90)]
     },
     {
       id: 27, env: 4, name: "Diagonal Maze", challenge: "Angle Parking",
@@ -867,27 +867,127 @@
     };
   }
 
+  function isPlainObject(val) {
+    return Boolean(val && typeof val === "object" && !Array.isArray(val));
+  }
+
+  function toNonNegInt(val, fallback) {
+    const n = Number(val);
+    if (!Number.isFinite(n) || n < 0) return fallback;
+    return Math.floor(n);
+  }
+
   function loadSave() {
+    const def = defaultSave();
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return defaultSave();
+      const storage = window.GPG && window.GPG.storage;
+      const raw = storage ? storage.getItem(STORAGE_KEY) : localStorage.getItem(STORAGE_KEY);
+      if (!raw) return def;
       const parsed = JSON.parse(raw);
-      return {
-        ...defaultSave(),
-        ...parsed,
-        stats: { ...defaultSave().stats, ...(parsed.stats || {}) },
-        levelRecords: parsed.levelRecords || {}
-      };
-    } catch {
-      return defaultSave();
+      if (!isPlainObject(parsed)) {
+        console.warn("[Vehicle Parking] Save data is not a plain object; using defaults.");
+        return def;
+      }
+
+      const out = defaultSave();
+
+      if (parsed.selectedVehicle !== undefined) {
+        if (VEHICLES.some((v) => v.id === parsed.selectedVehicle)) {
+          out.selectedVehicle = parsed.selectedVehicle;
+        } else {
+          console.warn("[Vehicle Parking] Invalid selectedVehicle in save:", parsed.selectedVehicle);
+        }
+      }
+
+      if (parsed.selectedColor !== undefined) {
+        if (COLORS.some((c) => c.id === parsed.selectedColor)) {
+          out.selectedColor = parsed.selectedColor;
+        } else {
+          console.warn("[Vehicle Parking] Invalid selectedColor in save:", parsed.selectedColor);
+        }
+      }
+
+      if (parsed.difficulty !== undefined) {
+        if (Object.prototype.hasOwnProperty.call(DIFFICULTIES, parsed.difficulty)) {
+          out.difficulty = parsed.difficulty;
+        } else {
+          console.warn("[Vehicle Parking] Invalid difficulty in save:", parsed.difficulty);
+        }
+      }
+
+      if (parsed.soundOn !== undefined) {
+        if (typeof parsed.soundOn === "boolean") out.soundOn = parsed.soundOn;
+        else console.warn("[Vehicle Parking] Invalid soundOn in save:", parsed.soundOn);
+      }
+
+      if (parsed.guideOn !== undefined) {
+        if (typeof parsed.guideOn === "boolean") out.guideOn = parsed.guideOn;
+        else console.warn("[Vehicle Parking] Invalid guideOn in save:", parsed.guideOn);
+      }
+
+      if (parsed.unlockedLevel !== undefined) {
+        const ul = Number(parsed.unlockedLevel);
+        if (Number.isFinite(ul)) {
+          out.unlockedLevel = Math.max(1, Math.min(LEVELS.length, Math.floor(ul)));
+        } else {
+          console.warn("[Vehicle Parking] Invalid unlockedLevel in save:", parsed.unlockedLevel);
+        }
+      }
+
+      if (parsed.stats !== undefined) {
+        if (isPlainObject(parsed.stats)) {
+          out.stats.totalPlayed = toNonNegInt(parsed.stats.totalPlayed, 0);
+          out.stats.totalCompleted = toNonNegInt(parsed.stats.totalCompleted, 0);
+          out.stats.totalCollisions = toNonNegInt(parsed.stats.totalCollisions, 0);
+        } else {
+          console.warn("[Vehicle Parking] Invalid stats object in save:", parsed.stats);
+        }
+      }
+
+      if (parsed.levelRecords !== undefined) {
+        if (isPlainObject(parsed.levelRecords)) {
+          for (const [k, r] of Object.entries(parsed.levelRecords)) {
+            const lvlId = Number(k);
+            if (!Number.isInteger(lvlId) || lvlId < 1 || lvlId > LEVELS.length) {
+              console.warn("[Vehicle Parking] Ignoring invalid levelRecord key:", k);
+              continue;
+            }
+            if (!r || typeof r !== "object" || Array.isArray(r)) {
+              console.warn("[Vehicle Parking] Ignoring invalid levelRecord entry for level:", k);
+              continue;
+            }
+            const starsNum = Number(r.stars);
+            const scoreNum = Number(r.bestScore);
+            const timeNum = r.bestTime === null || r.bestTime === undefined ? null : Number(r.bestTime);
+            out.levelRecords[lvlId] = {
+              stars: Number.isFinite(starsNum) ? Math.max(0, Math.min(3, Math.floor(starsNum))) : 0,
+              bestScore: Number.isFinite(scoreNum) && scoreNum >= 0 ? Math.floor(scoreNum) : 0,
+              bestTime: timeNum !== null && Number.isFinite(timeNum) && timeNum >= 0 ? timeNum : null,
+              completed: Boolean(r.completed)
+            };
+          }
+        } else {
+          console.warn("[Vehicle Parking] Invalid levelRecords object in save:", parsed.levelRecords);
+        }
+      }
+
+      return out;
+    } catch (err) {
+      console.warn("[Vehicle Parking] Failed to load save; using defaults:", err);
+      return def;
     }
   }
 
   function persistSave() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(save));
-    } catch {
-      // Storage unavailable or blocked; keep running in memory
+      const storage = window.GPG && window.GPG.storage;
+      if (storage) {
+        storage.setJSON(STORAGE_KEY, save);
+      } else {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(save));
+      }
+    } catch (err) {
+      console.warn("[Vehicle Parking] Storage unavailable or blocked; keeping progress in memory:", err);
     }
   }
 
@@ -900,30 +1000,36 @@
     let engineGain = null;
     let engineFilter = null;
     let reverseBeepTimer = 0;
-    let unlocked = false;
 
-    function ensureCtx() {
-      if (!save.soundOn) return null;
-      if (!ctx) {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return null;
-        try {
-          ctx = new AC();
-        } catch {
-          return null;
-        }
-      }
-      if (ctx.state === "suspended") {
-        ctx.resume().catch(() => {});
-      }
-      if (!unlocked) {
-        unlocked = true;
+    function createCtx() {
+      if (ctx) return ctx;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      try {
+        ctx = new AC();
+      } catch {
+        return null;
       }
       return ctx;
     }
 
+    function unlock() {
+      if (!save.soundOn || document.hidden) return null;
+      const c = createCtx();
+      if (!c) return null;
+      if (c.state === "suspended") {
+        c.resume().catch(() => {});
+      }
+      return c;
+    }
+
+    function getActiveCtx() {
+      if (!save.soundOn || document.hidden || !ctx || ctx.state !== "running") return null;
+      return ctx;
+    }
+
     function ensureEngine() {
-      const c = ensureCtx();
+      const c = getActiveCtx();
       if (!c) return;
       if (engineOsc) return;
       try {
@@ -945,12 +1051,13 @@
     }
 
     function updateEngine(speedRatio, isDriving, isReversing, isBraking, dt) {
-      if (!save.soundOn || !isDriving) {
-        stopEngine();
+      if (!save.soundOn || document.hidden || !isDriving) {
+        stopEngine(!save.soundOn || document.hidden);
         return;
       }
+      if (!ctx || ctx.state !== "running") return;
       ensureEngine();
-      if (!ctx || !engineOsc || !engineGain) return;
+      if (!engineOsc || !engineGain) return;
       const now = ctx.currentTime;
       const targetFreq = 46 + Math.abs(speedRatio) * 86;
       const targetGain = 0.018 + Math.abs(speedRatio) * 0.028;
@@ -973,38 +1080,51 @@
       }
     }
 
-    function stopEngine() {
+    function stopEngine(shouldSuspend = false) {
       if (ctx && engineGain) {
         try {
-          engineGain.gain.setTargetAtTime(0.0, ctx.currentTime, 0.04);
+          const now = ctx.currentTime;
+          engineGain.gain.cancelScheduledValues(now);
+          if (shouldSuspend) {
+            engineGain.gain.setValueAtTime(0.0, now);
+          } else {
+            engineGain.gain.setTargetAtTime(0.0, now, 0.04);
+          }
         } catch {}
+      }
+      if (shouldSuspend && ctx && ctx.state === "running") {
+        ctx.suspend().catch(() => {});
       }
       reverseBeepTimer = 0;
     }
 
-    function tone(freq, dur = 0.1, type = "sine", vol = 0.08, endFreq = null) {
-      const c = ensureCtx();
+    function toneAt(freq, dur = 0.1, type = "sine", vol = 0.08, endFreq = null, delaySec = 0) {
+      const c = getActiveCtx();
       if (!c) return;
       try {
         const osc = c.createOscillator();
         const gain = c.createGain();
-        const now = c.currentTime;
+        const start = c.currentTime + Math.max(0, delaySec);
         osc.type = type;
-        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.setValueAtTime(freq, start);
         if (endFreq !== null) {
-          osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + dur);
+          osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), start + dur);
         }
-        gain.gain.setValueAtTime(vol, now);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        gain.gain.setValueAtTime(vol, start);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
         osc.connect(gain);
         gain.connect(c.destination);
-        osc.start(now);
-        osc.stop(now + dur + 0.02);
+        osc.start(start);
+        osc.stop(start + dur + 0.02);
       } catch {}
     }
 
+    function tone(freq, dur = 0.1, type = "sine", vol = 0.08, endFreq = null) {
+      toneAt(freq, dur, type, vol, endFreq, 0);
+    }
+
     function noiseBurst(dur = 0.12, vol = 0.06, freq = 800) {
-      const c = ensureCtx();
+      const c = getActiveCtx();
       if (!c) return;
       try {
         const len = Math.max(1, Math.floor(c.sampleRate * dur));
@@ -1028,11 +1148,14 @@
     }
 
     return {
-      unlock: ensureCtx,
+      unlock,
       updateEngine,
       stopEngine,
       click() { tone(520, 0.045, "triangle", 0.06, 680); },
-      start() { tone(110, 0.16, "sawtooth", 0.045, 190); setTimeout(() => tone(165, 0.18, "triangle", 0.05, 120), 90); },
+      start() {
+        toneAt(110, 0.16, "sawtooth", 0.045, 190, 0);
+        toneAt(165, 0.18, "triangle", 0.05, 120, 0.09);
+      },
       steer() { tone(260, 0.028, "sine", 0.02, 310); },
       collision(intensity = 1) {
         tone(120, 0.18, "square", Math.min(0.11, 0.05 + intensity * 0.05), 38);
@@ -1041,12 +1164,12 @@
       enterBay() { tone(523.25, 0.11, "sine", 0.06, 659.25); },
       success() {
         [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => {
-          setTimeout(() => tone(n, 0.24, "triangle", 0.09), i * 85);
+          toneAt(n, 0.24, "triangle", 0.09, null, i * 0.085);
         });
       },
       fail() {
         [330, 277.18, 220].forEach((n, i) => {
-          setTimeout(() => tone(n, 0.2, "sawtooth", 0.055), i * 110);
+          toneAt(n, 0.2, "sawtooth", 0.055, null, i * 0.11);
         });
       }
     };
@@ -1223,6 +1346,7 @@
         if (nc < 0 || nc >= cols || nr < 0 || nr >= rows) continue;
         const ni = nr * cols + nc;
         if (visited[ni] || blocked[ni]) continue;
+        if (dc !== 0 && dr !== 0 && (blocked[cr * cols + nc] || blocked[nr * cols + cc])) continue;
         visited[ni] = 1;
         prev[ni] = idx;
         queue.push(ni);
@@ -1680,9 +1804,22 @@
   let shakeMag = 0;
   let parkHold = 0;
   let inBayPrev = false;
+  let enteredBayReversing = false;
+  let lastReverseTime = -999;
+  let reverseWarnedThisEntry = false;
+  let holdAnnounced = false;
   let parkAccuracy = 0;
   let suggestedPath = [];
   let statusMessageTimer = 0;
+  let hitsFlashTimer = null;
+  let lastStatusText = "";
+  let lastStatusClass = "status-badge hidden";
+  let hudCache = { score: "", hits: "", timer: "", warnTime: false, kmh: "", gear: "", gearCls: "", dist: "", align: "" };
+  let worldDirty = true;
+  let heroDirty = true;
+  let previewDirty = true;
+  let activeModalId = null;
+  let fallbackModalTrigger = null;
   let bumpPuffs = []; // lightweight dust/impact rings
   let confetti = [];
   let animTime = 0;
@@ -1691,20 +1828,71 @@
   let lastFrameTs = 0;
   let rafId = null;
 
+  const HERO_W = 240;
+  const HERO_H = 92;
+  const PREVIEW_W = 280;
+  const PREVIEW_H = 190;
+  let heroCtx = null;
+  let previewCtx = null;
+
   // Render viewport transform cache
   let view = { scale: 1, offX: 0, offY: 0, cw: 1200, ch: 680 };
 
+  function isReducedMotion() {
+    if (window.GPG && window.GPG.a11y && typeof window.GPG.a11y.prefersReducedMotion === "function") {
+      return window.GPG.a11y.prefersReducedMotion();
+    }
+    return Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
+
+  function sizeAuxCanvas(canvas, logicalW, logicalH) {
+    if (!canvas) return null;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const targetW = Math.floor(logicalW * dpr);
+    const targetH = Math.floor(logicalH * dpr);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+    const c = canvas.getContext("2d");
+    if (c) c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return c;
+  }
+
   // ==================== ANNOUNCE / STATUS ====================
   function announce(msg) {
-    if (el.srAnnouncer) el.srAnnouncer.textContent = msg;
+    if (!el.srAnnouncer) return;
+    if (window.GPG && window.GPG.a11y && typeof window.GPG.a11y.announce === "function") {
+      window.GPG.a11y.announce(el.srAnnouncer, msg);
+    } else {
+      el.srAnnouncer.textContent = msg;
+    }
+  }
+
+  function setHudStatus(text, className) {
+    if (text !== lastStatusText) {
+      el.hudStatus.textContent = text;
+      lastStatusText = text;
+    }
+    if (className !== lastStatusClass) {
+      el.hudStatus.className = className;
+      lastStatusClass = className;
+    }
+  }
+
+  function hideHudStatus() {
+    if (!lastStatusClass.includes("hidden")) {
+      lastStatusClass = "status-badge hidden";
+      el.hudStatus.className = lastStatusClass;
+    }
   }
 
   function showStatus(text, kind = "normal", duration = 1.4) {
-    el.hudStatus.textContent = text;
-    el.hudStatus.className = "status-badge";
-    if (kind === "good") el.hudStatus.classList.add("status-good");
-    if (kind === "warn") el.hudStatus.classList.add("status-warn");
-    if (kind === "hit") el.hudStatus.classList.add("status-hit");
+    let cls = "status-badge";
+    if (kind === "good") cls += " status-good";
+    if (kind === "warn") cls += " status-warn";
+    if (kind === "hit") cls += " status-hit";
+    setHudStatus(text, cls);
     statusMessageTimer = duration;
   }
 
@@ -1731,6 +1919,11 @@
       cw,
       ch
     };
+    heroCtx = sizeAuxCanvas(el.menuHeroCanvas, HERO_W, HERO_H);
+    previewCtx = sizeAuxCanvas(el.previewCanvas, PREVIEW_W, PREVIEW_H);
+    worldDirty = true;
+    heroDirty = true;
+    previewDirty = true;
   }
 
   // ==================== ORIENTATION & FULLSCREEN ====================
@@ -1747,11 +1940,12 @@
     if (shouldBlock) {
       el.rotateOverlay.classList.remove("hidden");
       clearAllInputs();
-      AudioEngine.stopEngine();
+      AudioEngine.stopEngine(true);
       if (screenState === "playing") {
         pausedByPortrait = true;
         screenState = "paused";
       }
+      worldDirty = true;
     } else {
       el.rotateOverlay.classList.add("hidden");
       if (pausedByPortrait) {
@@ -1765,17 +1959,34 @@
     }
   }
 
-  async function toggleFullscreen(requestLandscape = false) {
+  function showManualRotateHint() {
+    const sub = el.rotateOverlay ? el.rotateOverlay.querySelector(".rotate-sub") : null;
+    if (sub) {
+      sub.textContent = "Automatic landscape fullscreen is not supported on this device. Please rotate your device sideways manually.";
+    }
+  }
+
+  async function toggleFullscreen(requestLandscape = false, fromRotateBtn = false) {
+    let supported = true;
     try {
-      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+      const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+      if (!fsEl) {
         const root = document.documentElement;
         if (root.requestFullscreen) {
           await root.requestFullscreen();
         } else if (root.webkitRequestFullscreen) {
           await root.webkitRequestFullscreen();
+        } else {
+          supported = false;
         }
-        if ((requestLandscape || isLikelyMobileOrNarrow()) && screen.orientation && screen.orientation.lock) {
-          await screen.orientation.lock("landscape").catch(() => {});
+        if (requestLandscape || isLikelyMobileOrNarrow()) {
+          if (screen.orientation && screen.orientation.lock) {
+            await screen.orientation.lock("landscape").catch(() => {
+              if (fromRotateBtn) showManualRotateHint();
+            });
+          } else if (fromRotateBtn) {
+            showManualRotateHint();
+          }
         }
       } else {
         if (document.exitFullscreen) {
@@ -1785,9 +1996,15 @@
         }
       }
     } catch {
-      // Unsupported browser or rejected promise; silently fall back
+      if (fromRotateBtn) showManualRotateHint();
     }
-    setTimeout(resizeCanvas, 80);
+    if (!supported && fromRotateBtn) {
+      showManualRotateHint();
+    }
+    setTimeout(() => {
+      resizeCanvas();
+      checkOrientation();
+    }, 80);
   }
 
   // ==================== INPUT HANDLING (ZERO STUCK CONTROLS) ====================
@@ -1804,15 +2021,6 @@
     });
   }
 
-  function setButtonInput(name, pressed) {
-    if (!(name in input)) return;
-    if (pressed && (name === "left" || name === "right") && !input[name]) {
-      AudioEngine.steer();
-    }
-    input[name] = pressed;
-    syncInputVisuals();
-  }
-
   function bindTouchControls() {
     const btns = el.driveControls.querySelectorAll(".drive-btn");
     btns.forEach((btn) => {
@@ -1822,6 +2030,9 @@
         AudioEngine.unlock();
         if (screenState !== "playing") return;
         try { btn.setPointerCapture(e.pointerId); } catch {}
+        if ((ctrl === "left" || ctrl === "right") && !input[ctrl]) {
+          AudioEngine.steer();
+        }
         activePointers.set(e.pointerId, ctrl);
         recomputePointerInputs();
       });
@@ -1853,6 +2064,7 @@
     const code = e.code;
     if (code === "Escape") {
       if (down) {
+        if (e.defaultPrevented) return;
         if (!el.vehiclesModal.classList.contains("hidden")) { closeModal("vehicles-modal"); return; }
         if (!el.levelsModal.classList.contains("hidden")) { closeModal("levels-modal"); return; }
         if (!el.howtoModal.classList.contains("hidden")) { closeModal("howto-modal"); return; }
@@ -1866,7 +2078,7 @@
       return;
     }
 
-    if (down && (code === "KeyR") && (screenState === "playing" || screenState === "paused")) {
+    if (down && (code === "KeyR") && (screenState === "playing" || screenState === "paused") && !portraitBlocked) {
       restartLevel();
       return;
     }
@@ -1879,13 +2091,16 @@
     else if (code === "Space") mapped = "brake";
 
     if (!mapped) return;
-    if (screenState === "playing" || !down) {
+    if (screenState === "playing") {
       e.preventDefault();
       if (down) AudioEngine.unlock();
       if (down && (mapped === "left" || mapped === "right") && !kbState[mapped]) {
         AudioEngine.steer();
       }
       kbState[mapped] = down;
+      recomputePointerInputs();
+    } else if (!down) {
+      kbState[mapped] = false;
       recomputePointerInputs();
     }
   }
@@ -1931,9 +2146,20 @@
     shakeTime = 0;
     parkHold = 0;
     inBayPrev = false;
+    enteredBayReversing = false;
+    lastReverseTime = -999;
+    reverseWarnedThisEntry = false;
+    holdAnnounced = false;
     parkAccuracy = 0;
     bumpPuffs = [];
     confetti = [];
+    if (hitsFlashTimer) {
+      clearTimeout(hitsFlashTimer);
+      hitsFlashTimer = null;
+    }
+    el.hudHitsPill.classList.remove("danger-flash");
+    hudCache = { score: "", hits: "", timer: "", warnTime: false, kmh: "", gear: "", gearCls: "", dist: "", align: "" };
+    worldDirty = true;
     resetAllControls();
 
     suggestedPath = computeSuggestedPath(levelObj, veh);
@@ -1983,14 +2209,16 @@
       ? "Interactive Practice"
       : `Level ${currentLevel.id} · ${env.name}`;
     syncSoundAndGuideLabels();
-    el.pauseModal.classList.remove("hidden");
+    worldDirty = true;
+    openModal("pause-modal", { onEscape: () => { if (!portraitBlocked) resumeGame(); }, initialFocus: el.btnResume });
   }
 
   function resumeGame() {
     if (screenState !== "paused") return;
     if (portraitBlocked) return;
-    el.pauseModal.classList.add("hidden");
+    closeModal("pause-modal");
     screenState = "playing";
+    worldDirty = true;
     lastFrameTs = performance.now();
     el.canvas.focus({ preventScroll: true });
   }
@@ -1998,11 +2226,18 @@
   function goToMainMenu() {
     AudioEngine.click();
     AudioEngine.stopEngine();
+    if (hitsFlashTimer) {
+      clearTimeout(hitsFlashTimer);
+      hitsFlashTimer = null;
+    }
+    el.hudHitsPill.classList.remove("danger-flash");
     resetAllControls();
     closeAllModals();
     el.hud.classList.add("hidden");
     el.menuScreen.classList.remove("hidden");
     screenState = "menu";
+    heroDirty = true;
+    worldDirty = true;
     refreshMenuUI();
     resizeCanvas();
   }
@@ -2074,7 +2309,8 @@
       renderResultStars(3);
       el.btnResNext.textContent = "Play Career";
       el.btnResNext.hidden = false;
-      el.resultModal.classList.remove("hidden");
+      worldDirty = true;
+      openModal("result-modal", { initialFocus: el.btnResNext });
       return;
     }
 
@@ -2090,7 +2326,8 @@
       renderResultStars(stars);
       el.btnResNext.textContent = "Another Lot";
       el.btnResNext.hidden = false;
-      el.resultModal.classList.remove("hidden");
+      worldDirty = true;
+      openModal("result-modal", { initialFocus: el.btnResNext });
       return;
     }
 
@@ -2126,7 +2363,8 @@
     renderResultStars(stars);
     el.btnResNext.textContent = isCareerEnd ? "Replay Level 1" : "Next Level";
     el.btnResNext.hidden = false;
-    el.resultModal.classList.remove("hidden");
+    worldDirty = true;
+    openModal("result-modal", { initialFocus: el.btnResNext });
     announce(`Parked perfectly! ${stars} stars. Score ${score}.`);
   }
 
@@ -2146,7 +2384,8 @@
     el.resBest.textContent = rec ? String(rec.bestScore) : "0";
     el.resBreakdown.textContent = "Collisions add a 3-second penalty in Time Challenge. Try a cleaner line!";
     el.btnResNext.hidden = true;
-    el.resultModal.classList.remove("hidden");
+    worldDirty = true;
+    openModal("result-modal", { initialFocus: el.btnResRetry });
     announce("Time is up! Tap Retry to try again.");
   }
 
@@ -2274,6 +2513,9 @@
     player.speed = Math.max(-maxSpeedR, Math.min(maxSpeedF, player.speed));
     player.braking = braking || (input.forward && player.speed < -8) || (input.reverse && player.speed > 8);
     player.reversing = player.speed < -6 || (reversing && player.speed <= 0);
+    if (player.speed < -5) {
+      lastReverseTime = levelTime;
+    }
 
     // Gear shift counter (D <-> R transitions)
     const curDir = player.speed > 8 ? 1 : (player.speed < -8 ? -1 : 0);
@@ -2350,6 +2592,20 @@
           }
         }
       }
+
+      // Post-obstacle wall clamp so corner collisions never push the car outside WALL_MARGIN
+      const clampedCorners = getObbCorners(pObb.x, pObb.y, pObb.hw, pObb.hh, pObb.angle);
+      let cPushX = 0, cPushY = 0;
+      for (const c of clampedCorners) {
+        if (c.x < WALL_MARGIN) cPushX = Math.max(cPushX, WALL_MARGIN - c.x);
+        if (c.x > WORLD_W - WALL_MARGIN) cPushX = Math.min(cPushX, WORLD_W - WALL_MARGIN - c.x);
+        if (c.y < WALL_MARGIN) cPushY = Math.max(cPushY, WALL_MARGIN - c.y);
+        if (c.y > WORLD_H - WALL_MARGIN) cPushY = Math.min(cPushY, WORLD_H - WALL_MARGIN - c.y);
+      }
+      if (cPushX !== 0 || cPushY !== 0) {
+        player.x += cPushX;
+        player.y += cPushY;
+      }
     }
 
     if (collidedThisFrame) {
@@ -2368,15 +2624,26 @@
           save.stats.totalCollisions += 1;
           persistSave();
         }
+        el.hudHitsPill.classList.add("danger-flash");
+        if (hitsFlashTimer) clearTimeout(hitsFlashTimer);
+        hitsFlashTimer = setTimeout(() => {
+          el.hudHitsPill.classList.remove("danger-flash");
+          hitsFlashTimer = null;
+        }, 420);
+        AudioEngine.collision(Math.min(1, impactSpeed / 160));
         if (selectedMode === "time") {
           remainingTime = Math.max(0, remainingTime - 3);
+          if (remainingTime <= 0) {
+            updateHudLive();
+            triggerTimeUp();
+            return;
+          }
           showStatus("Collision! -3s Penalty", "hit", 1.2);
+          announce("Collision! 3 second penalty.");
         } else {
           showStatus(boundaryHit ? "Boundary Hit!" : "Ouch! Collision!", "hit", 1.1);
+          announce(boundaryHit ? "Boundary hit." : "Collision.");
         }
-        el.hudHitsPill.classList.add("danger-flash");
-        setTimeout(() => el.hudHitsPill.classList.remove("danger-flash"), 420);
-        AudioEngine.collision(Math.min(1, impactSpeed / 160));
       }
     }
 
@@ -2390,7 +2657,7 @@
     );
 
     // 5. Evaluate parking completion
-    evaluateParking(dt, veh, diff);
+    evaluateParking(dt, veh, diff, collidedThisFrame);
 
     // 6. Update tutorial step
     updateTutorial(dt);
@@ -2406,7 +2673,7 @@
     if (statusMessageTimer > 0) {
       statusMessageTimer -= dt;
       if (statusMessageTimer <= 0 && parkHold === 0) {
-        el.hudStatus.classList.add("hidden");
+        hideHudStatus();
       }
     }
 
@@ -2414,7 +2681,7 @@
     updateHudLive();
   }
 
-  function evaluateParking(dt, veh, diff) {
+  function evaluateParking(dt, veh, diff, collidedThisFrame = false) {
     const t = currentLevel.target;
     const hw = veh.length / 2;
     const hh = veh.width / 2;
@@ -2422,8 +2689,13 @@
     const cos = Math.cos(-t.angle);
     const sin = Math.sin(-t.angle);
 
-    const allowedHalfL = t.w / 2 + diff.bayMargin;
-    const allowedHalfW = t.h / 2 + diff.bayMargin;
+    const isPrecision = selectedMode === "precision";
+    const effectiveMargin = isPrecision ? diff.bayMargin * 0.6 : diff.bayMargin;
+    const effectiveAngleTol = isPrecision ? diff.angleTolDeg * 0.7 : diff.angleTolDeg;
+    const effectiveMaxSpeed = isPrecision ? diff.maxParkSpeed * 0.75 : diff.maxParkSpeed;
+
+    const allowedHalfL = t.w / 2 + effectiveMargin;
+    const allowedHalfW = t.h / 2 + effectiveMargin;
 
     let allInside = true;
     let centerInside = false;
@@ -2448,8 +2720,8 @@
       angDiff = Math.min(angDiff, Math.abs(Math.PI - angDiff));
     }
     const angDeg = (angDiff * 180) / Math.PI;
-    const angleOk = angDeg <= diff.angleTolDeg;
-    const speedOk = Math.abs(player.speed) <= diff.maxParkSpeed;
+    const angleOk = angDeg <= effectiveAngleTol;
+    const speedOk = Math.abs(player.speed) <= effectiveMaxSpeed;
 
     // Live accuracy score (0–100)
     const posErr = Math.hypot(lcx / Math.max(1, t.w * 0.5), lcy / Math.max(1, t.h * 0.5));
@@ -2458,70 +2730,123 @@
     parkAccuracy = Math.max(0, Math.min(100, (posScore * 0.55 + angScore * 0.45) * 100));
 
     if (centerInside && !inBayPrev) {
+      enteredBayReversing = player.speed < -5 || (levelTime - lastReverseTime) < 1.2;
+      reverseWarnedThisEntry = false;
       AudioEngine.enterBay();
+    } else if (!centerInside && inBayPrev) {
+      enteredBayReversing = false;
+      reverseWarnedThisEntry = false;
+      holdAnnounced = false;
     }
     inBayPrev = centerInside;
 
-    if (allInside && angleOk && speedOk) {
+    const reverseOk = t.dir !== "reverse" || enteredBayReversing;
+
+    if (collidedThisFrame) {
+      parkHold = 0;
+      holdAnnounced = false;
+      return;
+    }
+
+    if (allInside && angleOk && speedOk && reverseOk) {
       parkHold += dt;
-      el.hudStatus.className = "status-badge status-good";
-      el.hudStatus.textContent = `Hold Position... ${Math.round((parkHold / PARK_HOLD_REQUIRED) * 100)}%`;
+      if (!holdAnnounced) {
+        holdAnnounced = true;
+        announce("Holding position inside the bay.");
+      }
+      setHudStatus(`Hold Position... ${Math.round((parkHold / PARK_HOLD_REQUIRED) * 100)}%`, "status-badge status-good");
       statusMessageTimer = 0.2;
       if (parkHold >= PARK_HOLD_REQUIRED) {
         completeParking();
       }
     } else {
       parkHold = Math.max(0, parkHold - dt * 1.8);
-      if (allInside && !angleOk) {
-        el.hudStatus.className = "status-badge status-warn";
-        el.hudStatus.textContent = `Adjust Angle (${Math.round(angDeg)}° off)`;
+      if (parkHold === 0) holdAnnounced = false;
+      if (centerInside && !reverseOk) {
+        setHudStatus("Reverse into the bay!", "status-badge status-warn");
+        statusMessageTimer = 0.15;
+        if (!reverseWarnedThisEntry) {
+          reverseWarnedThisEntry = true;
+          announce("Reverse into the bay!");
+        }
+      } else if (allInside && !angleOk) {
+        setHudStatus(`Adjust Angle (${Math.round(angDeg)}° off)`, "status-badge status-warn");
         statusMessageTimer = 0.15;
       } else if (allInside && angleOk && !speedOk) {
-        el.hudStatus.className = "status-badge status-warn";
-        el.hudStatus.textContent = "Slow Down / Brake!";
+        setHudStatus("Slow Down / Brake!", "status-badge status-warn");
         statusMessageTimer = 0.15;
       } else if (centerInside && !allInside) {
-        el.hudStatus.className = "status-badge status-warn";
-        el.hudStatus.textContent = "Move Fully Inside Bay";
+        setHudStatus("Move Fully Inside Bay", "status-badge status-warn");
         statusMessageTimer = 0.15;
       }
     }
   }
 
   function updateHudLive() {
-    el.hudScore.textContent = String(computeLiveScore());
-    el.hudHits.textContent = String(collisions);
-    if (selectedMode === "time") {
-      el.hudTimer.textContent = formatTime(Math.ceil(remainingTime));
-      el.hudTimerPill.classList.toggle("warn-time", remainingTime <= 10);
-    } else {
-      el.hudTimer.textContent = formatTime(levelTime);
-      el.hudTimerPill.classList.remove("warn-time");
+    const scoreStr = String(computeLiveScore());
+    if (scoreStr !== hudCache.score) {
+      hudCache.score = scoreStr;
+      el.hudScore.textContent = scoreStr;
     }
 
-    const kmh = Math.round(Math.abs(player.speed) * 0.16);
-    el.teleSpeed.textContent = `${kmh} km/h`;
-    const gearEl = el.teleGear;
-    gearEl.classList.remove("gear-d", "gear-r", "gear-b");
+    const hitsStr = String(collisions);
+    if (hitsStr !== hudCache.hits) {
+      hudCache.hits = hitsStr;
+      el.hudHits.textContent = hitsStr;
+    }
+
+    const isTime = selectedMode === "time";
+    const timerStr = formatTime(isTime ? Math.ceil(remainingTime) : levelTime);
+    if (timerStr !== hudCache.timer) {
+      hudCache.timer = timerStr;
+      el.hudTimer.textContent = timerStr;
+    }
+    const warnTime = isTime && remainingTime <= 10;
+    if (warnTime !== hudCache.warnTime) {
+      hudCache.warnTime = warnTime;
+      el.hudTimerPill.classList.toggle("warn-time", warnTime);
+    }
+
+    const kmhStr = `${Math.round(Math.abs(player.speed) * 0.16)} km/h`;
+    if (kmhStr !== hudCache.kmh) {
+      hudCache.kmh = kmhStr;
+      el.teleSpeed.textContent = kmhStr;
+    }
+
+    let gear = "N";
+    let gearCls = "";
     if (player.braking) {
-      gearEl.textContent = "B";
-      gearEl.classList.add("gear-b");
+      gear = "B";
+      gearCls = "gear-b";
     } else if (player.speed > 5) {
-      gearEl.textContent = "D";
-      gearEl.classList.add("gear-d");
+      gear = "D";
+      gearCls = "gear-d";
     } else if (player.speed < -5) {
-      gearEl.textContent = "R";
-      gearEl.classList.add("gear-r");
-    } else {
-      gearEl.textContent = "N";
+      gear = "R";
+      gearCls = "gear-r";
+    }
+    if (gear !== hudCache.gear || gearCls !== hudCache.gearCls) {
+      hudCache.gear = gear;
+      hudCache.gearCls = gearCls;
+      el.teleGear.textContent = gear;
+      el.teleGear.classList.remove("gear-d", "gear-r", "gear-b");
+      if (gearCls) el.teleGear.classList.add(gearCls);
     }
 
     const t = currentLevel.target;
-    const distM = (Math.hypot(player.x - t.x, player.y - t.y) / PX_PER_METER).toFixed(1);
-    el.teleDist.textContent = `${distM} m`;
+    const distStr = `${(Math.hypot(player.x - t.x, player.y - t.y) / PX_PER_METER).toFixed(1)} m`;
+    if (distStr !== hudCache.dist) {
+      hudCache.dist = distStr;
+      el.teleDist.textContent = distStr;
+    }
+
     let angDiff = Math.abs(normalizeAngle(player.angle - t.angle));
     if (t.dir === "either") angDiff = Math.min(angDiff, Math.abs(Math.PI - angDiff));
-    el.teleAlign.textContent = `${Math.round((angDiff * 180) / Math.PI)}°`;
+    const alignStr = `${Math.round((angDiff * 180) / Math.PI)}°`;
+    if (alignStr !== hudCache.align) {
+      hudCache.align = alignStr;
+      el.teleAlign.textContent = alignStr;
+    }
   }
 
   // ==================== WORLD RENDERING ====================
@@ -2696,7 +3021,7 @@
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     ctx.setLineDash([12, 12]);
-    ctx.lineDashOffset = -animTime * 28;
+    ctx.lineDashOffset = isReducedMotion() ? 0 : -animTime * 28;
     ctx.beginPath();
     ctx.moveTo(pts[0].x, pts[0].y);
     for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
@@ -2706,7 +3031,7 @@
   }
 
   function drawTargetBay(ctx, t, env) {
-    const pulse = 0.5 + 0.5 * Math.sin(animTime * 4.2);
+    const pulse = isReducedMotion() ? 0.5 : 0.5 + 0.5 * Math.sin(animTime * 4.2);
     const holding = parkHold > 0.01;
     const fillCol = holding
       ? "rgba(34, 197, 94, 0.42)"
@@ -2772,7 +3097,7 @@
     // Small label inside bay for clarity
     ctx.font = "800 10px 'Trebuchet MS', sans-serif";
     ctx.fillStyle = t.dir === "reverse" ? "#fef08a" : "#dcfce7";
-    const label = t.dir === "reverse" ? "FRONT →" : t.dir === "either" ? "PARALLEL" : "FRONT →";
+    const label = t.dir === "reverse" ? "REV IN" : t.dir === "either" ? "PARALLEL" : "FRONT →";
     ctx.fillText(label, 0, t.h / 2 - 11);
 
     // Completion radial progress ring when holding position
@@ -2926,8 +3251,11 @@
   function renderMenuHero() {
     const c = el.menuHeroCanvas;
     if (!c) return;
-    const hctx = c.getContext("2d");
-    const w = c.width, h = c.height;
+    const hctx = heroCtx || sizeAuxCanvas(c, HERO_W, HERO_H);
+    if (!hctx) return;
+    heroCtx = hctx;
+    const w = HERO_W, h = HERO_H;
+    const reduced = isReducedMotion();
     hctx.clearRect(0, 0, w, h);
     hctx.fillStyle = "#3a4654";
     hctx.fillRect(0, 0, w, h);
@@ -2957,8 +3285,8 @@
       color: "#e4572e", shape: "sedan", headlights: false
     });
 
-    // Animated player car gliding smoothly
-    const t = (Math.sin(animTime * 1.1) + 1) / 2;
+    // Animated player car gliding smoothly (static nicely aligned pose under reduced motion)
+    const t = reduced ? 0.82 : (Math.sin(animTime * 1.1) + 1) / 2;
     const cx = 56 + t * 142;
     const cy = 67 - Math.pow(t, 2.2) * 39;
     const ca = -Math.pow(t, 1.5) * 0.42;
@@ -2966,40 +3294,47 @@
     const veh = getSelectedVehicle();
     drawVehicle(hctx, {
       x: cx, y: cy, angle: ca, length: 44, width: 23,
-      color: col.hex, shape: veh.shape, steerAngle: -0.22 * (1 - t),
+      color: col.hex, shape: veh.shape, steerAngle: reduced ? 0 : -0.22 * (1 - t),
       headlights: true
     });
+    heroDirty = false;
   }
 
   function renderVehiclePreview() {
     if (el.vehiclesModal.classList.contains("hidden")) return;
     const c = el.previewCanvas;
-    const pctx = c.getContext("2d");
-    pctx.clearRect(0, 0, c.width, c.height);
+    if (!c) return;
+    const pctx = previewCtx || sizeAuxCanvas(c, PREVIEW_W, PREVIEW_H);
+    if (!pctx) return;
+    previewCtx = pctx;
+    const w = PREVIEW_W, h = PREVIEW_H;
+    const reduced = isReducedMotion();
+    pctx.clearRect(0, 0, w, h);
     pctx.fillStyle = "#374250";
-    pctx.fillRect(0, 0, c.width, c.height);
+    pctx.fillRect(0, 0, w, h);
 
     // Painted mini bay lines
     pctx.strokeStyle = "rgba(255,255,255,0.28)";
     pctx.lineWidth = 2;
-    pctx.strokeRect(42, 34, c.width - 84, c.height - 68);
+    pctx.strokeRect(42, 34, w - 84, h - 68);
 
     const veh = getSelectedVehicle();
     const col = getSelectedColor();
     drawVehicle(pctx, {
-      x: c.width / 2,
-      y: c.height / 2,
-      angle: Math.sin(animTime * 0.7) * 0.14,
+      x: w / 2,
+      y: h / 2,
+      angle: reduced ? 0 : Math.sin(animTime * 0.7) * 0.14,
       length: veh.length,
       width: veh.width,
       color: col.hex,
       shape: veh.shape,
-      steerAngle: Math.sin(animTime * 1.9) * 0.45,
-      braking: Math.sin(animTime * 1.5) > 0.65,
-      reversing: Math.sin(animTime * 1.5) < -0.7,
+      steerAngle: reduced ? 0 : Math.sin(animTime * 1.9) * 0.45,
+      braking: reduced ? false : Math.sin(animTime * 1.5) > 0.65,
+      reversing: reduced ? false : Math.sin(animTime * 1.5) < -0.7,
       headlights: true,
       scale: 1.55
     });
+    previewDirty = false;
   }
 
   // ==================== MAIN ANIMATION LOOP (SINGLE RAF) ====================
@@ -3025,17 +3360,66 @@
       if (cf.life <= 0) confetti.splice(i, 1);
     }
 
-    // Render active canvas
-    renderWorld();
-    if (screenState === "menu") {
+    // Render active canvas only when needed
+    const shouldRenderWorld =
+      (screenState === "playing" && !portraitBlocked) ||
+      confetti.length > 0 ||
+      worldDirty;
+    if (shouldRenderWorld) {
+      renderWorld();
+      worldDirty = false;
+    }
+
+    const reduced = isReducedMotion();
+    if (screenState === "menu" && (!reduced || heroDirty)) {
       renderMenuHero();
     }
-    renderVehiclePreview();
+    if (!el.vehiclesModal.classList.contains("hidden") && (!reduced || previewDirty)) {
+      renderVehiclePreview();
+    }
   }
 
   // ==================== MENUS & MODALS ====================
+  function getFocusableIn(container) {
+    return Array.from(
+      container.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')
+    ).filter((node) => !node.hidden && node.offsetParent !== null && node.getAttribute("aria-hidden") !== "true");
+  }
+
+  function openModal(id, opts = {}) {
+    const modalEl = $(id);
+    if (!modalEl) return;
+    const prevActive = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    if (!activeModalId) fallbackModalTrigger = prevActive;
+    activeModalId = id;
+    modalEl.classList.remove("hidden");
+    const onEscape = typeof opts.onEscape === "function" ? opts.onEscape : () => closeModal(id);
+    if (window.GPG && window.GPG.a11y && typeof window.GPG.a11y.trapFocus === "function") {
+      window.GPG.a11y.trapFocus(modalEl, {
+        initialFocus: opts.initialFocus || null,
+        restoreFocus: prevActive || fallbackModalTrigger,
+        onEscape
+      });
+    } else {
+      const target = opts.initialFocus || getFocusableIn(modalEl)[0] || modalEl;
+      if (target && typeof target.focus === "function") {
+        try { target.focus({ preventScroll: true }); } catch { target.focus(); }
+      }
+    }
+  }
+
   function closeModal(id) {
-    $(id).classList.add("hidden");
+    const modalEl = $(id);
+    if (!modalEl) return;
+    modalEl.classList.add("hidden");
+    const wasActive = activeModalId === id;
+    if (wasActive) activeModalId = null;
+    if (window.GPG && window.GPG.a11y && typeof window.GPG.a11y.releaseFocus === "function") {
+      if (wasActive) window.GPG.a11y.releaseFocus();
+    } else if (wasActive && fallbackModalTrigger && fallbackModalTrigger.isConnected) {
+      try { fallbackModalTrigger.focus({ preventScroll: true }); } catch { fallbackModalTrigger.focus(); }
+      fallbackModalTrigger = null;
+    }
   }
 
   function closeAllModals() {
@@ -3045,6 +3429,11 @@
     el.statsModal.classList.add("hidden");
     el.pauseModal.classList.add("hidden");
     el.resultModal.classList.add("hidden");
+    activeModalId = null;
+    if (window.GPG && window.GPG.a11y && typeof window.GPG.a11y.releaseFocus === "function") {
+      window.GPG.a11y.releaseFocus();
+    }
+    fallbackModalTrigger = null;
   }
 
   function getTotalStars() {
@@ -3133,9 +3522,13 @@
       b.style.background = c.hex;
       b.title = c.name;
       b.setAttribute("aria-label", c.name);
+      b.setAttribute("aria-pressed", String(c.id === save.selectedColor));
       b.addEventListener("click", () => {
         AudioEngine.click();
         save.selectedColor = c.id;
+        heroDirty = true;
+        previewDirty = true;
+        worldDirty = true;
         persistSave();
         renderGarage();
         refreshMenuUI();
@@ -3148,10 +3541,14 @@
       const card = document.createElement("button");
       card.type = "button";
       card.className = "veh-card" + (v.id === save.selectedVehicle ? " selected" : "");
+      card.setAttribute("aria-pressed", String(v.id === save.selectedVehicle));
       card.innerHTML = `<strong>${v.name}</strong><span>${v.length}×${v.width} · ${v.desc}</span>`;
       card.addEventListener("click", () => {
         AudioEngine.click();
         save.selectedVehicle = v.id;
+        heroDirty = true;
+        previewDirty = true;
+        worldDirty = true;
         persistSave();
         renderGarage();
         refreshMenuUI();
@@ -3168,6 +3565,7 @@
       const tab = document.createElement("button");
       tab.type = "button";
       tab.setAttribute("role", "tab");
+      tab.setAttribute("aria-selected", String(idx === activeLevelTabEnv));
       tab.className = "env-tab" + (idx === activeLevelTabEnv ? " active" : "") + (unlocked ? "" : " locked");
       tab.textContent = env.shortName;
       tab.addEventListener("click", () => {
@@ -3244,11 +3642,18 @@
     });
     document.addEventListener("visibilitychange", () => {
       resetAllControls();
-      AudioEngine.stopEngine();
+      AudioEngine.stopEngine(document.hidden);
       if (document.hidden && screenState === "playing") {
         pauseGame();
       }
     });
+    const onFullscreenChange = () => {
+      resizeCanvas();
+      checkOrientation();
+      worldDirty = true;
+    };
+    document.addEventListener("fullscreenchange", onFullscreenChange);
+    document.addEventListener("webkitfullscreenchange", onFullscreenChange);
     window.addEventListener("resize", () => {
       resizeCanvas();
       checkOrientation();
@@ -3281,7 +3686,7 @@
     el.btnPlay.addEventListener("click", () => {
       AudioEngine.unlock();
       AudioEngine.click();
-      if (isLikelyMobileOrNarrow() && !document.fullscreenElement) {
+      if (isLikelyMobileOrNarrow() && !(document.fullscreenElement || document.webkitFullscreenElement)) {
         toggleFullscreen(true);
       }
       if (selectedMode === "free") {
@@ -3297,20 +3702,21 @@
     // Modals
     el.btnOpenVehicles.addEventListener("click", () => {
       AudioEngine.click();
+      previewDirty = true;
       renderGarage();
-      el.vehiclesModal.classList.remove("hidden");
+      openModal("vehicles-modal");
     });
 
     el.btnOpenLevels.addEventListener("click", () => {
       AudioEngine.click();
       activeLevelTabEnv = Math.min(ENVIRONMENTS.length - 1, Math.floor((save.unlockedLevel - 1) / 6));
       renderLevelsModal();
-      el.levelsModal.classList.remove("hidden");
+      openModal("levels-modal");
     });
 
     el.btnOpenHowto.addEventListener("click", () => {
       AudioEngine.click();
-      el.howtoModal.classList.remove("hidden");
+      openModal("howto-modal");
     });
 
     el.btnStartTutorial.addEventListener("click", () => {
@@ -3322,7 +3728,7 @@
     el.btnOpenStats.addEventListener("click", () => {
       AudioEngine.click();
       renderStatsModal();
-      el.statsModal.classList.remove("hidden");
+      openModal("stats-modal");
     });
 
     el.btnResetStats.addEventListener("click", () => {
@@ -3345,6 +3751,7 @@
     const toggleGuide = () => {
       AudioEngine.click();
       save.guideOn = !save.guideOn;
+      worldDirty = true;
       persistSave();
       syncSoundAndGuideLabels();
     };
@@ -3356,8 +3763,11 @@
     const toggleSound = () => {
       save.soundOn = !save.soundOn;
       persistSave();
-      if (!save.soundOn) AudioEngine.stopEngine();
-      else AudioEngine.click();
+      if (!save.soundOn) AudioEngine.stopEngine(true);
+      else {
+        AudioEngine.unlock();
+        AudioEngine.click();
+      }
       syncSoundAndGuideLabels();
     };
     el.hudSound.addEventListener("click", toggleSound);
@@ -3368,7 +3778,7 @@
     el.hudFs.addEventListener("click", () => toggleFullscreen(false));
     el.menuFs.addEventListener("click", () => toggleFullscreen(false));
     el.btnPauseFs.addEventListener("click", () => toggleFullscreen(false));
-    el.btnTryLandscape.addEventListener("click", () => toggleFullscreen(true));
+    el.btnTryLandscape.addEventListener("click", () => toggleFullscreen(true, true));
 
     // HUD buttons
     el.hudHome.addEventListener("click", goToMainMenu);

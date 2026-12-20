@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Full-screen Snake v9 with graph paper grid, top menu bar, settings popup, button controls, click/tap pause &amp; performance upgrades.">
-<meta name="theme-color" content="#f4f8fc">
+<meta name="theme-color" content="#1d2b53">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Snake">
@@ -12,6 +12,7 @@
 <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon-180.png">
+<link rel="stylesheet" href="../shared/common.css">
 <title>Snake</title>
 <style>
   :root {
@@ -447,7 +448,9 @@
     width: 100%;
     max-width: 420px;
     max-height: calc(var(--app-height, 100dvh) - 20px - var(--safe-top) - var(--safe-bottom));
-    overflow: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
     background: var(--surface);
     color: var(--text);
     border: 2.5px solid var(--ink);
@@ -678,6 +681,23 @@
     .ver-pill { display: none; }
     .title-group h1 { font-size: .88rem; }
   }
+  .install-tip {
+    margin: 0;
+    font-size: .78rem;
+    color: var(--ink);
+    background: var(--paper);
+    border: 1.5px solid var(--border-subtle);
+    border-radius: 6px;
+    padding: 6px 8px;
+  }
+  .install-tip[hidden] { display: none; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 </style>
 </head>
 <body>
@@ -710,6 +730,12 @@
           <rect x="14" y="5" width="4" height="14" rx="1"></rect>
         </svg>
         <span class="btn-text" id="pauseText">Pause</span>
+      </button>
+      <button id="fullscreenBtn" class="icon-btn" type="button" aria-label="Enter fullscreen" title="Fullscreen" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+        </svg>
+        <span class="btn-text">Full</span>
       </button>
       <button id="settingsBtn" class="icon-btn" type="button" aria-label="Open settings" aria-haspopup="dialog" title="Settings">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -863,9 +889,14 @@
           <button id="doneSettingsBtn" class="btn-secondary" type="button">Done</button>
         </div>
       </div>
+      <p id="pwa-install-tip" class="install-tip" role="status" hidden></p>
     </div>
   </div>
 
+<script src="../shared/common.js"></script>
+<script src="../shared/storage-manager.js"></script>
+<script src="../shared/fullscreen.js"></script>
+<script src="../shared/accessibility.js"></script>
 <script>
 (function () {
   'use strict';
@@ -906,6 +937,7 @@
   var pauseBtn = document.getElementById('pauseBtn');
   var pauseIcon = document.getElementById('pauseIcon');
   var pauseText = document.getElementById('pauseText');
+  var fullscreenBtn = document.getElementById('fullscreenBtn');
   var settingsBtn = document.getElementById('settingsBtn');
   var settingsModal = document.getElementById('settingsModal');
   var closeSettingsBtn = document.getElementById('closeSettingsBtn');
@@ -971,6 +1003,10 @@
   var stateBeforeSettings = 'idle';
   var resetBestArmed = false;
   var resetBestTimer = null;
+  var resetBestLabelTimer = null;
+  var sfxTimers = [];
+  var runSpeedLevel = 3;
+  var reducedMotionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
 
   // Animation loop state
   var rafId = 0;
@@ -991,32 +1027,75 @@
   var isCoarsePointer = window.matchMedia('(pointer: coarse)').matches;
 
   function loadStorage() {
+    var storage = window.GPG && window.GPG.storage;
+    if (storage) {
+      var rawBest = storage.getItem(BEST_KEY);
+      var parsedBest = Number(rawBest);
+      best = Number.isFinite(parsedBest) && parsedBest > 0 ? Math.floor(parsedBest) : 0;
+      var parsed = storage.getJSON(SETTINGS_KEY, null, {
+        validate: function (v) { return storage.isPlainObject(v); }
+      });
+      if (parsed) {
+        var lvl = storage.safeInt(parsed.speedLevel, 3, 1, 10);
+        settings.speedLevel = lvl;
+        if (typeof parsed.autoSpeed === 'boolean') settings.autoSpeed = parsed.autoSpeed;
+        if (typeof parsed.mouseSteer === 'boolean') settings.mouseSteer = parsed.mouseSteer;
+        if (typeof parsed.autoPauseOnLeave === 'boolean') settings.autoPauseOnLeave = parsed.autoPauseOnLeave;
+        if (typeof parsed.sound === 'boolean') settings.sound = parsed.sound;
+        if (typeof parsed.showDpad === 'boolean') settings.showDpad = parsed.showDpad;
+      }
+      runSpeedLevel = settings.speedLevel;
+      return;
+    }
     try {
-      best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0;
-    } catch (e) { best = 0; }
+      var fbBest = Number(localStorage.getItem(BEST_KEY));
+      best = Number.isFinite(fbBest) && fbBest > 0 ? Math.floor(fbBest) : 0;
+    } catch (e) {
+      console.warn('[Snake] Unable to read best score:', e);
+      best = 0;
+    }
     try {
       var raw = localStorage.getItem(SETTINGS_KEY);
       if (raw) {
-        var parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object') {
-          var lvl = parseInt(parsed.speedLevel, 10);
-          if (lvl >= 1 && lvl <= 10) settings.speedLevel = lvl;
-          if (typeof parsed.autoSpeed === 'boolean') settings.autoSpeed = parsed.autoSpeed;
-          if (typeof parsed.mouseSteer === 'boolean') settings.mouseSteer = parsed.mouseSteer;
-          if (typeof parsed.autoPauseOnLeave === 'boolean') settings.autoPauseOnLeave = parsed.autoPauseOnLeave;
-          if (typeof parsed.sound === 'boolean') settings.sound = parsed.sound;
-          if (typeof parsed.showDpad === 'boolean') settings.showDpad = parsed.showDpad;
+        var obj = JSON.parse(raw);
+        if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
+          var lvl2 = parseInt(obj.speedLevel, 10);
+          if (Number.isFinite(lvl2) && lvl2 >= 1 && lvl2 <= 10) settings.speedLevel = lvl2;
+          if (typeof obj.autoSpeed === 'boolean') settings.autoSpeed = obj.autoSpeed;
+          if (typeof obj.mouseSteer === 'boolean') settings.mouseSteer = obj.mouseSteer;
+          if (typeof obj.autoPauseOnLeave === 'boolean') settings.autoPauseOnLeave = obj.autoPauseOnLeave;
+          if (typeof obj.sound === 'boolean') settings.sound = obj.sound;
+          if (typeof obj.showDpad === 'boolean') settings.showDpad = obj.showDpad;
         }
       }
-    } catch (e) {}
+    } catch (e) {
+      console.warn('[Snake] Unable to read settings:', e);
+    }
+    runSpeedLevel = settings.speedLevel;
   }
 
   function saveSettings() {
-    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {}
+    if (window.GPG && window.GPG.storage) {
+      window.GPG.storage.setJSON(SETTINGS_KEY, settings);
+      return;
+    }
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {
+      console.warn('[Snake] Unable to save settings:', e);
+    }
   }
 
   function saveBest() {
-    try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) {}
+    if (window.GPG && window.GPG.storage) {
+      window.GPG.storage.setItem(BEST_KEY, String(best));
+      return;
+    }
+    try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) {
+      console.warn('[Snake] Unable to save best score:', e);
+    }
+  }
+
+  function clearSfxTimers() {
+    while (sfxTimers.length) clearTimeout(sfxTimers.pop());
   }
 
   function unlockAudio() {
@@ -1027,8 +1106,13 @@
         if (!AC) return;
         audioCtx = new AC();
       }
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-    } catch (e) {}
+      if (audioCtx.state === 'suspended') {
+        var p = audioCtx.resume();
+        if (p && typeof p.catch === 'function') p.catch(function () {});
+      }
+    } catch (e) {
+      console.warn('[Snake] Audio init failed:', e);
+    }
   }
 
   function playTone(freq, duration, type, volume, slideTo) {
@@ -1054,7 +1138,7 @@
     if (kind === 'apple') playTone(520, 0.08, 'triangle', 0.06, 760);
     else if (kind === 'gold') {
       playTone(587, 0.09, 'triangle', 0.07, 880);
-      setTimeout(function () { playTone(880, 0.14, 'triangle', 0.06, 1175); }, 65);
+      sfxTimers.push(setTimeout(function () { playTone(880, 0.14, 'triangle', 0.06, 1175); }, 65));
     } else if (kind === 'green') playTone(440, 0.14, 'sine', 0.055, 660);
     else if (kind === 'red') playTone(260, 0.14, 'sawtooth', 0.04, 120);
     else if (kind === 'boost') playTone(320, 0.06, 'sine', 0.035, 500);
@@ -1062,8 +1146,8 @@
     else if (kind === 'gameover') playTone(240, 0.28, 'sawtooth', 0.045, 78);
     else if (kind === 'win') {
       playTone(523, 0.1, 'triangle', 0.06, 659);
-      setTimeout(function () { playTone(659, 0.1, 'triangle', 0.06, 784); }, 90);
-      setTimeout(function () { playTone(784, 0.22, 'triangle', 0.07, 1047); }, 180);
+      sfxTimers.push(setTimeout(function () { playTone(659, 0.1, 'triangle', 0.06, 784); }, 90));
+      sfxTimers.push(setTimeout(function () { playTone(784, 0.22, 'triangle', 0.07, 1047); }, 180));
     }
   }
 
@@ -1086,8 +1170,8 @@
   }
 
   function effectiveSpeedLevel() {
-    if (isBoostActive) return settings.speedLevel < 8 ? 8 : 10;
-    return settings.speedLevel;
+    if (isBoostActive) return runSpeedLevel < 8 ? 8 : 10;
+    return runSpeedLevel;
   }
 
   function currentDelay() {
@@ -1346,12 +1430,12 @@
       if (bl[0] >= 0 && bl[0] < cols && bl[1] >= 0 && bl[1] < rows) occ[idx(bl[0], bl[1])] = 2;
     }
     if (includeFoods) {
-      if (apple) occ[idx(apple[0], apple[1])] = 3;
-      if (clearFood) occ[idx(clearFood[0], clearFood[1])] = 3;
-      if (greenFood) occ[idx(greenFood[0], greenFood[1])] = 3;
+      if (apple && apple[0] >= 0 && apple[0] < cols && apple[1] >= 0 && apple[1] < rows) occ[idx(apple[0], apple[1])] = 3;
+      if (clearFood && clearFood[0] >= 0 && clearFood[0] < cols && clearFood[1] < rows) occ[idx(clearFood[0], clearFood[1])] = 3;
+      if (greenFood && greenFood[0] >= 0 && greenFood[0] < cols && greenFood[1] < rows) occ[idx(greenFood[0], greenFood[1])] = 3;
       for (var r = 0; r < redFoods.length; r++) {
         var rf = redFoods[r];
-        occ[idx(rf[0], rf[1])] = 3;
+        if (rf[0] >= 0 && rf[0] < cols && rf[1] >= 0 && rf[1] < rows) occ[idx(rf[0], rf[1])] = 3;
       }
     }
   }
@@ -1403,9 +1487,10 @@
     }
     blocks = blocks.filter(function (b) { return b[0] >= 0 && b[1] >= 0 && b[0] < cols && b[1] < rows; });
     redFoods = redFoods.filter(function (r) { return r[0] >= 0 && r[1] >= 0 && r[0] < cols && r[1] < rows; });
-    if (clearFood && (clearFood[0] >= cols || clearFood[1] >= rows)) clearFood = null;
-    if (greenFood && (greenFood[0] >= cols || greenFood[1] >= rows)) greenFood = null;
-    if (!apple || apple[0] >= cols || apple[1] >= rows) {
+    if (clearFood && (clearFood[0] < 0 || clearFood[1] < 0 || clearFood[0] >= cols || clearFood[1] >= rows)) clearFood = null;
+    if (greenFood && (greenFood[0] < 0 || greenFood[1] < 0 || greenFood[0] >= cols || greenFood[1] >= rows)) greenFood = null;
+    rebuildOccupancy(false);
+    if (!apple || apple[0] < 0 || apple[1] < 0 || apple[0] >= cols || apple[1] >= rows || occ[idx(apple[0], apple[1])] !== 0) {
       apple = null;
       placeApple();
     }
@@ -1419,6 +1504,7 @@
     dir = DIRS.right;
     queue = [];
     score = 0;
+    runSpeedLevel = settings.speedLevel;
     blockProgress = 0;
     autoSpeedProgress = 0;
     blocks = [];
@@ -1549,11 +1635,10 @@
     autoSpeedProgress++;
     if (autoSpeedProgress >= AUTO_SPEED_EVERY) {
       autoSpeedProgress = 0;
-      if (settings.speedLevel < 10) {
-        settings.speedLevel++;
-        saveSettings();
-        syncSettingsUI();
-        spawnPopup(snake[0][0], snake[0][1], 'SPD ' + settings.speedLevel, colors.ink);
+      if (runSpeedLevel < 10) {
+        runSpeedLevel++;
+        syncHud();
+        spawnPopup(snake[0][0], snake[0][1], 'SPD ' + runSpeedLevel, colors.ink);
       }
     }
   }
@@ -1681,7 +1766,15 @@
     resetBestBtn.classList.remove('armed');
     syncSettingsUI();
     settingsModal.classList.remove('hide');
-    closeSettingsBtn.focus();
+    if (window.GPG && window.GPG.a11y) {
+      window.GPG.a11y.trapFocus(settingsModal, {
+        initialFocus: closeSettingsBtn,
+        restoreFocus: settingsBtn,
+        onEscape: closeSettings
+      });
+    } else {
+      closeSettingsBtn.focus();
+    }
   }
 
   function closeSettings() {
@@ -1689,6 +1782,7 @@
     settingsOpen = false;
     settingsModal.classList.add('hide');
     if (resetBestTimer) { clearTimeout(resetBestTimer); resetBestTimer = null; }
+    if (resetBestLabelTimer) { clearTimeout(resetBestLabelTimer); resetBestLabelTimer = null; }
     resetBestArmed = false;
     resetBestBtn.textContent = 'Reset Best';
     resetBestBtn.classList.remove('armed');
@@ -1697,7 +1791,11 @@
         ? 'Single tap or press Resume to continue.'
         : 'Click, press Space / P, or Resume to continue.', 'Resume');
     }
-    settingsBtn.focus();
+    if (window.GPG && window.GPG.a11y) {
+      window.GPG.a11y.releaseFocus();
+    } else {
+      settingsBtn.focus();
+    }
   }
 
   function turn(name, autoStart) {
@@ -1855,7 +1953,8 @@
     if (clearFood) {
       var cx = clearFood[0] * cell + cell / 2;
       var cy = clearFood[1] * cell + cell / 2;
-      var pulse = state === 'running' ? Math.sin(now * 0.008) * 1.2 : 0;
+      var reduceMotion = reducedMotionQuery && reducedMotionQuery.matches;
+      var pulse = (state === 'running' && !reduceMotion) ? Math.sin(now * 0.008) * 1.2 : 0;
       var r = cell / 2 - 2.5 + pulse;
       ctx.fillStyle = colors.clearFood;
       ctx.strokeStyle = colors.clearEdge;
@@ -1958,6 +2057,7 @@
 
   speedSlider.addEventListener('input', function () {
     settings.speedLevel = parseInt(speedSlider.value, 10) || 3;
+    runSpeedLevel = settings.speedLevel;
     autoSpeedProgress = 0;
     saveSettings();
     syncSettingsUI();
@@ -1982,6 +2082,7 @@
   soundToggle.addEventListener('change', function () {
     settings.sound = soundToggle.checked;
     if (settings.sound) unlockAudio();
+    else clearSfxTimers();
     saveSettings();
   });
 
@@ -2010,9 +2111,11 @@
     syncHud();
     resetBestArmed = false;
     if (resetBestTimer) { clearTimeout(resetBestTimer); resetBestTimer = null; }
+    if (resetBestLabelTimer) { clearTimeout(resetBestLabelTimer); resetBestLabelTimer = null; }
     resetBestBtn.textContent = 'Cleared!';
     resetBestBtn.classList.remove('armed');
-    setTimeout(function () {
+    resetBestLabelTimer = setTimeout(function () {
+      resetBestLabelTimer = null;
       if (!resetBestArmed) resetBestBtn.textContent = 'Reset Best';
     }, 1200);
   });
@@ -2198,6 +2301,10 @@
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) {
       stopBoost();
+      clearSfxTimers();
+      if (audioCtx && audioCtx.state === 'running') {
+        try { audioCtx.suspend().catch(function () {}); } catch (e) {}
+      }
       if (state === 'running') pause(false);
       stopLoop();
     }
@@ -2230,6 +2337,23 @@
   window.addEventListener('orientationchange', scheduleResize);
   window.addEventListener('resize', scheduleResize);
 
+  if (window.GPG && window.GPG.fullscreen && fullscreenBtn) {
+    fullscreenBtn.hidden = false;
+    window.GPG.fullscreen.bindButton(fullscreenBtn, {
+      hideWhenUnsupported: true,
+      enterLabel: 'Enter fullscreen',
+      exitLabel: 'Exit fullscreen',
+      onStateChange: function (active) {
+        var span = fullscreenBtn.querySelector('.btn-text');
+        if (span) span.textContent = active ? 'Exit' : 'Full';
+        scheduleResize();
+      }
+    });
+  }
+  if (window.GPG && window.GPG.recordRecentGame) {
+    window.GPG.recordRecentGame('snake');
+  }
+
   // Boot
   syncViewportEnv();
   loadStorage();
@@ -2245,21 +2369,29 @@
   (function () {
     var isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
     var btn = document.getElementById("pwa-install-btn");
+    var tip = document.getElementById("pwa-install-tip");
     var dp = null;
     if (!isStandalone && btn) {
       var ua = navigator.userAgent || "";
       var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
       var isSafari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
-      window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); dp = e; btn.hidden = false; });
+      window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); dp = e; btn.hidden = false; if (tip) tip.hidden = true; });
       if (isIOS && isSafari) btn.hidden = false;
       btn.addEventListener("click", function () {
         if (dp) { dp.prompt(); dp.userChoice.finally(function () { dp = null; btn.hidden = true; }); }
-        else if (isIOS && isSafari) { alert("On iPhone/iPad: tap Share, then choose \"Add to Home Screen\"."); }
+        else if (isIOS && isSafari && tip) {
+          if (!tip.hidden) { tip.hidden = true; }
+          else { tip.textContent = 'On iPhone/iPad: tap Share, then choose "Add to Home Screen".'; tip.hidden = false; }
+        }
       });
-      window.addEventListener("appinstalled", function () { dp = null; btn.hidden = true; });
+      window.addEventListener("appinstalled", function () { dp = null; btn.hidden = true; if (tip) tip.hidden = true; });
     }
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-      window.addEventListener("load", function () { navigator.serviceWorker.register("./service-worker.js", { scope: "./" }).catch(function () {}); });
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("./service-worker.js", { scope: "./" }).catch(function (err) {
+          console.warn("[Snake] Service worker registration failed:", err);
+        });
+      });
     }
   })();
 </script>

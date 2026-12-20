@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="Kids Academy — A colorful, offline-ready bilingual (English & Marathi) learning notebook for ages 4–5.">
-  <meta name="theme-color" content="#f4f8fc">
+  <meta name="theme-color" content="#1d2b53">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -17,6 +17,7 @@
 
   <title>Kids Academy</title>
 
+  <link rel="stylesheet" href="../shared/common.css">
   <link rel="stylesheet" href="./css/style.css">
   <link rel="stylesheet" href="./css/animations.css">
   <link rel="stylesheet" href="./css/responsive.css">
@@ -219,6 +220,10 @@
     </div>
   </div>
 
+  <!-- Optional shared progressive-enhancement utilities (app stays standalone if missing) -->
+  <script defer src="../shared/common.js"></script>
+  <script defer src="../shared/storage-manager.js"></script>
+  <script defer src="../shared/accessibility.js"></script>
   <!-- Scripts loaded in clean dependency order (works on file://, localhost, and GitHub Pages subpath!) -->
   <script defer src="./js/data/i18n-data.js"></script>
   <script defer src="./js/data/illustrations.js"></script>

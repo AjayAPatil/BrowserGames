@@ -9,6 +9,8 @@
   const COLORS = ["#ff6f59", "#ffd166", "#4cc9f0", "#52d1a0", "#9b7ede", "#ff85a1"];
   let particles = [];
   let rafId = null;
+  let activeCtx = null;
+  let resizeListening = false;
 
   function resize(canvas) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -19,9 +21,19 @@
     return ctx;
   }
 
+  function onResize() {
+    const canvas = document.getElementById("confetti-canvas");
+    if (canvas) activeCtx = resize(canvas);
+  }
+
   function burst(count) {
     const canvas = document.getElementById("confetti-canvas");
     if (!canvas) return;
+    activeCtx = resize(canvas);
+    if (!resizeListening) {
+      window.addEventListener("resize", onResize);
+      resizeListening = true;
+    }
     const n = count || 42;
     const cx = window.innerWidth / 2;
     const cy = Math.min(window.innerHeight * 0.35, 260);
@@ -46,8 +58,11 @@
 
   function loop() {
     const canvas = document.getElementById("confetti-canvas");
-    if (!canvas) return;
-    const ctx = resize(canvas);
+    if (!canvas) {
+      rafId = null;
+      return;
+    }
+    const ctx = activeCtx || (activeCtx = resize(canvas));
     ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
 
     particles = particles.filter((p) => p.life > 0.02);
@@ -77,6 +92,11 @@
     } else {
       ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
       rafId = null;
+      activeCtx = null;
+      if (resizeListening) {
+        window.removeEventListener("resize", onResize);
+        resizeListening = false;
+      }
     }
   }
 

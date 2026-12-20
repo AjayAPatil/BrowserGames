@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="Vehicle Parking — Drive carefully, avoid obstacles and park your vehicle perfectly! Zero-dependency offline browser parking simulator.">
-  <meta name="theme-color" content="#f4f8fc">
+  <meta name="theme-color" content="#1d2b53">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -13,6 +13,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon-180.png">
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="stylesheet" href="../shared/common.css">
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
@@ -91,7 +92,7 @@
 
       <!-- Transient Status / Telemetry Banner -->
       <div class="hud-center-banner">
-        <div id="hud-status-badge" class="status-badge hidden" aria-live="polite"></div>
+        <div id="hud-status-badge" class="status-badge hidden"></div>
         <div id="hud-tutorial-banner" class="tutorial-banner hidden" role="status">
           <span class="tut-step" id="tut-step">1/5</span>
           <span class="tut-text" id="tut-text">Hold Forward (W / ↑ or FWD) to drive out.</span>
@@ -388,6 +389,11 @@
     </div>
   </div>
 
+  <script src="../shared/common.js"></script>
+  <script src="../shared/storage-manager.js"></script>
+  <script src="../shared/fullscreen.js"></script>
+  <script src="../shared/orientation.js"></script>
+  <script src="../shared/accessibility.js"></script>
   <script src="./script.js"></script>
   <script>
     (function () {
@@ -407,7 +413,11 @@
         window.addEventListener("appinstalled", function () { dp = null; btn.hidden = true; });
       }
       if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-        window.addEventListener("load", function () { navigator.serviceWorker.register("./service-worker.js", { scope: "./" }).catch(function () {}); });
+        window.addEventListener("load", function () {
+          navigator.serviceWorker.register("./service-worker.js", { scope: "./" }).catch(function (err) {
+            console.warn("[Vehicle Parking] Service worker registration failed:", err);
+          });
+        });
       }
     })();
   </script>

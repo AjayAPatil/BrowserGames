@@ -27,9 +27,36 @@
   };
 
   const effectCache = {};
+  const pulseTimers = new WeakMap();
+  let cachedVoices = [];
+  let activeVoiceAudio = null;
   let audioCtx = null;
   let musicTimer = null;
   let musicStep = 0;
+
+  function refreshVoices() {
+    if (!("speechSynthesis" in window)) return;
+    try {
+      cachedVoices = window.speechSynthesis.getVoices() || [];
+    } catch (e) {}
+  }
+
+  if ("speechSynthesis" in window) {
+    refreshVoices();
+    if ("onvoiceschanged" in window.speechSynthesis) {
+      window.speechSynthesis.onvoiceschanged = refreshVoices;
+    }
+  }
+
+  function stopActiveVoice() {
+    if (activeVoiceAudio) {
+      try {
+        activeVoiceAudio.pause();
+        activeVoiceAudio.currentTime = 0;
+      } catch (e) {}
+      activeVoiceAudio = null;
+    }
+  }
 
   function ensureContext() {
     if (!audioCtx) {
@@ -138,23 +165,38 @@
 
   function pulseButton(el) {
     if (!el) return;
+    const prev = pulseTimers.get(el);
+    if (prev) clearTimeout(prev);
     el.classList.remove("speaking");
     void el.offsetWidth;
     el.classList.add("speaking");
-    setTimeout(() => el.classList.remove("speaking"), 1250);
+    const timer = setTimeout(() => {
+      el.classList.remove("speaking");
+      pulseTimers.delete(el);
+    }, 1250);
+    pulseTimers.set(el, timer);
   }
 
   function tryLocalVoiceFile(folder, fileName, onFail) {
     const list = (window.GPKA.AUDIO_FILES && window.GPKA.AUDIO_FILES[folder]) || [];
     if (!list.includes(fileName)) return false;
     try {
+      stopActiveVoice();
       const a = new Audio(`./assets/audio/${folder}/${fileName}`);
+      activeVoiceAudio = a;
+      a.addEventListener("ended", () => {
+        if (activeVoiceAudio === a) activeVoiceAudio = null;
+      }, { once: true });
       const p = a.play();
       if (p && typeof p.catch === "function") {
-        p.catch(() => { if (onFail) onFail(); });
+        p.catch(() => {
+          if (activeVoiceAudio === a) activeVoiceAudio = null;
+          if (onFail) onFail();
+        });
       }
       return true;
     } catch (e) {
+      activeVoiceAudio = null;
       return false;
     }
   }
@@ -165,8 +207,10 @@
       return;
     }
     try {
+      stopActiveVoice();
       window.speechSynthesis.cancel();
-      const voices = window.speechSynthesis.getVoices() || [];
+      const voices = cachedVoices.length ? cachedVoices : (window.speechSynthesis.getVoices() || []);
+      if (voices.length && !cachedVoices.length) cachedVoices = voices;
       const prefix = langCode.split("-")[0].toLowerCase();
       // Prefer a local/offline voice matching the language
       let match = voices.find((v) => v.localService && v.lang.toLowerCase().startsWith(prefix));
@@ -177,10 +221,14 @@
       }
       // Always provide a soft musical cue first so kids hear instant feedback
       synthTone(prefix === "mr" ? 659.25 : 587.33, 0.11, "sine", 0.08);
-      if (!match) return;
+      if (voices.length > 0 && !match) return;
       const utt = new SpeechSynthesisUtterance(text);
-      utt.voice = match;
-      utt.lang = match.lang || langCode;
+      if (match) {
+        utt.voice = match;
+        utt.lang = match.lang || langCode;
+      } else {
+        utt.lang = langCode;
+      }
       utt.rate = 0.85; // Gentle slow pace for 4-5 year olds
       utt.pitch = 1.08;
       window.speechSynthesis.speak(utt);
@@ -267,9 +315,21 @@
   }
 
   function syncMusic() {
-    if (isMusicOn() && isSoundOn()) startMusic();
+    if (!document.hidden && isMusicOn() && isSoundOn()) startMusic();
     else stopMusic();
   }
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      stopMusic();
+      stopActiveVoice();
+      if ("speechSynthesis" in window) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      }
+    } else {
+      syncMusic();
+    }
+  });
 
   preloadEffects();
 

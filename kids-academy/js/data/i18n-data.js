@@ -107,6 +107,11 @@
       hintCount: "Count slowly — tap each one! Try again!",
       audioNote: "Tip: Add local MP3/WAV clips in assets/audio/ for recorded voices.",
       offlineReady: "Ready for offline play!",
+      stageUnlockedMsg: "Stage {n} is now unlocked! ⭐",
+      academyCompleteMsg: "You completed Graph Paper Kids Academy! 🏆",
+      letterSays: "{letter} says \"{sound}\"",
+      itemMasteredToast: "⭐ +1 Star! {item} Mastered!",
+      newStickerToast: "🏅 New Sticker: {name}!",
       // Stage titles
       stage1Title: "Sunny Meadow",
       stage2Title: "Rainbow Pond",
@@ -225,6 +230,11 @@
       hintCount: "हळूहळू एक-एक दाबून मोजा! पुन्हा प्रयत्न करा!",
       audioNote: "टीप: रेकॉर्ड केलेले आवाज assets/audio/ मध्ये जोडू शकता.",
       offlineReady: "ऑफलाइन खेळण्यासाठी तयार!",
+      stageUnlockedMsg: "टप्पा {n} आता उघडला आहे! ⭐",
+      academyCompleteMsg: "तुम्ही ग्राफ पेपर किड्स अकॅडमी पूर्ण केली! 🏆",
+      letterSays: "{letter} चा आवाज \"{sound}\"",
+      itemMasteredToast: "⭐ +१ तारा! {item} पूर्ण झाले!",
+      newStickerToast: "🏅 नवीन स्टिकर: {name}!",
       // Stage titles
       stage1Title: "सूर्याचे कुरण",
       stage2Title: "इंद्रधनुष्य तळे",

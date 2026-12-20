@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Zero-dependency graph-paper browser games you can play and install separately on Windows and mobile.">
 <meta name="application-name" content="Graph Paper Games">
-<meta name="theme-color" content="#f4f8fc">
+<meta name="theme-color" content="#1d2b53">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -14,10 +14,10 @@
 <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon-180.png">
+<link rel="stylesheet" href="./shared/common.css">
 <title>Graph Paper Games</title>
 <style>
   :root {
-    /* Graph Paper Games palette (matches Paper Plane Adventure) */
     --paper-bg: #f4f8fc;
     --paper-card: #ffffff;
     --paper-tint: #ebf3fa;
@@ -27,10 +27,10 @@
 
     --ink: #1d2b53;
     --ink-soft: #3c5178;
-    --ink-muted: #5b7189;
-    --accent: #e4572e;
-    --accent-dark: #b83d1a;
-    --sky: #2f80ed;
+    --ink-muted: #50657e;
+    --accent: #c8431e;
+    --accent-dark: #9e3112;
+    --sky: #2368c9;
     --sky-soft: #e3f0ff;
 
     --font-main: "Trebuchet MS", "Segoe UI", system-ui, -apple-system, sans-serif;
@@ -68,14 +68,21 @@
   body {
     display: flex;
     flex-direction: column;
-    padding: calc(20px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
+    padding:
+      calc(20px + env(safe-area-inset-top, 0px))
+      calc(14px + env(safe-area-inset-right, 0px))
+      calc(24px + env(safe-area-inset-bottom, 0px))
+      calc(14px + env(safe-area-inset-left, 0px));
   }
 
   main {
     width: 100%;
-    max-width: 600px;
+    max-width: 920px;
     margin: 0 auto;
     flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
   }
 
   .notebook-sheet {
@@ -84,7 +91,7 @@
     border: 2.5px solid var(--ink);
     border-radius: var(--radius-sheet);
     box-shadow: var(--shadow-sheet);
-    padding: 20px 22px 18px 40px;
+    padding: 20px 22px 18px 42px;
     overflow: hidden;
   }
 
@@ -121,7 +128,6 @@
 
   .page-header {
     text-align: center;
-    margin-bottom: 20px;
   }
 
   .logo-kicker {
@@ -130,7 +136,7 @@
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--accent);
+    color: var(--accent-dark);
     background: #ffeae4;
     border: 1.5px solid var(--margin-line);
     padding: 2px 9px;
@@ -140,15 +146,16 @@
 
   h1 {
     margin: 0;
-    font-size: clamp(1.7rem, 4.5vw, 2.2rem);
+    font-size: clamp(1.7rem, 4.5vw, 2.3rem);
     font-weight: 800;
     letter-spacing: 0.01em;
     color: var(--ink);
   }
 
   .subtitle {
-    margin: 6px 0 0;
-    font-size: 0.94rem;
+    margin: 6px auto 0;
+    max-width: 520px;
+    font-size: 0.96rem;
     color: var(--ink-muted);
     font-weight: 600;
   }
@@ -175,6 +182,8 @@
     border-radius: var(--radius-btn);
     border: 2px solid var(--ink);
     box-shadow: var(--shadow-btn);
+    text-decoration: none;
+    touch-action: manipulation;
     transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
   }
 
@@ -186,22 +195,23 @@
   .install-btn {
     background: var(--accent);
     color: #ffffff;
-    box-shadow: 0 4px 0 var(--accent-dark), 0 6px 14px rgba(228, 87, 46, 0.2);
+    box-shadow: 0 4px 0 var(--accent-dark), 0 6px 14px rgba(200, 67, 30, 0.22);
   }
 
   .install-btn:hover,
   .install-btn:focus-visible {
-    background: #ee6238;
-    outline: none;
+    background: var(--accent-dark);
   }
 
   .install-btn[hidden],
-  .install-tip[hidden] {
+  .install-tip[hidden],
+  .recent-section[hidden],
+  .empty-state[hidden] {
     display: none;
   }
 
   .install-tip {
-    max-width: 390px;
+    max-width: 420px;
     margin: 0;
     font-size: 0.84rem;
     line-height: 1.4;
@@ -212,130 +222,309 @@
     padding: 8px 12px;
   }
 
-  .games-list {
+  /* Toolbar: Search & Categories */
+  .controls-bar {
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 12px;
+    padding-top: 14px;
+    padding-bottom: 14px;
   }
 
-  .game-section {
+  .search-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .search-input {
+    width: 100%;
+    padding: 10px 14px;
+    border: 2px solid var(--ink);
+    border-radius: var(--radius-btn);
+    background: var(--paper-bg);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+
+  .search-input::placeholder {
+    color: var(--ink-muted);
+    font-weight: 400;
+  }
+
+  .clear-search-btn {
+    flex: 0 0 auto;
+    padding: 9px 12px;
+    border: 2px solid var(--grid-major);
+    border-radius: var(--radius-btn);
+    background: var(--paper-card);
+    color: var(--ink-soft);
+    font-family: inherit;
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .clear-search-btn:hover {
+    border-color: var(--ink);
+    color: var(--ink);
+  }
+
+  .clear-search-btn[hidden] {
+    display: none;
+  }
+
+  .category-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .cat-pill {
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 2px solid var(--grid-major);
+    background: var(--paper-bg);
+    color: var(--ink-soft);
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+  }
+
+  .cat-pill:hover {
+    border-color: var(--ink);
+    color: var(--ink);
+  }
+
+  .cat-pill[aria-pressed="true"] {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #ffffff;
+  }
+
+  .results-count {
+    margin: 0;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--ink-muted);
+  }
+
+  /* Recently Played */
+  .recent-section {
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+
+  .section-heading {
+    margin: 0 0 10px;
+    font-size: 0.82rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  .recent-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .recent-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 11px;
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    background: var(--paper-tint);
+    color: var(--ink);
+    text-decoration: none;
+    font-size: 0.86rem;
+    font-weight: 700;
+    transition: background-color 0.12s ease, transform 0.1s ease;
+  }
+
+  .recent-chip:hover {
+    background: var(--sky-soft);
+    transform: translateY(-1px);
+  }
+
+  .recent-chip img {
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    border: 1px solid var(--grid-major);
+  }
+
+  /* Responsive Games Grid */
+  .games-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(265px, 1fr));
+    gap: 16px;
+  }
+
+  .game-card {
     background: rgba(255, 255, 255, 0.96);
     border: 2.5px solid var(--ink);
     border-radius: var(--radius-sheet);
     box-shadow: var(--shadow-sheet);
-    padding: 15px 18px 15px 40px;
+    padding: 16px 16px 16px 38px;
     position: relative;
     overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
   }
 
-  .game-section::before {
+  .game-card::before {
     content: "";
     position: absolute;
     top: 0;
     bottom: 0;
-    left: 28px;
+    left: 25px;
     width: 1.5px;
     background: var(--margin-line);
     pointer-events: none;
   }
 
+  .game-card .binder-holes {
+    left: 6px;
+  }
+
+  .game-card .binder-holes span {
+    width: 11px;
+    height: 11px;
+  }
+
+  .game-card[hidden] {
+    display: none;
+  }
+
   .game-head {
     display: flex;
     align-items: center;
-    gap: 10px;
-    margin-bottom: 10px;
+    gap: 11px;
   }
 
   .game-icon {
-    width: 34px;
-    height: 34px;
-    border-radius: 8px;
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
     flex: 0 0 auto;
     border: 1.5px solid var(--grid-major);
     background: var(--paper-bg);
   }
 
+  .game-title-wrap {
+    min-width: 0;
+  }
+
   .game-title {
     margin: 0;
-    font-size: 1.16rem;
+    font-size: 1.15rem;
     font-weight: 800;
     color: var(--ink);
+    line-height: 1.2;
   }
 
-  .version-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
+  .badge-row {
     display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .version-list a {
-    display: flex;
-    align-items: center;
     flex-wrap: wrap;
-    width: 100%;
-    gap: 6px 8px;
-    text-decoration: none;
-    color: var(--ink);
-    font-size: 0.96rem;
-    font-weight: 700;
-    padding: 9px 12px;
-    border: 2px solid var(--ink);
-    border-radius: var(--radius-btn);
-    background: var(--paper-tint);
-    box-shadow: var(--shadow-btn);
-    transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.1s ease, box-shadow 0.1s ease;
-  }
-
-  .version-list a:hover,
-  .version-list a:focus-visible {
-    background: var(--sky-soft);
-    border-color: var(--accent);
-    outline: none;
-    transform: translateY(-1px);
-  }
-
-  .version-list a:active {
-    transform: translateY(2px);
-    box-shadow: 0 1px 0 rgba(29, 43, 83, 0.18);
-  }
-
-  .version-note {
-    font-size: 0.83rem;
-    font-weight: 400;
-    color: var(--ink-muted);
+    gap: 5px;
+    margin-top: 4px;
   }
 
   .badge {
-    font-size: 0.68rem;
+    font-size: 0.67rem;
     font-weight: 800;
     text-transform: uppercase;
-    letter-spacing: 0.05em;
-    background: var(--accent);
-    color: #ffffff;
+    letter-spacing: 0.04em;
     padding: 2px 7px;
     border-radius: 5px;
+    background: var(--accent);
+    color: #ffffff;
+  }
+
+  .badge-cat {
+    background: var(--sky-soft);
+    color: var(--ink);
+    border: 1px solid var(--grid-major);
+  }
+
+  .game-desc {
+    margin: 0;
+    font-size: 0.89rem;
+    line-height: 1.45;
+    color: var(--ink-soft);
+    flex: 1;
+  }
+
+  .game-meta {
+    margin: 0;
+    padding: 8px 10px;
+    list-style: none;
+    background: var(--paper-bg);
+    border: 1.5px solid var(--grid-minor);
+    border-radius: 8px;
+    font-size: 0.77rem;
+    line-height: 1.4;
+    color: var(--ink-muted);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .game-meta strong {
+    color: var(--ink);
+  }
+
+  .play-btn {
+    width: 100%;
+    background: var(--sky);
+    color: #ffffff;
+    box-shadow: 0 3px 0 #184a91;
+    font-size: 0.96rem;
+    padding: 10px 14px;
+  }
+
+  .play-btn:hover,
+  .play-btn:focus-visible {
+    background: #1b56aa;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 26px 20px;
+    color: var(--ink-soft);
+  }
+
+  .empty-state p {
+    margin: 0 0 12px;
+    font-weight: 600;
   }
 
   footer {
     text-align: center;
-    margin-top: 24px;
-    padding-top: 10px;
-    font-size: 0.88rem;
+    margin-top: 22px;
+    padding-top: 8px;
+    font-size: 0.86rem;
     font-weight: 600;
     color: var(--ink-muted);
   }
 
   @media (max-width: 480px) {
-    .notebook-sheet,
-    .game-section {
+    .notebook-sheet {
       padding-left: 34px;
       padding-right: 14px;
     }
-    .notebook-sheet::before,
-    .game-section::before {
+    .notebook-sheet::before {
       left: 22px;
     }
     .binder-holes {
@@ -344,6 +533,27 @@
     .binder-holes span {
       width: 11px;
       height: 11px;
+    }
+    .games-grid {
+      grid-template-columns: 1fr;
+    }
+    .game-card {
+      padding-left: 32px;
+      padding-right: 14px;
+    }
+    .game-card::before {
+      left: 20px;
+    }
+    .game-card .binder-holes {
+      left: 4px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
     }
   }
 </style>
@@ -356,7 +566,7 @@
       </div>
       <span class="logo-kicker">Zero-Dependency Collection</span>
       <h1>Graph Paper Games</h1>
-      <p class="subtitle">Play online or install any game separately on Windows &amp; mobile.</p>
+      <p class="subtitle">Play online or offline — install the hub or any game separately on Windows &amp; mobile.</p>
       <div class="install-area">
         <button type="button" id="install-app-btn" class="btn install-btn" hidden>
           <span aria-hidden="true">&#8681;</span>
@@ -366,109 +576,285 @@
       </div>
     </header>
 
-    <div class="games-list">
-      <section class="game-section" aria-labelledby="game-1">
-        <div class="binder-holes" aria-hidden="true">
-          <span></span><span></span>
-        </div>
-        <div class="game-head">
-          <img class="game-icon" src="./Snake/icons/icon-192.png" alt="" width="34" height="34">
-          <h2 class="game-title" id="game-1">Snake</h2>
-        </div>
-        <ul class="version-list">
-          <li>
-            <a href="./snake/index.html">Play <span class="badge">Installable</span> <span class="version-note">— Full-screen grid, top menu bar, settings popup, button controls, click/tap pause &amp; performance upgrades</span></a>
-          </li>
-        </ul>
-      </section>
+    <section id="recent-section" class="recent-section notebook-sheet" aria-labelledby="recent-heading" hidden>
+      <div class="binder-holes" aria-hidden="true"><span></span></div>
+      <h2 id="recent-heading" class="section-heading">Recently Played</h2>
+      <div id="recent-list" class="recent-list"></div>
+    </section>
 
-      <section class="game-section" aria-labelledby="game-2">
-        <div class="binder-holes" aria-hidden="true">
-          <span></span><span></span>
-        </div>
-        <div class="game-head">
-          <img class="game-icon" src="./kids-academy/icons/icon-192.png" alt="" width="34" height="34">
-          <h2 class="game-title" id="game-2">Kids Academy</h2>
-        </div>
-        <ul class="version-list">
-          <li>
-            <a href="./kids-academy/index.html">Play <span class="badge">Ages 4–5</span> <span class="version-note">— Bilingual (English &amp; मराठी) A–Z, 1–20, tracing, Counting Garden &amp; offline PWA</span></a>
-          </li>
-        </ul>
-      </section>
+    <section class="controls-bar notebook-sheet" aria-label="Search and filter games">
+      <div class="binder-holes" aria-hidden="true"><span></span><span></span></div>
+      <div class="search-wrap">
+        <label for="game-search" class="gpg-sr-only">Search games</label>
+        <input id="game-search" class="search-input" type="search" placeholder="Search games by name, skill, or controls..." autocomplete="off">
+        <button id="clear-search-btn" class="clear-search-btn" type="button" hidden>Clear</button>
+      </div>
+      <div class="category-pills" role="group" aria-label="Filter by category">
+        <button type="button" class="cat-pill" data-cat="all" aria-pressed="true">All</button>
+        <button type="button" class="cat-pill" data-cat="arcade" aria-pressed="false">Arcade</button>
+        <button type="button" class="cat-pill" data-cat="puzzle" aria-pressed="false">Puzzle</button>
+        <button type="button" class="cat-pill" data-cat="strategy" aria-pressed="false">Strategy</button>
+        <button type="button" class="cat-pill" data-cat="educational" aria-pressed="false">Educational</button>
+        <button type="button" class="cat-pill" data-cat="driving" aria-pressed="false">Driving</button>
+      </div>
+      <p id="results-count" class="results-count" role="status" aria-live="polite">Showing 6 of 6 games</p>
+    </section>
 
-      <section class="game-section" aria-labelledby="game-3">
-        <div class="binder-holes" aria-hidden="true">
-          <span></span><span></span>
-        </div>
+    <section id="games-grid" class="games-grid" aria-label="Available games">
+      <article class="game-card" data-game-id="snake" data-category="arcade" data-search="snake arcade grid apple boost speed retro arrows wasd swipe touch mouse">
+        <div class="binder-holes" aria-hidden="true"><span></span><span></span></div>
         <div class="game-head">
-          <img class="game-icon" src="./memory-match/icons/icon-192.png" alt="" width="34" height="34">
-          <h2 class="game-title" id="game-3">Memory Match</h2>
+          <img class="game-icon" src="./snake/icons/icon-192.png" alt="" width="44" height="44" loading="lazy">
+          <div class="game-title-wrap">
+            <h2 class="game-title" id="game-snake">Snake</h2>
+            <div class="badge-row">
+              <span class="badge badge-cat">Arcade</span>
+              <span class="badge">Installable</span>
+            </div>
+          </div>
         </div>
-        <ul class="version-list">
-          <li>
-            <a href="./memory-match/index.html">Play <span class="badge">Installable</span> <span class="version-note">— Flip the cards, find matching pairs and challenge your memory!</span></a>
-          </li>
+        <p class="game-desc">Full-screen classic Snake on crisp graph paper with special foods, smart obstacle placement, speed boost, and persistent best score.</p>
+        <ul class="game-meta">
+          <li><strong>Platforms:</strong> Desktop &bull; Mobile &bull; Offline PWA</li>
+          <li><strong>Controls:</strong> Arrows/WASD, mouse steer, swipe, tap pause &amp; hold boost</li>
         </ul>
-      </section>
+        <a class="btn play-btn" href="./snake/index.html" data-play-game="snake" aria-labelledby="play-snake game-snake"><span id="play-snake">Play</span></a>
+      </article>
 
-      <section class="game-section" aria-labelledby="game-4">
-        <div class="binder-holes" aria-hidden="true">
-          <span></span><span></span>
-        </div>
+      <article class="game-card" data-game-id="kids-academy" data-category="educational" data-search="kids academy educational preschool alphabet numbers tracing counting garden bilingual english marathi touch">
+        <div class="binder-holes" aria-hidden="true"><span></span><span></span></div>
         <div class="game-head">
-          <img class="game-icon" src="./paper-plane-adventure/icons/icon-192.png" alt="" width="34" height="34">
-          <h2 class="game-title" id="game-4">Paper Plane Adventure</h2>
+          <img class="game-icon" src="./kids-academy/icons/icon-192.png" alt="" width="44" height="44" loading="lazy">
+          <div class="game-title-wrap">
+            <h2 class="game-title" id="game-kids-academy">Kids Academy</h2>
+            <div class="badge-row">
+              <span class="badge badge-cat">Educational</span>
+              <span class="badge">Ages 4–5</span>
+            </div>
+          </div>
         </div>
-        <ul class="version-list">
-          <li>
-            <a href="./paper-plane-adventure/index.html">Play <span class="badge">Installable</span> <span class="version-note">— Fly your paper plane, dodge obstacles, collect stars and travel as far as possible!</span></a>
-          </li>
+        <p class="game-desc">Bilingual (English &amp; मराठी) notebook academy featuring A–Z phonics, 1–20 numbers, finger tracing, Counting Garden, and mastery stages.</p>
+        <ul class="game-meta">
+          <li><strong>Platforms:</strong> Tablet &bull; Mobile &bull; Desktop &bull; Offline PWA</li>
+          <li><strong>Controls:</strong> Tap, click, &amp; finger/mouse tracing</li>
         </ul>
-      </section>
+        <a class="btn play-btn" href="./kids-academy/index.html" data-play-game="kids-academy" aria-labelledby="play-kids-academy game-kids-academy"><span id="play-kids-academy">Play</span></a>
+      </article>
 
-      <section class="game-section" aria-labelledby="game-5">
-        <div class="binder-holes" aria-hidden="true">
-          <span></span><span></span>
-        </div>
+      <article class="game-card" data-game-id="memory-match" data-category="puzzle" data-search="memory match puzzle cards pairs brain shapes gods flip keyboard touch mouse">
+        <div class="binder-holes" aria-hidden="true"><span></span><span></span></div>
         <div class="game-head">
-          <img class="game-icon" src="./dots-and-boxes/icons/icon-192.png" alt="" width="34" height="34">
-          <h2 class="game-title" id="game-5">Dots &amp; Boxes</h2>
+          <img class="game-icon" src="./memory-match/icons/icon-192.png" alt="" width="44" height="44" loading="lazy">
+          <div class="game-title-wrap">
+            <h2 class="game-title" id="game-memory-match">Memory Match</h2>
+            <div class="badge-row">
+              <span class="badge badge-cat">Puzzle</span>
+              <span class="badge">Installable</span>
+            </div>
+          </div>
         </div>
-        <ul class="version-list">
-          <li>
-            <a href="./dots-and-boxes/index.html">Play <span class="badge">Installable</span> <span class="version-note">— Connect the dots, complete the boxes and outsmart your opponent!</span></a>
-          </li>
+        <p class="game-desc">Flip illustrated cards, find matching pairs across multiple grid sizes and themes, beat your best time, and earn up to three stars.</p>
+        <ul class="game-meta">
+          <li><strong>Platforms:</strong> Desktop &bull; Mobile &bull; Offline PWA</li>
+          <li><strong>Controls:</strong> Click/tap cards, Arrows + Enter/Space, P pause</li>
         </ul>
-      </section>
+        <a class="btn play-btn" href="./memory-match/index.html" data-play-game="memory-match" aria-labelledby="play-memory-match game-memory-match"><span id="play-memory-match">Play</span></a>
+      </article>
 
-      <section class="game-section" aria-labelledby="game-6">
-        <div class="binder-holes" aria-hidden="true">
-          <span></span><span></span>
-        </div>
+      <article class="game-card" data-game-id="paper-plane-adventure" data-category="arcade" data-search="paper plane adventure arcade fly dodge obstacles stars powerups keyboard touch space arrows">
+        <div class="binder-holes" aria-hidden="true"><span></span><span></span></div>
         <div class="game-head">
-          <img class="game-icon" src="./vehicle-parking/icons/icon-192.png" alt="" width="34" height="34">
-          <h2 class="game-title" id="game-6">Vehicle Parking</h2>
+          <img class="game-icon" src="./paper-plane-adventure/icons/icon-192.png" alt="" width="44" height="44" loading="lazy">
+          <div class="game-title-wrap">
+            <h2 class="game-title" id="game-paper-plane-adventure">Paper Plane Adventure</h2>
+            <div class="badge-row">
+              <span class="badge badge-cat">Arcade</span>
+              <span class="badge">Installable</span>
+            </div>
+          </div>
         </div>
-        <ul class="version-list">
-          <li>
-            <a href="./vehicle-parking/index.html">Play <span class="badge">Installable</span> <span class="version-note">— Drive carefully, avoid obstacles and park your vehicle perfectly!</span></a>
-          </li>
+        <p class="game-desc">Guide your folded paper plane through notebook obstacles, grab stars and power-ups, and clear endless or challenge flights.</p>
+        <ul class="game-meta">
+          <li><strong>Platforms:</strong> Desktop &bull; Mobile &bull; Offline PWA</li>
+          <li><strong>Controls:</strong> Hold Space/Up/click or touch buttons to climb &amp; dive</li>
         </ul>
-      </section>
-    </div>
+        <a class="btn play-btn" href="./paper-plane-adventure/index.html" data-play-game="paper-plane-adventure" aria-labelledby="play-paper-plane-adventure game-paper-plane-adventure"><span id="play-paper-plane-adventure">Play</span></a>
+      </article>
+
+      <article class="game-card" data-game-id="dots-and-boxes" data-category="strategy" data-search="dots and boxes strategy board ai multiplayer connect lines drag click keyboard">
+        <div class="binder-holes" aria-hidden="true"><span></span><span></span></div>
+        <div class="game-head">
+          <img class="game-icon" src="./dots-and-boxes/icons/icon-192.png" alt="" width="44" height="44" loading="lazy">
+          <div class="game-title-wrap">
+            <h2 class="game-title" id="game-dots-and-boxes">Dots &amp; Boxes</h2>
+            <div class="badge-row">
+              <span class="badge badge-cat">Strategy</span>
+              <span class="badge">Installable</span>
+            </div>
+          </div>
+        </div>
+        <p class="game-desc">Classic pen-and-paper strategy for 2 players or vs. smart AI across five board sizes (3×3 to 8×8) with win-streak tracking.</p>
+        <ul class="game-meta">
+          <li><strong>Platforms:</strong> Desktop &bull; Mobile &bull; Offline PWA</li>
+          <li><strong>Controls:</strong> Click/tap/drag lines, or Arrows/WASD + Enter</li>
+        </ul>
+        <a class="btn play-btn" href="./dots-and-boxes/index.html" data-play-game="dots-and-boxes" aria-labelledby="play-dots-and-boxes game-dots-and-boxes"><span id="play-dots-and-boxes">Play</span></a>
+      </article>
+
+      <article class="game-card" data-game-id="vehicle-parking" data-category="driving" data-search="vehicle parking driving car truck reverse precision landscape touch steering wasd arrows">
+        <div class="binder-holes" aria-hidden="true"><span></span><span></span></div>
+        <div class="game-head">
+          <img class="game-icon" src="./vehicle-parking/icons/icon-192.png" alt="" width="44" height="44" loading="lazy">
+          <div class="game-title-wrap">
+            <h2 class="game-title" id="game-vehicle-parking">Vehicle Parking</h2>
+            <div class="badge-row">
+              <span class="badge badge-cat">Driving</span>
+              <span class="badge">Landscape</span>
+            </div>
+          </div>
+        </div>
+        <p class="game-desc">Master 30 precision parking levels across 5 environments with multiple vehicles, reverse bays, Career, Time Trial, and Precision modes.</p>
+        <ul class="game-meta">
+          <li><strong>Platforms:</strong> Desktop &bull; Mobile Landscape &bull; Offline PWA</li>
+          <li><strong>Controls:</strong> Arrows/WASD + Space brake, or multi-touch pedals &amp; steer</li>
+        </ul>
+        <a class="btn play-btn" href="./vehicle-parking/index.html" data-play-game="vehicle-parking" aria-labelledby="play-vehicle-parking game-vehicle-parking"><span id="play-vehicle-parking">Play</span></a>
+      </article>
+    </section>
+
+    <section id="empty-state" class="empty-state notebook-sheet" hidden>
+      <div class="binder-holes" aria-hidden="true"><span></span></div>
+      <p>No games matched your search or category filter.</p>
+      <button type="button" id="reset-filters-btn" class="btn">Show All Games</button>
+    </section>
   </main>
 
-  <footer>Created by AjayPatil</footer>
+  <footer>Created by AjayPatil &bull; 100% Client-Side &bull; Offline Ready</footer>
 
+  <script src="./shared/common.js"></script>
+  <script src="./shared/storage-manager.js"></script>
+  <script src="./shared/accessibility.js"></script>
   <script>
     (function () {
       "use strict";
 
-      const isStandalone =
-        window.matchMedia("(display-mode: standalone)").matches ||
-        window.navigator.standalone === true;
+      const GAME_INDEX = {
+        snake: { title: "Snake", href: "./snake/index.html", icon: "./snake/icons/icon-192.png" },
+        "kids-academy": { title: "Kids Academy", href: "./kids-academy/index.html", icon: "./kids-academy/icons/icon-192.png" },
+        "memory-match": { title: "Memory Match", href: "./memory-match/index.html", icon: "./memory-match/icons/icon-192.png" },
+        "paper-plane-adventure": { title: "Paper Plane Adventure", href: "./paper-plane-adventure/index.html", icon: "./paper-plane-adventure/icons/icon-192.png" },
+        "dots-and-boxes": { title: "Dots & Boxes", href: "./dots-and-boxes/index.html", icon: "./dots-and-boxes/icons/icon-192.png" },
+        "vehicle-parking": { title: "Vehicle Parking", href: "./vehicle-parking/index.html", icon: "./vehicle-parking/icons/icon-192.png" }
+      };
 
+      const isStandalone = window.GPG && window.GPG.isStandalone
+        ? window.GPG.isStandalone()
+        : (window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true);
+
+      // Search & Category Filtering
+      const searchInput = document.getElementById("game-search");
+      const clearSearchBtn = document.getElementById("clear-search-btn");
+      const resetFiltersBtn = document.getElementById("reset-filters-btn");
+      const resultsCount = document.getElementById("results-count");
+      const emptyState = document.getElementById("empty-state");
+      const catButtons = Array.prototype.slice.call(document.querySelectorAll(".cat-pill"));
+      const cards = Array.prototype.slice.call(document.querySelectorAll(".game-card"));
+      let activeCategory = "all";
+
+      function applyFilters() {
+        const query = (searchInput ? searchInput.value : "").trim().toLowerCase();
+        if (clearSearchBtn) clearSearchBtn.hidden = query.length === 0;
+        let visible = 0;
+
+        cards.forEach((card) => {
+          const cat = card.getAttribute("data-category") || "";
+          const haystack = (card.getAttribute("data-search") || "") + " " + (card.textContent || "");
+          const catMatch = activeCategory === "all" || cat === activeCategory;
+          const queryMatch = !query || haystack.toLowerCase().indexOf(query) !== -1;
+          const show = catMatch && queryMatch;
+          card.hidden = !show;
+          if (show) visible++;
+        });
+
+        if (resultsCount) {
+          resultsCount.textContent = "Showing " + visible + " of " + cards.length + " games";
+        }
+        if (emptyState) {
+          emptyState.hidden = visible > 0;
+        }
+      }
+
+      if (searchInput) {
+        searchInput.addEventListener("input", applyFilters);
+      }
+      if (clearSearchBtn) {
+        clearSearchBtn.addEventListener("click", () => {
+          searchInput.value = "";
+          applyFilters();
+          searchInput.focus();
+        });
+      }
+      catButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeCategory = btn.getAttribute("data-cat") || "all";
+          catButtons.forEach((b) => b.setAttribute("aria-pressed", b === btn ? "true" : "false"));
+          applyFilters();
+        });
+      });
+      if (resetFiltersBtn) {
+        resetFiltersBtn.addEventListener("click", () => {
+          activeCategory = "all";
+          if (searchInput) searchInput.value = "";
+          catButtons.forEach((b) => b.setAttribute("aria-pressed", b.getAttribute("data-cat") === "all" ? "true" : "false"));
+          applyFilters();
+        });
+      }
+
+      // Recently Played tracking
+      const recentSection = document.getElementById("recent-section");
+      const recentList = document.getElementById("recent-list");
+
+      function renderRecent() {
+        if (!recentSection || !recentList || !window.GPG || !window.GPG.getRecentGames) return;
+        const ids = window.GPG.getRecentGames().filter((id) => Boolean(GAME_INDEX[id]));
+        if (!ids.length) {
+          recentSection.hidden = true;
+          return;
+        }
+        recentList.innerHTML = "";
+        ids.slice(0, 4).forEach((id) => {
+          const info = GAME_INDEX[id];
+          const a = document.createElement("a");
+          a.className = "recent-chip";
+          a.href = info.href;
+          a.setAttribute("data-play-game", id);
+          const img = document.createElement("img");
+          img.src = info.icon;
+          img.alt = "";
+          img.width = 20;
+          img.height = 20;
+          const span = document.createElement("span");
+          span.textContent = info.title;
+          a.appendChild(img);
+          a.appendChild(span);
+          recentList.appendChild(a);
+        });
+        recentSection.hidden = false;
+      }
+
+      document.addEventListener("click", (e) => {
+        const link = e.target && e.target.closest ? e.target.closest("[data-play-game]") : null;
+        if (!link) return;
+        const id = link.getAttribute("data-play-game");
+        if (id && window.GPG && window.GPG.recordRecentGame) {
+          window.GPG.recordRecentGame(id);
+        }
+      });
+
+      renderRecent();
+      applyFilters();
+
+      // PWA Install Prompt
       const installBtn = document.getElementById("install-app-btn");
       const installTip = document.getElementById("install-tip");
       let deferredPrompt = null;
@@ -504,6 +890,8 @@
               if (choice && choice.outcome === "accepted") {
                 installBtn.hidden = true;
               }
+            } catch (err) {
+              console.warn("[Hub] Install prompt error:", err);
             } finally {
               deferredPrompt = null;
               installBtn.disabled = false;
@@ -527,6 +915,7 @@
         });
       }
 
+      // Service Worker Registration
       if (
         "serviceWorker" in navigator &&
         (window.location.protocol === "https:" ||
@@ -534,7 +923,13 @@
           window.location.hostname === "127.0.0.1")
       ) {
         window.addEventListener("load", () => {
-          navigator.serviceWorker.register("./service-worker.js", { scope: "./" }).catch(() => {});
+          if (window.GPG && window.GPG.registerSW) {
+            window.GPG.registerSW("./service-worker.js", "./");
+          } else {
+            navigator.serviceWorker.register("./service-worker.js", { scope: "./" }).catch((err) => {
+              console.warn("[Hub] Service worker registration failed:", err);
+            });
+          }
         });
       }
     })();

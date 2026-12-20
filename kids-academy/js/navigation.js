@@ -34,7 +34,16 @@
   }
 
   function go(name, params) {
+    const prev = current;
     const target = SCREENS[name] ? name : "home";
+    if (prev !== target) {
+      if (prev === "apple-garden" && window.GPKA.appleGarden && typeof window.GPKA.appleGarden.cancelPending === "function") {
+        window.GPKA.appleGarden.cancelPending();
+      }
+      if (prev === "stages" && window.GPKA.stages && typeof window.GPKA.stages.cancelPending === "function") {
+        window.GPKA.stages.cancelPending();
+      }
+    }
     current = target;
     document.querySelectorAll(".screen").forEach((el) => el.classList.remove("active"));
     const el = document.getElementById(SCREENS[target].id);

@@ -7,6 +7,14 @@
   window.GPKA = window.GPKA || {};
 
   let activeRevision = null; // { stage, questions, idx }
+  let revisionTimer = null;
+
+  function cancelPending() {
+    if (revisionTimer !== null) {
+      clearTimeout(revisionTimer);
+      revisionTimer = null;
+    }
+  }
 
   function shuffle(arr) {
     const a = arr.slice();
@@ -59,6 +67,7 @@
   }
 
   function renderMap(root) {
+    cancelPending();
     const t = window.GPKA.lang.t;
     root.innerHTML = `
       <div class="sub-nav-row">
@@ -185,10 +194,18 @@
     } else {
       correctVal = String(q.count);
       const objName = lang === "mr" ? q.obj.labelMr : q.obj.labelEn.toLowerCase();
+      if (!q.countedOrderMap) q.countedOrderMap = new Map();
       promptHtml = `
         <div class="prompt-banner"><span>${t("howMany", { obj: objName })}</span></div>
         <div class="garden-arena ${q.count > 8 ? "many-items" : ""}">
-          ${Array.from({ length: q.count }, () => `<div class="garden-obj">${window.GPKA.getSVG(q.obj.id)}</div>`).join("")}
+          ${Array.from({ length: q.count }, (_, i) => {
+            const order = q.countedOrderMap.get(String(i));
+            return `
+              <button type="button" class="garden-obj${order ? " counted" : ""}" data-obj="${i}" aria-label="${q.obj.labelEn} ${i + 1}">
+                ${window.GPKA.getSVG(q.obj.id)}${order ? `<span class="count-chip">${order}</span>` : ""}
+              </button>
+            `;
+          }).join("")}
         </div>
       `;
       optionsHtml = q.options.map((n) => `
@@ -213,12 +230,40 @@
     `;
 
     root.querySelector("#rev-back").addEventListener("click", () => {
+      cancelPending();
       window.GPKA.audio.playEffect("tap");
       activeRevision = null;
       renderMap(root);
     });
 
     const fb = root.querySelector("#rev-fb");
+    if (q.type === "count") {
+      if (!q.countedOrderMap) q.countedOrderMap = new Map();
+      let countOrder = q.countedOrderMap.size;
+      root.querySelectorAll(".garden-obj").forEach((el) => {
+        el.addEventListener("click", () => {
+          const id = el.getAttribute("data-obj");
+          if (!q.countedOrderMap.has(id)) {
+            countOrder++;
+            q.countedOrderMap.set(id, countOrder);
+            el.classList.add("counted", "anim-bounce");
+            const chip = document.createElement("span");
+            chip.className = "count-chip";
+            chip.textContent = String(countOrder);
+            el.appendChild(chip);
+            window.GPKA.audio.playCountChime(countOrder);
+            const nd = window.GPKA.NUMBER_DATA[countOrder - 1];
+            if (nd) {
+              fb.className = "feedback-strip";
+              fb.textContent = `${countOrder} — ${lang === "mr" ? nd.mr : nd.en}`;
+            }
+          } else {
+            window.GPKA.audio.playEffect("pop");
+          }
+        });
+      });
+    }
+
     root.querySelectorAll("[data-ans]").forEach((btn) => {
       btn.addEventListener("click", () => {
         if (btn.getAttribute("data-ans") === correctVal) {
@@ -228,7 +273,10 @@
           window.GPKA.audio.playEffect("correct");
           window.GPKA.confetti.burst(28);
           root.querySelectorAll("[data-ans]").forEach((b) => (b.disabled = true));
-          setTimeout(() => {
+          cancelPending();
+          revisionTimer = setTimeout(() => {
+            revisionTimer = null;
+            if (!activeRevision) return;
             if (idx + 1 < questions.length) {
               activeRevision.idx++;
               renderRevision(root);
@@ -241,8 +289,8 @@
                 art: "trophy",
                 title: `${t("stage")} ${stage.id} ${t("stageComplete")}`,
                 msg: stage.id < 5
-                  ? `${t("stage")} ${stage.id + 1} is now unlocked! ⭐`
-                  : "You completed Graph Paper Kids Academy! 🏆",
+                  ? t("stageUnlockedMsg", { n: stage.id + 1 })
+                  : t("academyCompleteMsg"),
                 actions: [
                   {
                     label: "🗺️ " + t("stagesTitle"),
@@ -269,6 +317,8 @@
       });
     });
   }
+
+  window.GPKA.stages = { cancelPending };
 
   window.GPKA.nav.register("stages", () => {
     const root = document.getElementById("screen-stages");

@@ -24,8 +24,8 @@
     {
       "name": "Snake",
       "short_name": "Snake",
-      "url": "./Snake/snake-v9.html",
-      "icons": [{ "src": "./Snake/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+      "url": "./snake/index.html",
+      "icons": [{ "src": "./snake/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "Kids Academy",

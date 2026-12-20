@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="Paper Plane Adventure — Fly your paper plane, dodge obstacles, collect stars and travel as far as possible! Zero-dependency offline browser game.">
-  <meta name="theme-color" content="#f4f8fc">
+  <meta name="theme-color" content="#1d2b53">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Paper Plane">
@@ -12,6 +12,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon-180.png">
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="stylesheet" href="../shared/common.css">
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
@@ -388,6 +389,10 @@
     </div>
   </div>
 
+  <script src="../shared/common.js"></script>
+  <script src="../shared/storage-manager.js"></script>
+  <script src="../shared/fullscreen.js"></script>
+  <script src="../shared/accessibility.js"></script>
   <script src="./script.js"></script>
   <script>
     (function () {
@@ -407,7 +412,11 @@
         window.addEventListener("appinstalled", function () { dp = null; btn.hidden = true; });
       }
       if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-        window.addEventListener("load", function () { navigator.serviceWorker.register("./service-worker.js", { scope: "./" }).catch(function () {}); });
+        window.addEventListener("load", function () {
+          navigator.serviceWorker.register("./service-worker.js", { scope: "./" }).catch(function (err) {
+            console.warn("[Paper Plane Adventure] Service worker registration failed:", err);
+          });
+        });
       }
     })();
   </script>

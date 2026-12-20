@@ -99,6 +99,24 @@
   /* --------------------------------------------------------------------------
      2. STORAGE MANAGER (Safe localStorage with in-memory fallback)
      -------------------------------------------------------------------------- */
+  function isPlainObject(val) {
+    return val !== null && typeof val === "object" && !Array.isArray(val);
+  }
+
+  function sanitizeCount(val) {
+    const num = Number(val);
+    return Number.isFinite(num) && num >= 0 ? Math.floor(num) : 0;
+  }
+
+  function sanitizeDiffStats(raw, defaults) {
+    const src = isPlainObject(raw) ? raw : {};
+    return {
+      w: sanitizeCount(src.w !== undefined ? src.w : defaults.w),
+      l: sanitizeCount(src.l !== undefined ? src.l : defaults.l),
+      d: sanitizeCount(src.d !== undefined ? src.d : defaults.d)
+    };
+  }
+
   const StorageManager = {
     available: false,
     data: createDefaultStorage(),
@@ -109,7 +127,8 @@
         window.localStorage.setItem(testKey, "1");
         window.localStorage.removeItem(testKey);
         this.available = true;
-      } catch (_err) {
+      } catch (err) {
+        console.warn("LocalStorage unavailable; using in-memory fallback:", err);
         this.available = false;
       }
       this.load();
@@ -128,49 +147,51 @@
           return;
         }
         const parsed = JSON.parse(raw);
-        if (!parsed || typeof parsed !== "object") {
+        if (!isPlainObject(parsed)) {
+          console.warn("Invalid stored data structure; using defaults.");
           this.data = defaults;
           return;
         }
+        const parsedSettings = isPlainObject(parsed.settings) ? parsed.settings : {};
+        const parsedStats = isPlainObject(parsed.stats) ? parsed.stats : {};
+        const parsedAi = isPlainObject(parsedStats.ai) ? parsedStats.ai : {};
+        const parsedByDiff = isPlainObject(parsedAi.byDifficulty) ? parsedAi.byDifficulty : {};
+        const parsedPvp = isPlainObject(parsedStats.pvp) ? parsedStats.pvp : {};
+
+        const mergedSettings = { ...defaults.settings, ...parsedSettings };
+        mergedSettings.boardSize = Number(mergedSettings.boardSize);
+        if (typeof mergedSettings.p1Name !== "string") mergedSettings.p1Name = defaults.settings.p1Name;
+        if (typeof mergedSettings.p2Name !== "string") mergedSettings.p2Name = defaults.settings.p2Name;
+        mergedSettings.tabletopFlip =
+          typeof mergedSettings.tabletopFlip === "boolean"
+            ? mergedSettings.tabletopFlip
+            : defaults.settings.tabletopFlip;
+        mergedSettings.sound =
+          typeof mergedSettings.sound === "boolean" ? mergedSettings.sound : defaults.settings.sound;
+
         this.data = {
-          settings: { ...defaults.settings, ...(parsed.settings || {}) },
+          settings: mergedSettings,
           stats: {
             ai: {
-              ...defaults.stats.ai,
-              ...(parsed.stats && parsed.stats.ai ? parsed.stats.ai : {}),
+              played: sanitizeCount(parsedAi.played),
+              won: sanitizeCount(parsedAi.won),
+              lost: sanitizeCount(parsedAi.lost),
+              draws: sanitizeCount(parsedAi.draws),
+              currentStreak: sanitizeCount(parsedAi.currentStreak),
+              bestStreak: sanitizeCount(parsedAi.bestStreak),
               byDifficulty: {
-                easy: {
-                  ...defaults.stats.ai.byDifficulty.easy,
-                  ...(parsed.stats &&
-                  parsed.stats.ai &&
-                  parsed.stats.ai.byDifficulty &&
-                  parsed.stats.ai.byDifficulty.easy
-                    ? parsed.stats.ai.byDifficulty.easy
-                    : {})
-                },
-                medium: {
-                  ...defaults.stats.ai.byDifficulty.medium,
-                  ...(parsed.stats &&
-                  parsed.stats.ai &&
-                  parsed.stats.ai.byDifficulty &&
-                  parsed.stats.ai.byDifficulty.medium
-                    ? parsed.stats.ai.byDifficulty.medium
-                    : {})
-                },
-                hard: {
-                  ...defaults.stats.ai.byDifficulty.hard,
-                  ...(parsed.stats &&
-                  parsed.stats.ai &&
-                  parsed.stats.ai.byDifficulty &&
-                  parsed.stats.ai.byDifficulty.hard
-                    ? parsed.stats.ai.byDifficulty.hard
-                    : {})
-                }
+                easy: sanitizeDiffStats(parsedByDiff.easy, defaults.stats.ai.byDifficulty.easy),
+                medium: sanitizeDiffStats(parsedByDiff.medium, defaults.stats.ai.byDifficulty.medium),
+                hard: sanitizeDiffStats(parsedByDiff.hard, defaults.stats.ai.byDifficulty.hard)
               }
             },
             pvp: {
-              ...defaults.stats.pvp,
-              ...(parsed.stats && parsed.stats.pvp ? parsed.stats.pvp : {})
+              played: sanitizeCount(parsedPvp.played),
+              won: sanitizeCount(parsedPvp.won),
+              lost: sanitizeCount(parsedPvp.lost),
+              draws: sanitizeCount(parsedPvp.draws),
+              currentStreak: sanitizeCount(parsedPvp.currentStreak),
+              bestStreak: sanitizeCount(parsedPvp.bestStreak)
             }
           },
           altStarterNext: parsed.altStarterNext === 2 ? 2 : 1
@@ -189,7 +210,8 @@
         if (!["1", "2", "alt"].includes(String(this.data.settings.starter))) {
           this.data.settings.starter = "1";
         }
-      } catch (_err) {
+      } catch (err) {
+        console.warn("Failed to load saved Dots & Boxes data; using defaults:", err);
         this.data = defaults;
       }
     },
@@ -198,8 +220,8 @@
       if (!this.available) return;
       try {
         window.localStorage.setItem(STORAGE_KEY, JSON.stringify(this.data));
-      } catch (_err) {
-        // Ignore quota / privacy errors gracefully
+      } catch (err) {
+        console.warn("Failed to save Dots & Boxes data:", err);
       }
     },
 
@@ -259,6 +281,8 @@
   const SoundEngine = {
     ctx: null,
     enabled: true,
+    scratchBuffer: null,
+    scratchSampleRate: 0,
 
     init(enabled) {
       this.enabled = Boolean(enabled);
@@ -311,15 +335,20 @@
     _pencilScratch(duration = 0.085, gainPeak = 0.045) {
       if (!this.enabled || !this.ctx || this.ctx.state !== "running") return;
       try {
-        const sampleCount = Math.floor(this.ctx.sampleRate * duration);
-        const buffer = this.ctx.createBuffer(1, sampleCount, this.ctx.sampleRate);
-        const channel = buffer.getChannelData(0);
-        for (let i = 0; i < sampleCount; i++) {
-          const env = Math.sin((i / sampleCount) * Math.PI);
-          channel[i] = (Math.random() * 2 - 1) * env;
+        const bufferDuration = 0.09;
+        if (!this.scratchBuffer || this.scratchSampleRate !== this.ctx.sampleRate) {
+          const sampleCount = Math.floor(this.ctx.sampleRate * bufferDuration);
+          const buffer = this.ctx.createBuffer(1, sampleCount, this.ctx.sampleRate);
+          const channel = buffer.getChannelData(0);
+          for (let i = 0; i < sampleCount; i++) {
+            const env = Math.sin((i / sampleCount) * Math.PI);
+            channel[i] = (Math.random() * 2 - 1) * env;
+          }
+          this.scratchBuffer = buffer;
+          this.scratchSampleRate = this.ctx.sampleRate;
         }
         const source = this.ctx.createBufferSource();
-        source.buffer = buffer;
+        source.buffer = this.scratchBuffer;
 
         const filter = this.ctx.createBiquadFilter();
         filter.type = "bandpass";
@@ -334,6 +363,9 @@
         filter.connect(gain);
         gain.connect(this.ctx.destination);
         source.start();
+        if (duration < bufferDuration) {
+          source.stop(this.ctx.currentTime + duration + 0.01);
+        }
       } catch (_err) {
         // Ignore
       }
@@ -1245,7 +1277,7 @@
 
     resize() {
       const rect = this.frameEl.getBoundingClientRect();
-      const avail = Math.max(220, Math.min(rect.width - 20, rect.height - 20, 600));
+      const avail = Math.max(120, Math.min(rect.width - 20, rect.height - 20, 600));
       this.dpr = Math.min(window.devicePixelRatio || 1, 2.5);
       this.cssSize = Math.floor(avail);
       this.canvas.style.width = this.cssSize + "px";
@@ -1712,6 +1744,7 @@
     ctx: null,
     particles: [],
     rafId: null,
+    lastTime: 0,
 
     init(canvas) {
       this.canvas = canvas;
@@ -1751,12 +1784,14 @@
         });
       }
       if (this.rafId === null) {
-        this.rafId = window.requestAnimationFrame(() => this._step());
+        this.lastTime = performance.now();
+        this.rafId = window.requestAnimationFrame((t) => this._step(t));
       }
     },
 
     clear() {
       this.particles = [];
+      this.lastTime = 0;
       if (this.rafId !== null) {
         window.cancelAnimationFrame(this.rafId);
         this.rafId = null;
@@ -1766,8 +1801,13 @@
       }
     },
 
-    _step() {
+    _step(now) {
       this.rafId = null;
+      const cur = typeof now === "number" ? now : performance.now();
+      const dt = this.lastTime > 0 ? Math.min(0.05, Math.max(0, (cur - this.lastTime) / 1000)) : 1 / 60;
+      this.lastTime = cur;
+      const stepScale = dt * 60;
+
       const ctx = this.ctx;
       const w = window.innerWidth;
       const h = window.innerHeight;
@@ -1776,12 +1816,12 @@
       const next = [];
       for (let i = 0; i < this.particles.length; i++) {
         const p = this.particles[i];
-        p.x += p.vx;
-        p.y += p.vy;
-        p.vy += 0.09;
-        p.vx *= 0.992;
-        p.rot += p.vrot;
-        if (p.y > h - 60) p.life -= 0.04;
+        p.x += p.vx * stepScale;
+        p.y += p.vy * stepScale;
+        p.vy += 0.09 * stepScale;
+        p.vx *= Math.pow(0.992, stepScale);
+        p.rot += p.vrot * stepScale;
+        if (p.y > h - 60) p.life -= 0.04 * stepScale;
         if (p.y < h + 30 && p.life > 0) {
           ctx.save();
           ctx.translate(p.x, p.y);
@@ -1795,7 +1835,7 @@
       }
       this.particles = next;
       if (next.length > 0 && !document.hidden) {
-        this.rafId = window.requestAnimationFrame(() => this._step());
+        this.rafId = window.requestAnimationFrame((t) => this._step(t));
       }
     }
   };
@@ -2021,7 +2061,7 @@
   function getInitialMark(name, fallback) {
     const clean = String(name || "").trim();
     if (!clean) return fallback;
-    return clean[0].toUpperCase();
+    return Array.from(clean)[0].toUpperCase();
   }
 
   /* --------------------------------------------------------------------------
@@ -2035,6 +2075,10 @@
     settings: null,
     aiTimer: null,
     aiBusy: false,
+    gameOverTimer: null,
+    announceTimer: null,
+    _activeModal: null,
+    _lastFocused: null,
     streakCount: 0,
     elapsedMs: 0,
     timerInterval: null,
@@ -2217,6 +2261,11 @@
         SoundEngine.playClick();
       });
 
+      this._setupRovingGroup(this.dom.modeOptions, "[data-mode]", "aria-checked");
+      this._setupRovingGroup(this.dom.sizeOptions, "[data-size]", "aria-checked");
+      this._setupRovingGroup(this.dom.difficultyOptions, "[data-difficulty]", "aria-checked");
+      this._setupRovingGroup(this.dom.starterGroup, "[data-starter]", "aria-checked");
+
       this.dom.inputP1Name.addEventListener("input", () => {
         this.settings.p1Name = this.dom.inputP1Name.value;
         StorageManager.save();
@@ -2292,7 +2341,7 @@
       });
       this.dom.btnOverNew.addEventListener("click", () => {
         SoundEngine.playClick();
-        this.startNewMatch(false);
+        this.goToMenu();
       });
       this.dom.btnOverMenu.addEventListener("click", () => {
         SoundEngine.playClick();
@@ -2317,6 +2366,7 @@
         this._closeModal(this.dom.scoresOverlay);
       });
       this.dom.btnResetStats.addEventListener("click", () => {
+        if (!window.confirm("Reset all saved stats and win streaks?")) return;
         SoundEngine.playClick();
         StorageManager.resetStats();
         this._refreshStatsUI();
@@ -2324,6 +2374,8 @@
       });
 
       // Stats tabs
+      const statsTabsContainer = document.querySelector(".stats-tabs");
+      this._setupRovingGroup(statsTabsContainer, ".stats-tab", "aria-selected");
       document.querySelectorAll(".stats-tab").forEach((tab) => {
         tab.addEventListener("click", () => {
           SoundEngine.playClick();
@@ -2373,6 +2425,7 @@
       document.addEventListener("visibilitychange", () => {
         if (document.hidden) {
           this.renderer.pauseLoop();
+          ConfettiEngine.clear();
           MenuHero.stop();
           this.lastTick = 0;
         } else {
@@ -2477,13 +2530,7 @@
       return { 1: p1, 2: p2 };
     },
 
-    _determineStartingPlayer(isRematch = false) {
-      if (isRematch && this.settings.starter === "alt") {
-        const who = StorageManager.data.altStarterNext;
-        StorageManager.data.altStarterNext = who === 1 ? 2 : 1;
-        StorageManager.save();
-        return who;
-      }
+    _determineStartingPlayer() {
       if (this.settings.starter === "2") return 2;
       if (this.settings.starter === "alt") {
         const who = StorageManager.data.altStarterNext;
@@ -2494,13 +2541,16 @@
       return 1;
     },
 
-    startNewMatch(isRematch = false) {
+    startNewMatch() {
+      this._clearDrag();
       this._clearAITimer();
+      this._clearGameOverTimer();
+      this._clearAnnounceTimer();
       ConfettiEngine.clear();
       MenuHero.stop();
       this._closeAllOverlays();
 
-      const starter = this._determineStartingPlayer(isRematch);
+      const starter = this._determineStartingPlayer();
       this.state = new BoardState(this.settings.boardSize, starter);
       this.streakCount = 0;
       this.elapsedMs = 0;
@@ -2543,7 +2593,10 @@
     },
 
     goToMenu() {
+      this._clearDrag();
       this._clearAITimer();
+      this._clearGameOverTimer();
+      this._clearAnnounceTimer();
       this._stopTimer();
       ConfettiEngine.clear();
       this._closeAllOverlays();
@@ -2564,6 +2617,7 @@
     pauseGame() {
       if (this.screen !== "playing") return;
       this.screen = "paused";
+      this._clearDrag();
       this._clearAITimer();
       this._stopTimer();
       this.dom.pauseScore.textContent = `${this.state.scores[1]} – ${this.state.scores[2]}`;
@@ -2795,7 +2849,9 @@
       this._announce(`${title} Final score ${this.state.scores[1]} to ${this.state.scores[2]}.`);
 
       // Small delay so the player sees the final completed box animation cleanly
-      window.setTimeout(() => {
+      this._clearGameOverTimer();
+      this.gameOverTimer = window.setTimeout(() => {
+        this.gameOverTimer = null;
         if (this.screen === "gameover") {
           this._openModal(this.dom.gameoverOverlay);
         }
@@ -2917,6 +2973,7 @@
 
       // Global shortcuts when in modal/overlays
       if (key === "Escape") {
+        if (e.defaultPrevented) return;
         if (!this.dom.howtoOverlay.classList.contains("hidden")) {
           this._closeModal(this.dom.howtoOverlay);
           return;
@@ -2937,16 +2994,19 @@
       }
 
       if (key === "m" || key === "M") {
+        if (e.repeat) return;
         this.toggleSound();
         return;
       }
 
       if (this.screen === "playing" || this.screen === "paused") {
         if (key === "p" || key === "P") {
+          if (e.repeat) return;
           this.togglePause();
           return;
         }
         if (key === "r" || key === "R") {
+          if (e.repeat) return;
           this.restartMatch();
           return;
         }
@@ -2962,6 +3022,9 @@
         key === "ArrowUp" || key === "w" || key === "W"
       ) {
         e.preventDefault();
+        if (document.activeElement !== this.dom.gameCanvas && typeof this.dom.gameCanvas.focus === "function") {
+          this.dom.gameCanvas.focus({ preventScroll: true });
+        }
         this.renderer.keyboardActive = true;
         this.renderer.hoveredEdge = -1;
         this._moveKeyboardFocus(key);
@@ -3021,12 +3084,79 @@
     },
 
     /* ---------------- Modals & Stats ---------------- */
+    _setupRovingGroup(container, itemSelector, activeAttr = "aria-checked") {
+      if (!container) return;
+      const a11y = window.GPG && window.GPG.a11y;
+      if (a11y && typeof a11y.setupRovingGroup === "function") {
+        a11y.setupRovingGroup(container, itemSelector, { activeAttr });
+        return;
+      }
+      const syncTabIndexes = () => {
+        const items = Array.prototype.slice.call(container.querySelectorAll(itemSelector));
+        if (!items.length) return;
+        let activeIdx = items.findIndex((el) => el.getAttribute(activeAttr) === "true");
+        if (activeIdx < 0) activeIdx = 0;
+        items.forEach((el, idx) => {
+          el.setAttribute("tabindex", idx === activeIdx ? "0" : "-1");
+        });
+      };
+      container.addEventListener("keydown", (e) => {
+        if (!["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+        const items = Array.prototype.slice
+          .call(container.querySelectorAll(itemSelector))
+          .filter((el) => !el.disabled);
+        const curIdx = items.indexOf(document.activeElement);
+        if (curIdx === -1 || !items.length) return;
+        e.preventDefault();
+        let nextIdx = curIdx;
+        if (e.key === "ArrowRight" || e.key === "ArrowDown") nextIdx = (curIdx + 1) % items.length;
+        else if (e.key === "ArrowLeft" || e.key === "ArrowUp") nextIdx = (curIdx - 1 + items.length) % items.length;
+        else if (e.key === "Home") nextIdx = 0;
+        else if (e.key === "End") nextIdx = items.length - 1;
+        items.forEach((el, idx) => el.setAttribute("tabindex", idx === nextIdx ? "0" : "-1"));
+        const target = items[nextIdx];
+        target.focus();
+        target.click();
+      });
+      container.addEventListener("click", () => {
+        window.requestAnimationFrame(syncTabIndexes);
+      });
+      syncTabIndexes();
+    },
+
     _openModal(el) {
       el.classList.remove("hidden");
+      this._activeModal = el;
+      const a11y = window.GPG && window.GPG.a11y;
+      if (a11y && typeof a11y.trapFocus === "function") {
+        let onEscape;
+        if (el === this.dom.howtoOverlay || el === this.dom.scoresOverlay) {
+          onEscape = () => this._closeModal(el);
+        } else if (el === this.dom.pauseOverlay) {
+          onEscape = () => this.resumeGame();
+        }
+        a11y.trapFocus(el, onEscape ? { onEscape } : undefined);
+      } else {
+        this._lastFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        const first = el.querySelector('button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])');
+        if (first && typeof first.focus === "function") {
+          first.focus({ preventScroll: true });
+        }
+      }
     },
 
     _closeModal(el) {
       el.classList.add("hidden");
+      if (this._activeModal === el) {
+        const a11y = window.GPG && window.GPG.a11y;
+        if (a11y && typeof a11y.releaseFocus === "function") {
+          a11y.releaseFocus();
+        } else if (this._lastFocused && this._lastFocused.isConnected && typeof this._lastFocused.focus === "function") {
+          this._lastFocused.focus({ preventScroll: true });
+        }
+        this._lastFocused = null;
+        this._activeModal = null;
+      }
     },
 
     _closeAllOverlays() {
@@ -3034,6 +3164,28 @@
       this.dom.gameoverOverlay.classList.add("hidden");
       this.dom.howtoOverlay.classList.add("hidden");
       this.dom.scoresOverlay.classList.add("hidden");
+      if (this._activeModal) {
+        const a11y = window.GPG && window.GPG.a11y;
+        if (a11y && typeof a11y.releaseFocus === "function") {
+          a11y.releaseFocus();
+        }
+        this._lastFocused = null;
+        this._activeModal = null;
+      }
+    },
+
+    _clearGameOverTimer() {
+      if (this.gameOverTimer !== null) {
+        window.clearTimeout(this.gameOverTimer);
+        this.gameOverTimer = null;
+      }
+    },
+
+    _clearAnnounceTimer() {
+      if (this.announceTimer !== null) {
+        window.clearTimeout(this.announceTimer);
+        this.announceTimer = null;
+      }
     },
 
     _refreshStatsUI() {
@@ -3057,8 +3209,10 @@
 
     _announce(message) {
       if (!this.dom.srAnnouncer) return;
+      this._clearAnnounceTimer();
       this.dom.srAnnouncer.textContent = "";
-      window.setTimeout(() => {
+      this.announceTimer = window.setTimeout(() => {
+        this.announceTimer = null;
         this.dom.srAnnouncer.textContent = message;
       }, 20);
     }

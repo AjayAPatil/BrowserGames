@@ -726,7 +726,8 @@ a:focus-visible {
   z-index: 4;
 }
 
-.memory-card:disabled {
+.memory-card:disabled,
+.memory-card[aria-disabled="true"] {
   cursor: default;
 }
 
@@ -1111,7 +1112,9 @@ a:focus-visible {
   width: 100%;
   max-width: 440px;
   max-height: calc(100dvh - 20px);
-  overflow: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   background: var(--paper-card);
   border: 3px solid var(--ink);
   border-radius: var(--radius-sheet);
@@ -1310,7 +1313,7 @@ a:focus-visible {
 
 .scores-table-wrap {
   width: 100%;
-  overflow: hidden;
+  overflow-x: auto;
 }
 
 .scores-table {
@@ -1572,6 +1575,12 @@ a:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .memory-card-inner {
     transition-duration: 0.08s;
+  }
+  .memory-card:not(.is-flipped):not(.is-matched):active .memory-card-inner {
+    transform: none;
+  }
+  .win-stars .star {
+    transition: none;
   }
   .memory-card.match-pop .memory-card-inner,
   .memory-card.mismatch-shake .memory-card-inner,

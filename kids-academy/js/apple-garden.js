@@ -12,7 +12,34 @@
 
   let step = 0; // 0..3
   let traceDone = false;
-  let countedSet = new Set();
+  let countedOrderMap = new Map();
+  let pendingTimers = [];
+  let activeTracer = null;
+  let step1Answered = false;
+  let step3Answered = false;
+
+  function schedule(fn, ms) {
+    const id = setTimeout(() => {
+      pendingTimers = pendingTimers.filter((tid) => tid !== id);
+      if (window.GPKA.nav.getCurrent() !== "apple-garden") return;
+      fn();
+    }, ms);
+    pendingTimers.push(id);
+    return id;
+  }
+
+  function destroyTracer() {
+    if (activeTracer && typeof activeTracer.destroy === "function") {
+      activeTracer.destroy();
+    }
+    activeTracer = null;
+  }
+
+  function cancelPending() {
+    pendingTimers.forEach((id) => clearTimeout(id));
+    pendingTimers = [];
+    destroyTracer();
+  }
 
   function getAppleData() {
     return window.GPKA.ALPHABET_DATA[0]; // Letter A / Apple
@@ -31,6 +58,7 @@
   function render() {
     const root = document.getElementById("screen-apple-garden");
     if (!root) return;
+    destroyTracer();
     const t = window.GPKA.lang.t;
     const aItem = getAppleData();
     const stepLabels = [
@@ -49,13 +77,13 @@
             <span class="glyph-upper">A</span>
             <span class="glyph-lower">a</span>
           </div>
-          <div class="hero-art-box anim-bounce" id="ag-apple-art" title="${t("tapToHear")}">
+          <button type="button" class="hero-art-box anim-bounce" id="ag-apple-art" title="${t("tapToHear")}" aria-label="${t("tapToHear")}">
             ${window.GPKA.getSVG("apple")}
-          </div>
+          </button>
           <div class="bilingual-word-box">
             <span class="word-en">Apple</span>
             <span class="word-mr">सफरचंद</span>
-            <span class="phonics-pill">A says "${aItem.sound}"</span>
+            <span class="phonics-pill">${t("letterSays", { letter: aItem.letter, sound: aItem.sound })}</span>
           </div>
           <div class="audio-btn-row">
             <button type="button" class="pencil-btn pencil-btn-blue" id="ag-btn-letter">
@@ -112,11 +140,14 @@
             <span class="prompt-sub">${t("countObjectsPrompt")}</span>
           </div>
           <div class="garden-arena" id="ag-apples-arena">
-            ${[1, 2, 3, 4, 5].map((n) => `
-              <button type="button" class="garden-obj" data-idx="${n}" aria-label="Apple ${n}">
-                ${window.GPKA.getSVG("apple")}
+            ${[1, 2, 3, 4, 5].map((n) => {
+              const order = countedOrderMap.get(String(n));
+              return `
+              <button type="button" class="garden-obj${order ? " counted" : ""}" data-idx="${n}" aria-label="Apple ${n}">
+                ${window.GPKA.getSVG("apple")}${order ? `<span class="count-chip">${order}</span>` : ""}
               </button>
-            `).join("")}
+            `;
+            }).join("")}
           </div>
           <div class="options-row-3">
             ${[3, 5, 4].map((num) => `
@@ -144,7 +175,10 @@
 
     // Back handler
     root.querySelector("#ag-back").addEventListener("click", () => {
+      cancelPending();
       window.GPKA.audio.playEffect("tap");
+      step1Answered = false;
+      step3Answered = false;
       if (step === 0) window.GPKA.nav.go("home");
       else { step--; render(); }
     });
@@ -167,15 +201,17 @@
       root.querySelector("#ag-hear-a").addEventListener("click", (e) => window.GPKA.audio.speakWordEn(aItem, e.currentTarget));
       root.querySelectorAll("[data-pick]").forEach((btn) => {
         btn.addEventListener("click", () => {
+          if (step1Answered) return;
           const picked = btn.getAttribute("data-pick");
           if (picked === "A") {
+            step1Answered = true;
             btn.classList.add("correct", "anim-bounce");
             fb.className = "feedback-strip good";
             fb.textContent = `🌟 ${t("greatJob")} A – Apple – सफरचंद!`;
             window.GPKA.audio.playEffect("correct");
             window.GPKA.confetti.burst(24);
             root.querySelectorAll("[data-pick]").forEach((b) => (b.disabled = true));
-            setTimeout(() => { step = 2; traceDone = false; render(); }, 1100);
+            schedule(() => { step = 2; step1Answered = false; traceDone = false; render(); }, 1100);
           } else {
             btn.classList.add("wrong", "anim-wiggle");
             fb.className = "feedback-strip hint";
@@ -187,7 +223,7 @@
       });
     } else if (step === 2) {
       const nextBtn = root.querySelector("#ag-next-2");
-      window.GPKA.tracing.createTracer(root.querySelector("#ag-tracer-mount"), {
+      activeTracer = window.GPKA.tracing.createTracer(root.querySelector("#ag-tracer-mount"), {
         glyph: "A",
         showArrows: true,
         color: "#ff6f59",
@@ -199,19 +235,20 @@
       });
       nextBtn.addEventListener("click", () => {
         window.GPKA.audio.playEffect("pop");
-        countedSet.clear();
+        countedOrderMap.clear();
+        step3Answered = false;
         step = 3;
         render();
       });
     } else if (step === 3) {
       const fb = root.querySelector("#ag-count-fb");
-      let countOrder = 0;
+      let countOrder = countedOrderMap.size;
       root.querySelectorAll(".garden-obj").forEach((obj) => {
         obj.addEventListener("click", () => {
           const id = obj.getAttribute("data-idx");
-          if (!countedSet.has(id)) {
-            countedSet.add(id);
+          if (!countedOrderMap.has(id)) {
             countOrder++;
+            countedOrderMap.set(id, countOrder);
             obj.classList.add("counted", "anim-bounce");
             const badge = document.createElement("span");
             badge.className = "count-chip";
@@ -232,14 +269,16 @@
 
       root.querySelectorAll("[data-count]").forEach((btn) => {
         btn.addEventListener("click", () => {
+          if (step3Answered) return;
           const val = parseInt(btn.getAttribute("data-count"), 10);
           if (val === 5) {
+            step3Answered = true;
             btn.classList.add("correct", "anim-bounce");
             window.GPKA.audio.playEffect("win");
             window.GPKA.confetti.burst(60);
             window.GPKA.progress.completeAppleGarden();
             root.querySelectorAll("[data-count]").forEach((b) => (b.disabled = true));
-            setTimeout(() => {
+            schedule(() => {
               window.GPKA.app.showCelebrate({
                 art: "apple",
                 title: t("appleGardenWinTitle"),
@@ -258,7 +297,14 @@
                   {
                     label: t("playAgain"),
                     cls: "pencil-btn-outline",
-                    onClick: () => { step = 0; traceDone = false; countedSet.clear(); render(); }
+                    onClick: () => {
+                      step = 0;
+                      traceDone = false;
+                      step1Answered = false;
+                      step3Answered = false;
+                      countedOrderMap.clear();
+                      render();
+                    }
                   }
                 ]
               });
@@ -275,11 +321,35 @@
     }
   }
 
+  function updateLang() {
+    const root = document.getElementById("screen-apple-garden");
+    if (!root) return;
+    if (step === 2 && activeTracer) {
+      const t = window.GPKA.lang.t;
+      const backBtn = root.querySelector("#ag-back");
+      if (backBtn) backBtn.textContent = `◀ ${t("back")}`;
+      const stepLabel = root.querySelector(".sub-nav-row strong");
+      if (stepLabel) stepLabel.textContent = t("appleGardenStep3");
+      const heading = root.querySelector(".notebook-card h3");
+      if (heading) heading.textContent = t("appleGardenStep3");
+      const nextBtn = root.querySelector("#ag-next-2");
+      if (nextBtn) nextBtn.textContent = `${t("next")} ➜`;
+      activeTracer.updateLabels();
+      return;
+    }
+    render();
+  }
+
+  window.GPKA.appleGarden = { cancelPending, updateLang };
+
   window.GPKA.nav.register("apple-garden", (params) => {
+    cancelPending();
     if (params && params.reset) {
       step = 0;
       traceDone = false;
-      countedSet.clear();
+      step1Answered = false;
+      step3Answered = false;
+      countedOrderMap.clear();
     }
     render();
   });

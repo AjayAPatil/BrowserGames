@@ -1,0 +1,58 @@
+/* ============================================================================
+   Graph Paper Games — Shared Base CSS Utilities
+   Lightweight, opt-in helpers that preserve each game's unique visual theme.
+   ============================================================================ */
+
+:root {
+  --gpg-safe-top: env(safe-area-inset-top, 0px);
+  --gpg-safe-right: env(safe-area-inset-right, 0px);
+  --gpg-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --gpg-safe-left: env(safe-area-inset-left, 0px);
+  --gpg-focus-ring: #e4572e;
+}
+
+.gpg-sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+/* Consistent visible keyboard focus ring when games opt in */
+:where(a, button, input, select, textarea, [tabindex="0"]):focus-visible {
+  outline: 3px solid var(--gpg-focus-ring, #e4572e);
+  outline-offset: 2px;
+}
+
+.gpg-scrollable {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+.gpg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 700;
+  touch-action: manipulation;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gpg-motion,
+  .gpg-motion::before,
+  .gpg-motion::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,44 @@
+name: CI — BrowserGames Tests
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+
+jobs:
+  playwright:
+    timeout-minutes: 20
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Playwright (dev-only test dependency)
+        run: npm install --no-audit --no-fund
+
+      - name: Install Chromium browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Validate JavaScript syntax
+        run: |
+          node --check service-worker.js
+          for f in shared/*.js */service-worker.js kids-academy/js/*.js kids-academy/js/data/*.js memory-match/*.js paper-plane-adventure/*.js dots-and-boxes/*.js vehicle-parking/*.js; do
+            node --check "$f"
+          done
+
+      - name: Run Playwright desktop, mobile & offline tests
+        run: npx playwright test
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14

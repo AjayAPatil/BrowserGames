@@ -36,6 +36,41 @@
     };
   }
 
+  function isPlainObject(val) {
+    return val !== null && typeof val === "object" && !Array.isArray(val);
+  }
+
+  function safeNonNegInt(val, fallback) {
+    const num = Number(val);
+    if (!Number.isFinite(num)) return fallback;
+    return Math.max(0, Math.floor(num));
+  }
+
+  function sanitizeProgress(parsed) {
+    const base = defaultState();
+    if (!isPlainObject(parsed)) {
+      console.warn("[GPKA Progress] Saved data is not a plain object; using defaults.");
+      return base;
+    }
+    return {
+      version: safeNonNegInt(parsed.version, base.version),
+      language: parsed.language === "mr" ? "mr" : "en",
+      sound: typeof parsed.sound === "boolean" ? parsed.sound : base.sound,
+      music: typeof parsed.music === "boolean" ? parsed.music : base.music,
+      stars: safeNonNegInt(parsed.stars, base.stars),
+      streak: safeNonNegInt(parsed.streak, base.streak),
+      lastActiveDate: typeof parsed.lastActiveDate === "string" ? parsed.lastActiveDate : base.lastActiveDate,
+      appleGardenDone: typeof parsed.appleGardenDone === "boolean" ? parsed.appleGardenDone : base.appleGardenDone,
+      tracesCompleted: safeNonNegInt(parsed.tracesCompleted, base.tracesCompleted),
+      countingAttempts: safeNonNegInt(parsed.countingAttempts, base.countingAttempts),
+      countingCorrect: safeNonNegInt(parsed.countingCorrect, base.countingCorrect),
+      letters: isPlainObject(parsed.letters) ? parsed.letters : {},
+      numbers: isPlainObject(parsed.numbers) ? parsed.numbers : {},
+      stagesPassed: isPlainObject(parsed.stagesPassed) ? parsed.stagesPassed : {},
+      stickers: isPlainObject(parsed.stickers) ? parsed.stickers : {}
+    };
+  }
+
   let state = load();
 
   function load() {
@@ -43,8 +78,9 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return defaultState();
       const parsed = JSON.parse(raw);
-      return Object.assign(defaultState(), parsed || {});
+      return sanitizeProgress(parsed);
     } catch (err) {
+      console.warn("[GPKA Progress] Failed to load saved progress; using defaults.", err);
       return defaultState();
     }
   }
@@ -53,7 +89,7 @@
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch (err) {
-      // Ignore quota or private-mode errors gracefully
+      console.warn("[GPKA Progress] Failed to save progress (quota or storage blocked).", err);
     }
     notify();
   }
@@ -64,7 +100,7 @@
   }
   function notify() {
     listeners.forEach((fn) => {
-      try { fn(state); } catch (e) {}
+      try { fn(state); } catch (e) { console.warn("[GPKA Progress] Subscriber error:", e); }
     });
   }
 

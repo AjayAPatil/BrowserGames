@@ -10,7 +10,7 @@
   let rangeMode = "1-5"; // "1-5" | "6-10" | "11-15" | "16-20" | "1-20"
   let currentRound = null;
   let countedCount = 0;
-  let countedIds = new Set();
+  let countedOrderMap = new Map();
 
   function rangeBounds() {
     switch (rangeMode) {
@@ -47,7 +47,7 @@
 
     currentRound = { count, obj, options: shuffle(Array.from(opts)), answered: false };
     countedCount = 0;
-    countedIds.clear();
+    countedOrderMap.clear();
   }
 
   function render() {
@@ -62,11 +62,14 @@
     const otherName = lang === "mr" ? obj.labelEn : obj.labelMr;
     const acc = window.GPKA.progress.getCountingAccuracy();
 
-    const itemsHtml = Array.from({ length: count }, (_, i) => `
-      <button type="button" class="garden-obj" data-obj="${i}" aria-label="${obj.labelEn} ${i + 1}">
-        ${window.GPKA.getSVG(obj.id)}
+    const itemsHtml = Array.from({ length: count }, (_, i) => {
+      const order = countedOrderMap.get(String(i));
+      return `
+      <button type="button" class="garden-obj${order ? " counted" : ""}" data-obj="${i}" aria-label="${obj.labelEn} ${i + 1}">
+        ${window.GPKA.getSVG(obj.id)}${order ? `<span class="count-chip">${order}</span>` : ""}
       </button>
-    `).join("");
+    `;
+    }).join("");
 
     root.innerHTML = `
       <div class="sub-nav-row">
@@ -76,7 +79,7 @@
 
       <div class="stage-filter-row" role="tablist">
         ${["1-5", "6-10", "11-15", "16-20", "1-20"].map((r) => `
-          <button type="button" class="filter-pill ${rangeMode === r ? "active" : ""}" data-range="${r}">${r}</button>
+          <button type="button" role="tab" aria-selected="${rangeMode === r}" class="filter-pill ${rangeMode === r ? "active" : ""}" data-range="${r}">${r}</button>
         `).join("")}
       </div>
 
@@ -90,13 +93,14 @@
           ${itemsHtml}
         </div>
 
-        <div class="feedback-strip" id="cg-fb">${t("countObjectsPrompt")}</div>
+        <div class="feedback-strip${currentRound.answered ? " good" : ""}" id="cg-fb">${currentRound.answered ? t("correctCount", { n: count, obj: objName }) : t("countObjectsPrompt")}</div>
 
         <div class="options-row-3">
           ${options.map((num) => {
             const nd = window.GPKA.NUMBER_DATA[num - 1];
+            const isCorrect = currentRound.answered && num === count;
             return `
-              <button type="button" class="choice-btn" data-ans="${num}">
+              <button type="button" class="choice-btn${isCorrect ? " correct" : ""}" data-ans="${num}" ${currentRound.answered ? "disabled" : ""}>
                 <span>${num}</span>
                 <span class="choice-sub">${lang === "mr" ? nd.mr : nd.en + " • " + nd.mr}</span>
               </button>
@@ -104,7 +108,7 @@
           }).join("")}
         </div>
 
-        <button type="button" class="pencil-btn pencil-btn-green pencil-btn-xl hidden" id="cg-next">
+        <button type="button" class="pencil-btn pencil-btn-green pencil-btn-xl${currentRound.answered ? "" : " hidden"}" id="cg-next">
           ${t("nextQuestion")} ➜
         </button>
       </div>
@@ -135,9 +139,9 @@
     root.querySelectorAll(".garden-obj").forEach((el) => {
       el.addEventListener("click", () => {
         const id = el.getAttribute("data-obj");
-        if (!countedIds.has(id)) {
-          countedIds.add(id);
+        if (!countedOrderMap.has(id)) {
           countedCount++;
+          countedOrderMap.set(id, countedCount);
           el.classList.add("counted", "anim-bounce");
           const chip = document.createElement("span");
           chip.className = "count-chip";

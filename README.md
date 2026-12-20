@@ -1,82 +1,136 @@
-# BrowserGames
+# BrowserGames / Graph Paper Games
 
-Zero-dependency browser games you can play directly in the browser on Windows and mobile—no builds, installs, or external libraries required.
+Zero-dependency graph-paper browser games you can play directly in the browser on Windows and mobile—no backend APIs, databases, builds, or external runtime libraries required.
 
 **Play online:** https://ajayapatil.github.io/BrowserGames/
 
-## Install as an App (Windows & Mobile)
-
-Both the **Graph Paper Games** hub and **each individual game** are subpath-safe Progressive Web Apps (PWAs) with their own `manifest.webmanifest`, `service-worker.js`, and bespoke icons—so you can install the hub or install any game separately.
-
-- **Windows (Microsoft Edge / Google Chrome):** Open the hub or any game and click **Install App** (or the install icon in the address bar). Right-click the hub taskbar icon for quick shortcuts to all 6 games.
-- **Android (Chrome / Edge):** Open the hub or any game and tap **Install App** (or menu **⋮ → Install app / Add to Home screen**).
-- **iPhone / iPad (Safari):** Open the hub or any game, tap **Share**, then choose **Add to Home Screen**.
-
-### Games
-- **Snake** (`./Snake/`)
-- **Kids Academy** (`./kids-academy/`)
-- **Memory Match** (`./memory-match/`)
-- **Paper Plane Adventure** (`./paper-plane-adventure/`)
-- **Dots & Boxes** (`./dots-and-boxes/`)
-- **Vehicle Parking** (`./vehicle-parking/`)
-
 ## Games
 
-### Graph Paper Kids Academy (`./kids-academy/`)
+| Game | Folder | Category | Platforms | Live Link |
+| --- | --- | --- | --- | --- |
+| **Snake** (`v9`) | `./snake/` | Arcade | Desktop • Mobile • Offline PWA | [Play Snake](https://ajayapatil.github.io/BrowserGames/snake/) |
+| **Kids Academy** | `./kids-academy/` | Educational | Tablet • Mobile • Desktop • Offline PWA | [Play Kids Academy](https://ajayapatil.github.io/BrowserGames/kids-academy/) |
+| **Memory Match** | `./memory-match/` | Puzzle | Desktop • Mobile • Offline PWA | [Play Memory Match](https://ajayapatil.github.io/BrowserGames/memory-match/) |
+| **Paper Plane Adventure** | `./paper-plane-adventure/` | Arcade | Desktop • Mobile • Offline PWA | [Play Paper Plane Adventure](https://ajayapatil.github.io/BrowserGames/paper-plane-adventure/) |
+| **Dots & Boxes** | `./dots-and-boxes/` | Strategy | Desktop • Mobile • Offline PWA | [Play Dots & Boxes](https://ajayapatil.github.io/BrowserGames/dots-and-boxes/) |
+| **Vehicle Parking** | `./vehicle-parking/` | Driving | Desktop • Mobile Landscape • Offline PWA | [Play Vehicle Parking](https://ajayapatil.github.io/BrowserGames/vehicle-parking/) |
 
-A colorful, mobile-first, offline-ready educational notebook game for children aged 4–5 supporting **English** and **Marathi (मराठी)** with zero frameworks, zero external CDNs, and zero ads.
+### Homepage Features
+- Search games by name, skill, or controls.
+- Filter by category (`All`, `Arcade`, `Puzzle`, `Strategy`, `Educational`, `Driving`).
+- Responsive notebook-styled game cards displaying descriptions, platform compatibility, controls, and clear Play buttons.
+- **Recently Played** strip persisted safely in `localStorage`.
 
-- **Level 1 — Apple Garden:** Fully playable guided introduction to `A a` / Apple (सफरचंद), audio cues, identifying `A` from `A/B/C`, finger tracing `A`, counting 5 apples (`3`, `5`, `4`), and star/sticker reward.
-- **Alphabet Adventure (A–Z):** Uppercase & lowercase letters, custom local SVG illustrations for all 26 letters, English & Marathi words, phonetic sounds, finger tracing with optional stroke arrows, and 3-option matching quiz.
-- **Number Explorer (1–20):** Large numerals, English & Marathi Devanagari names (`एक`–`वीस`), interactive tap-to-count objects, finger tracing, number quiz, ascending order game, and missing number sequence game.
-- **Counting Garden (1–20):** 8 cute hand-drawn object types (apples, bananas, flowers, stars, balls, butterflies, fish, cats), bilingual questions, interactive tap-to-count chimes, gentle hints, star rewards, and accuracy tracking.
-- **Play & Learn (Stages 1–5):** Progressive mastery-gated stages (`A–E / 1–5`, `F–J / 6–10`, `K–O / 11–15`, `P–T / 16–20`, `U–Z / 1–20`) with a Revision Quiz before unlocking the next stage.
-- **Progress, Stickers & Parent Settings:** LocalStorage persistence (stars, streaks, stickers, mastery, counting accuracy) with adult math confirmation required to reset progress. No back button to the main Games Archive inside Kids Academy.
-- **Offline PWA Support:** Relative-path `manifest.webmanifest`, local PNG icons (`192`, `512`, maskable, Apple touch), local `.wav` sound effects, and versioned `service-worker.js` safe for GitHub Pages subpaths.
+## Repository Structure
 
-#### Optional Local Voice Recordings
-Local sound effects are pre-generated in `kids-academy/assets/audio/effects/`. To add custom human-recorded English or Marathi voice clips, place MP3/WAV files in `kids-academy/assets/audio/english/` or `kids-academy/assets/audio/marathi/` (see each folder's `README.txt` for filenames) and list them in `window.GPKA.AUDIO_FILES` inside `kids-academy/js/audio-manager.js`. Without custom voice files, the app gracefully uses offline-capable device `speechSynthesis` (when available) plus Web Audio musical cues with zero 404 console errors.
+```text
+BrowserGames/
+├── index.html                  # Central hub / archive page
+├── manifest.webmanifest        # Root Hub PWA manifest
+├── service-worker.js           # Root Hub service worker (subpath-safe)
+├── icons/                      # Hub app icons (SVG, 192, 512, maskable, Apple touch)
+├── shared/                     # Optional zero-dependency shared utilities
+│   ├── common.css              # Focus rings, sr-only, safe-area vars, reduced-motion helpers
+│   ├── common.js               # window.GPG helpers, SW registration, recent games tracker
+│   ├── storage-manager.js      # Safe LocalStorage with JSON validation & memory fallback
+│   ├── audio-manager.js        # Gesture-gated Web Audio manager & overlap throttling
+│   ├── fullscreen.js           # Cross-browser fullscreen helper with fallback state
+│   ├── orientation.js          # Orientation detection & safe optional lock
+│   └── accessibility.js        # Modal focus trapping, roving tabindex, live announcer
+├── snake/                      # Graph Paper Snake (v9)
+├── kids-academy/               # Bilingual (English & मराठी) educational notebook game
+├── memory-match/               # Memory card matching game
+├── paper-plane-adventure/      # Side-scrolling paper plane arcade game
+├── dots-and-boxes/             # Pen-and-paper strategy game (PvP & AI)
+├── vehicle-parking/            # 30-level precision parking simulator (landscape)
+├── tests/                      # Dev-only Playwright tests & static test server
+│   ├── serve.js                # Serves "/" and "/BrowserGames/" subpath
+│   └── browser-games.spec.js   # Desktop, mobile, corruption, gameplay & offline specs
+├── docs/
+│   ├── BUG_FIX_REPORT.md       # Confirmed bugs, root causes, severities, and fixes
+│   └── IMPROVEMENTS.md         # Shared infra, homepage, perf, A11y, and next steps
+├── .github/workflows/ci.yml    # GitHub Actions syntax + Playwright CI workflow
+├── package.json                # Dev-only Playwright dependency (zero runtime deps)
+└── playwright.config.js        # Desktop, mobile portrait, and mobile landscape projects
+```
 
-#### GitHub Pages Deployment
-All paths in `kids-academy/` are relative (`./...`), so it works out of the box both locally and under any GitHub Pages repository subpath (e.g., `https://ajayapatil.github.io/BrowserGames/kids-academy/`).
-1. Push the repository to GitHub.
-2. Open **Settings → Pages** and select your default branch (`main`) and root folder (`/`).
-3. Wait for deployment, then open `<your-pages-url>/kids-academy/` on Android Chrome to install it as an offline PWA (**Add to Home screen**).
+## Game Highlights
 
----
+- **Graph Paper Snake (`./snake/`):** Full-screen responsive DPR-scaled grid, top menu bar, settings popup, speed (`1–10`), optional auto speed up (per-run without overwriting your saved starting speed), mouse/keyboard/swipe/D-pad steering, tap to pause, hold to boost, smart BFS-validated obstacles, fullscreen button, and persistent best score.
+- **Kids Academy (`./kids-academy/`):** Bilingual **English & Marathi (मराठी)** learning notebook for ages 4–5 covering Apple Garden, Alphabet Adventure (A–Z), Number Explorer (1–20), Counting Garden, mastery-gated Stages 1–5, finger tracing with stroke guides, local `.wav` SFX + offline `speechSynthesis` fallback, and parent-gated reset.
+- **Memory Match (`./memory-match/`):** Multiple board sizes and illustrated themes (Shapes & Hindu Gods), monotonic timer, move/star scoring, pause-safe mismatch delay, full keyboard card traversal, and persistent best records.
+- **Paper Plane Adventure (`./paper-plane-adventure/`):** Dodge pencils, erasers, rulers, barriers, paper balls, and falling books while collecting stars and power-ups (`Shield`, `Slow-Mo`, `Magnet`, `Double`) across Endless and Challenge modes.
+- **Dots & Boxes (`./dots-and-boxes/`):** 2-player local or vs. AI (bounded alpha-beta + Zobrist TT) across `3×3`, `4×4`, `5×5`, `6×6`, and `8×8` boards with click/tap/drag and keyboard edge controls.
+- **Vehicle Parking (`./vehicle-parking/`):** 30 levels across 5 environments with multiple vehicles, enforced reverse-in bays, Career / Time Trial / Precision modes, multi-touch steering/pedals, fullscreen + landscape guidance, and SAT collision detection.
 
-### Graph Paper Snake (`v9`)
+## How PWA & Offline Caching Work
 
-Classic Snake styled like an engineering graph-paper notebook with automatic light/dark mode.
+1. Both the **root hub** and **each individual game** have their own `manifest.webmanifest`, bespoke icons, `service-worker.js`, and unique cache prefix (`graph-paper-games-`, `gpg-snake-`, `graph-paper-kids-academy-`, `gpg-memory-match-`, `gpg-paper-plane-`, `gpg-dots-boxes-`, `gpg-vehicle-parking-`).
+2. **Essential vs. Optional Assets:** Each service worker separates `ESSENTIAL_ASSETS` from `OPTIONAL_ASSETS`. If any essential asset fails to fetch/cache during `install`, installation fails and logs the error loudly instead of silently caching a broken app.
+3. **Cache Update Strategy:**
+   - **Navigations (`.html`) and code/style/manifest files (`.js`, `.css`, `.webmanifest`):** Network-first with cache fallback when offline, preventing stale HTML/JS mismatches after deployments.
+   - **Static media & icons (`.png`, `.svg`, `.wav`):** Cache-first with background network caching on miss.
+   - **Quota Safety:** Cache writes catch and log errors cleanly.
+   - **Scoped Cleanup:** On `activate`, each worker deletes only older caches matching **its own prefix**.
+4. **Offline Fallback:** If a page is requested offline before being cached, the service worker serves a styled HTML offline card with a retry button (HTTP `503`).
+5. **Subpath Safety:** All asset paths, manifest URLs, and service worker scopes are relative (`./` and `../shared/`), so everything works under both `/` and `/BrowserGames/` on GitHub Pages.
 
-#### What's New in `v9`
-- **Full-screen responsive grid:** Dynamically fills the viewport on both desktop/Windows and mobile with crisp DPR-scaled graph paper.
-- **Top menu bar:** Shows back link to the games archive, game title, live score, best score, speed, active `BOOST` indicator, Pause/Resume button, and Settings button.
-- **Settings popup:** Houses Snake Speed (`1`–`10`), Auto Speed Up, Mouse Steer, Auto-Pause on Leave, Sound Effects (Web Audio API synth), optional On-Screen D-Pad, item guide, controls summary, grid dimensions, and Reset Best Score.
-- **Unified pause, play & boost controls:**
-  - **Windows / Desktop:** Single click on the grid to pause/play, hold left mouse button to boost speed, move cursor outside the grid to auto-pause (and back in to resume), Arrow/WASD or mouse movement to steer, `Space`/`P` to pause, `M` to mute.
-  - **Mobile / Touch:** Single tap on the grid to pause/play, long tap to boost speed, swipe anywhere on the grid to steer.
-- **Bug fixes & fairness:** Fixes Pause button vs. mouse-leave conflict, scopes mouse steering to the playfield, prevents obstacle blocks from trapping apples via BFS reachability checks, separates `localStorage` keys per version (`snake-v9-best` & `snake-v9-settings`), supports `Enter` on overlays and `ArrowLeft`/`A` on start, and adds directional head eyes + `New Best!` banner.
-- **Browser performance:** Offscreen cached grid canvas, capped `devicePixelRatio` (`<= 2`), cached theme colors, `requestAnimationFrame` fixed-timestep loop (stops completely when paused/idle), `Uint8Array` occupancy tracking, and canvas-rendered floating popups.
+### Installing as an App
+- **Windows (Edge / Chrome):** Open the hub or any game and click **Install App** (or the install icon in the address bar). Right-click the hub taskbar icon for quick shortcuts to all 6 games.
+- **Android (Chrome / Edge):** Tap **Install App** or **⋮ → Install app / Add to Home screen**.
+- **iPhone / iPad (Safari):** Tap **Share → Add to Home Screen**.
 
-#### Food & Items
-| Item | Effect |
-| --- | --- |
-| Apple (orange circle) | `+1` size & `+1` point |
-| Golden (yellow diamond) | `+1` point, clears all blocks & foods |
-| Green (green circle) | Resets snake back to starting size |
-| Red (red `-` square) | `-5` size & `-5` points |
-| Block (gray `×` square) | Obstacle — avoid colliding |
+## How to Add a New Game
 
-## Screenshots
-
-<img width="505" height="380" alt="Graph Paper Snake desktop preview" src="https://github.com/user-attachments/assets/abe6af21-1937-4a13-8ab4-382f319a05a0" />
-
-<img width="275" height="395" alt="Graph Paper Snake mobile preview" src="https://github.com/user-attachments/assets/57a3eef3-1069-441b-ba5f-5623d30b952a" />
+1. Create a lowercase folder (e.g. `my-game/`) containing `index.html`, `style.css`, `script.js`, `manifest.webmanifest`, `service-worker.js`, and `icons/`.
+2. Use **relative paths only** (`./...`, `../index.html`, `../shared/...`) so it works under GitHub Pages subpaths.
+3. Give `my-game/service-worker.js` a unique `CACHE_PREFIX` (e.g. `gpg-my-game-`), separate `ESSENTIAL_ASSETS` from `OPTIONAL_ASSETS`, and bump `CACHE_VERSION` on updates.
+4. Optionally include `../shared/` utilities with safe `if (window.GPG)` checks so the game stays independently playable.
+5. Add `"./my-game/"` to `GAME_SCOPE_PREFIXES` and `"./my-game/icons/icon-192.png"` to `OPTIONAL_ASSETS` in root `service-worker.js`.
+6. Add a card + `GAME_INDEX` entry in root `index.html`, a shortcut in root `manifest.webmanifest`, and a test entry in `tests/browser-games.spec.js`.
 
 ## Running Locally
 
-Open `index.html` or `Snake/snake-v9.html` directly in any modern browser. No server or dependencies needed.
+You can open `index.html` directly for quick browsing, or run the included zero-dependency static server (required for Service Workers & PWA install testing):
+
+```bash
+node tests/serve.js
+```
+
+Then open:
+- http://127.0.0.1:4173/BrowserGames/index.html (simulates GitHub Pages subpath)
+- http://127.0.0.1:4173/index.html
+
+## Running Automated Tests (Dev Only)
+
+Playwright is strictly a **development/CI dependency** and is never loaded by any game at runtime.
+
+```bash
+npm install
+npx playwright install chromium
+npm test
+```
+
+Targeted runs:
+```bash
+npm run test:desktop
+npm run test:mobile
+npm run test:report
+```
+
+GitHub Actions (`.github/workflows/ci.yml`) runs JavaScript syntax checks and the Playwright suite automatically on every push and pull request.
+
+## GitHub Pages Deployment
+
+1. Push changes to the default branch (`master` or `main`).
+2. In GitHub repository settings, open **Settings → Pages**.
+3. Choose **Deploy from a branch**, select your default branch and `/ (root)` folder, and save.
+4. Verify all games and shortcuts resolve under `https://<username>.github.io/<repo>/` (case-sensitive Linux hosting).
+
+## Documentation
+
+- [Bug Fix Report](./docs/BUG_FIX_REPORT.md)
+- [Improvements Report](./docs/IMPROVEMENTS.md)
 
 ## License
 
