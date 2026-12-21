@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Snake",
+  "name": "Graph Paper Snake",
   "short_name": "Snake",
-  "description": "Classic Snake on a crisp full-screen graph paper grid with speed control, boost, and offline play.",
+  "description": "Graph Paper Snake with Classic, Endless, Time Challenge, Obstacle & Survival modes, power-ups, combos, achievements, and offline play.",
   "lang": "en",
   "start_url": "./index.html",
   "scope": "./",

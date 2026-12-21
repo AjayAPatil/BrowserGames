@@ -1,8 +1,8 @@
 /* ============================================================================
-   Snake — Offline Service Worker (subpath-safe)
+   Graph Paper Snake — Offline Service Worker (subpath-safe)
    ============================================================================ */
 
-const CACHE_VERSION = "v2.0.0";
+const CACHE_VERSION = "v3.0.1";
 const CACHE_PREFIX = "gpg-snake-";
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -10,6 +10,17 @@ const ESSENTIAL_ASSETS = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
+  "./css/snake.css",
+  "./js/storage.js",
+  "./js/audio.js",
+  "./js/achievements.js",
+  "./js/game-modes.js",
+  "./js/powerups.js",
+  "./js/food.js",
+  "./js/snake.js",
+  "./js/renderer.js",
+  "./js/input.js",
+  "./js/game.js",
   "./icons/icon.svg",
   "./icons/icon-192.png"
 ];
@@ -31,7 +42,7 @@ function createOfflineResponse() {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Offline — Snake</title>
+<title>Offline — Graph Paper Snake</title>
 <style>
   body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;font-family:"Trebuchet MS",system-ui,sans-serif;background:#f4f8fc;color:#1d2b53;text-align:center}
   .card{max-width:400px;background:#fff;border:2.5px solid #1d2b53;border-radius:14px;padding:24px;box-shadow:0 6px 0 rgba(29,43,83,.12)}
