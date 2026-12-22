@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Typing Master — Learn laptop keyboard keys, practice typing, improve speed, and master keyboard shortcuts. Offline-ready educational app with English and Marathi support.">
+  <meta name="theme-color" content="#1d2b53">
+  <link rel="icon" type="image/svg+xml" href="./assets/images/logo.svg">
+  <title>Typing Master — Learn, Practice &amp; Improve</title>
+  <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="./css/keyboard.css">
+  <link rel="stylesheet" href="./css/responsive.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Mobile Backdrop -->
+    <div id="sidebar-backdrop" class="sidebar-backdrop" hidden></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="sidebar" aria-label="Main navigation">
+      <div class="sidebar-brand">
+        <a href="#dashboard" class="brand-link" data-nav="dashboard">
+          <img src="./assets/images/logo.svg" alt="Typing Master logo" class="brand-logo" width="40" height="40">
+          <div class="brand-text">
+            <span class="brand-name">Typing Master</span>
+            <span class="brand-tagline">Learn. Practice. Type Like a Pro.</span>
+          </div>
+        </a>
+        <button id="sidebar-close-btn" class="icon-btn mobile-only" type="button" aria-label="Close navigation menu">
+          <span aria-hidden="true">✕</span>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Learning modules">
+        <button type="button" class="nav-item active" data-nav="dashboard" aria-current="page">
+          <span class="nav-icon" aria-hidden="true">🏠</span>
+          <span class="nav-label" data-i18n="nav_dashboard">Dashboard</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="learn">
+          <span class="nav-icon" aria-hidden="true">⌨️</span>
+          <span class="nav-label" data-i18n="nav_learn">Learn Keyboard</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="alphabet">
+          <span class="nav-icon" aria-hidden="true">🔤</span>
+          <span class="nav-label" data-i18n="nav_alphabet">Alphabet Practice</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="numbers">
+          <span class="nav-icon" aria-hidden="true">🔢</span>
+          <span class="nav-label" data-i18n="nav_numbers">Number Practice</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="special">
+          <span class="nav-icon" aria-hidden="true">✨</span>
+          <span class="nav-label" data-i18n="nav_special">Special Keys</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="typing">
+          <span class="nav-icon" aria-hidden="true">⏱️</span>
+          <span class="nav-label" data-i18n="nav_typing">Typing Practice</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="challenge">
+          <span class="nav-icon" aria-hidden="true">🎯</span>
+          <span class="nav-label" data-i18n="nav_challenge">Find the Key</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="shortcuts">
+          <span class="nav-icon" aria-hidden="true">⚡</span>
+          <span class="nav-label" data-i18n="nav_shortcuts">Keyboard Shortcuts</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="progress">
+          <span class="nav-icon" aria-hidden="true">🏆</span>
+          <span class="nav-label" data-i18n="nav_progress">My Progress</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-goal-card">
+          <div class="goal-card-head">
+            <span>Daily Goal</span>
+            <strong id="sidebar-goal-text">0 / 10 min</strong>
+          </div>
+          <div class="progress-track" aria-hidden="true">
+            <div id="sidebar-goal-bar" class="progress-fill" style="width: 0%"></div>
+          </div>
+        </div>
+        <a href="../index.html" class="back-hub-link">
+          <span aria-hidden="true">←</span>
+          <span>Back to Game Hub</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="main-area">
+      <!-- Top Header Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="menu-toggle-btn" class="icon-btn mobile-only" type="button" aria-label="Open navigation menu" aria-controls="sidebar" aria-expanded="false">
+            <span aria-hidden="true">☰</span>
+          </button>
+          <div class="topbar-title-wrap">
+            <h1 id="page-title" class="page-title">Typing Master</h1>
+            <p id="page-subtitle" class="page-subtitle">Learn. Practice. Type Like a Pro.</p>
+          </div>
+        </div>
+
+        <div class="topbar-controls" role="toolbar" aria-label="App settings">
+          <button id="toggle-lang-btn" class="pill-btn" type="button" title="Toggle English / Marathi explanations" aria-pressed="false">
+            <span aria-hidden="true">🌐</span>
+            <span id="lang-btn-label">EN + मराठी</span>
+          </button>
+          <button id="toggle-sound-btn" class="icon-btn" type="button" title="Toggle sound effects" aria-label="Sound effects on" aria-pressed="true">
+            <span id="sound-icon" aria-hidden="true">🔊</span>
+          </button>
+          <button id="toggle-voice-btn" class="icon-btn" type="button" title="Toggle voice pronunciation" aria-label="Voice pronunciation on" aria-pressed="true">
+            <span id="voice-icon" aria-hidden="true">🗣️</span>
+          </button>
+          <button id="toggle-theme-btn" class="icon-btn" type="button" title="Switch light/dark theme" aria-label="Switch to dark theme" aria-pressed="false">
+            <span id="theme-icon" aria-hidden="true">🌙</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Views Container -->
+      <main id="main-content" class="main-content">
+
+        <!-- VIEW 0: DASHBOARD -->
+        <section id="view-dashboard" class="view active" aria-labelledby="dash-hero-title">
+          <div class="hero-card notebook-card">
+            <div class="binder-holes" aria-hidden="true"><span></span><span></span><span></span></div>
+            <div class="hero-content">
+              <div class="hero-brand-row">
+                <img src="./assets/images/logo.svg" alt="" width="64" height="64" class="hero-logo">
+                <div>
+                  <span class="kicker-badge">Interactive Laptop Keyboard Trainer</span>
+                  <h2 id="dash-hero-title">Welcome to Typing Master!</h2>
+                  <p class="hero-tagline">Learn. Practice. Type Like a Pro. — Explore every key, build muscle memory, and boost your typing speed offline.</p>
+                </div>
+              </div>
+              <div class="hero-actions">
+                <button type="button" class="btn btn-primary" data-nav="learn">
+                  <span aria-hidden="true">⌨️</span> Start Learning Keys
+                </button>
+                <button type="button" class="btn btn-accent" data-nav="typing">
+                  <span aria-hidden="true">⚡</span> Take Typing Test
+                </button>
+                <button type="button" class="btn btn-secondary" data-nav="challenge">
+                  <span aria-hidden="true">🎯</span> Play Find the Key
+                </button>
+              </div>
+            </div>
+            <div class="hero-level-badge" id="dash-level-card">
+              <span class="level-crown" aria-hidden="true">⭐</span>
+              <div class="level-meta">
+                <span class="level-kicker">Achievement Level</span>
+                <strong id="stat-level">Lv. 1 — Beginner</strong>
+                <div class="progress-track mini" aria-hidden="true">
+                  <div id="dash-level-bar" class="progress-fill" style="width: 0%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dashboard Stats Grid -->
+          <div class="stats-grid" aria-label="Your typing statistics">
+            <div class="stat-card">
+              <div class="stat-icon blue" aria-hidden="true">⏱️</div>
+              <div class="stat-body">
+                <span class="stat-label">Total Practice Time</span>
+                <strong id="stat-time" class="stat-value">0m 0s</strong>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon green" aria-hidden="true">🚀</div>
+              <div class="stat-body">
+                <span class="stat-label">Current Typing Speed</span>
+                <strong id="stat-wpm" class="stat-value">0 WPM</strong>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon amber" aria-hidden="true">🎯</div>
+              <div class="stat-body">
+                <span class="stat-label">Typing Accuracy</span>
+                <strong id="stat-accuracy" class="stat-value">0%</strong>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon purple" aria-hidden="true">📘</div>
+              <div class="stat-body">
+                <span class="stat-label">Lessons Completed</span>
+                <strong id="stat-lessons" class="stat-value">0 / 8</strong>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon coral" aria-hidden="true">⭐</div>
+              <div class="stat-body">
+                <span class="stat-label">Total Earned Stars</span>
+                <strong id="stat-stars" class="stat-value">0</strong>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon teal" aria-hidden="true">🏅</div>
+              <div class="stat-body">
+                <span class="stat-label">Daily Goal Progress</span>
+                <strong id="stat-daily" class="stat-value">0 / 10 min</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- 8 Modules Grid -->
+          <div class="section-header-row">
+            <h3 class="section-title">Learning Modules</h3>
+            <span class="section-hint">Works with physical keyboards &amp; mobile touch!</span>
+          </div>
+
+          <div class="modules-grid">
+            <button type="button" class="module-card" data-nav="learn" data-theme-color="blue">
+              <span class="module-num">01</span>
+              <div class="module-icon" aria-hidden="true">⌨️</div>
+              <h4>Learn Keyboard</h4>
+              <p>Click any key or press it physically to learn its name, purpose &amp; Marathi meaning.</p>
+              <div class="module-footer">
+                <span id="mod-status-learn" class="module-pill">0% explored</span>
+                <span class="module-arrow" aria-hidden="true">→</span>
+              </div>
+            </button>
+
+            <button type="button" class="module-card" data-nav="alphabet" data-theme-color="green">
+              <span class="module-num">02</span>
+              <div class="module-icon" aria-hidden="true">🔤</div>
+              <h4>Alphabet Practice</h4>
+              <p>Master A–Z individually with upper/lowercase, phonics voice &amp; custom letter selection.</p>
+              <div class="module-footer">
+                <span id="mod-status-alphabet" class="module-pill">0 / 26 letters</span>
+                <span class="module-arrow" aria-hidden="true">→</span>
+              </div>
+            </button>
+
+            <button type="button" class="module-card" data-nav="numbers" data-theme-color="amber">
+              <span class="module-num">03</span>
+              <div class="module-icon" aria-hidden="true">🔢</div>
+              <h4>Number Practice</h4>
+              <p>Practice digits 0–9, sequences, Shift symbols &amp; learn number-row vs. numpad layout.</p>
+              <div class="module-footer">
+                <span id="mod-status-numbers" class="module-pill">0 / 10 digits</span>
+                <span class="module-arrow" aria-hidden="true">→</span>
+              </div>
+            </button>
+
+            <button type="button" class="module-card" data-nav="special" data-theme-color="purple">
+              <span class="module-num">04</span>
+              <div class="module-icon" aria-hidden="true">✨</div>
+              <h4>Special Keys Learning</h4>
+              <p>Hands-on demos for Enter, Spacebar, Backspace, Delete, Shift, Caps, Tab, Ctrl, Alt &amp; more.</p>
+              <div class="module-footer">
+                <span id="mod-status-special" class="module-pill">0 / 13 keys</span>
+                <span class="module-arrow" aria-hidden="true">→</span>
+              </div>
+            </button>
+
+            <button type="button" class="module-card" data-nav="typing" data-theme-color="coral">
+              <span class="module-num">05</span>
+              <div class="module-icon" aria-hidden="true">⏱️</div>
+              <h4>Typing Practice</h4>
+              <p>Beginner, Intermediate &amp; Advanced tests with live WPM, accuracy, EPM &amp; result cards.</p>
+              <div class="module-footer">
+                <span id="mod-status-typing" class="module-pill">Best: 0 WPM</span>
+                <span class="module-arrow" aria-hidden="true">→</span>
+              </div>
+            </button>
+
+            <button type="button" class="module-card" data-nav="challenge" data-theme-color="teal">
+              <span class="module-num">06</span>
+              <div class="module-icon" aria-hidden="true">🎯</div>
+              <h4>Find the Key Challenge</h4>
+              <p>Beat the clock in this fun key-spotting game with 3 difficulty modes &amp; high scores.</p>
+              <div class="module-footer">
+                <span id="mod-status-challenge" class="module-pill">High: 0 pts</span>
+                <span class="module-arrow" aria-hidden="true">→</span>
+              </div>
+            </button>
+
+            <button type="button" class="module-card" data-nav="shortcuts" data-theme-color="indigo">
+              <span class="module-num">07</span>
+              <div class="module-icon" aria-hidden="true">⚡</div>
+              <h4>Keyboard Shortcuts</h4>
+              <p>Learn Ctrl+C/V/X/Z/A/S/P, Alt+Tab, Win+D &amp; Win+E with safe interactive demos.</p>
+              <div class="module-footer">
+                <span id="mod-status-shortcuts" class="module-pill">0 / 10 tried</span>
+                <span class="module-arrow" aria-hidden="true">→</span>
+              </div>
+            </button>
+
+            <button type="button" class="module-card" data-nav="progress" data-theme-color="rose">
+              <span class="module-num">08</span>
+              <div class="module-icon" aria-hidden="true">🏆</div>
+              <h4>My Progress</h4>
+              <p>View earned badges, star rewards, mastery maps, typing history &amp; daily goals.</p>
+              <div class="module-footer">
+                <span id="mod-status-progress" class="module-pill">0 badges</span>
+                <span class="module-arrow" aria-hidden="true">→</span>
+              </div>
+            </button>
+          </div>
+        </section>
+
+        <!-- VIEW 1: LEARN KEYBOARD LAYOUT -->
+        <section id="view-learn" class="view" aria-labelledby="learn-heading" hidden>
+          <div class="notebook-card module-panel">
+            <div class="module-top-row">
+              <div>
+                <h2 id="learn-heading">Learn Keyboard Layout</h2>
+                <p class="muted-text">Click any virtual key or press a real key on your laptop keyboard to inspect it. Optional or manufacturer-specific keys are marked with <strong>*</strong>.</p>
+              </div>
+              <div class="inline-controls">
+                <label class="toggle-chip">
+                  <input type="checkbox" id="learn-show-fingers" checked>
+                  <span>Color Zones</span>
+                </label>
+                <span id="learn-explored-badge" class="pill-badge">0 / 0 Explored</span>
+              </div>
+            </div>
+
+            <!-- Live Combination & Modifier Bar -->
+            <div class="live-input-bar" role="status" aria-live="polite">
+              <div class="combo-display">
+                <span class="mini-label">Pressed Now:</span>
+                <span id="learn-live-keys" class="combo-chips">Press any key or click below</span>
+              </div>
+              <div class="modifier-leds">
+                <span id="led-shift" class="mod-led">Shift</span>
+                <span id="led-ctrl" class="mod-led">Ctrl</span>
+                <span id="led-alt" class="mod-led">Alt</span>
+                <span id="led-caps" class="mod-led">Caps</span>
+              </div>
+            </div>
+
+            <!-- Group Filter Pills -->
+            <div class="filter-pills" id="learn-group-filters" role="group" aria-label="Highlight key group">
+              <button type="button" class="chip-btn active" data-group="all">All Keys</button>
+              <button type="button" class="chip-btn" data-group="fn">Function (F1–F12)</button>
+              <button type="button" class="chip-btn" data-group="number">Number Row</button>
+              <button type="button" class="chip-btn" data-group="alpha">Alphabet (A–Z)</button>
+              <button type="button" class="chip-btn" data-group="control">Control &amp; Modifiers</button>
+              <button type="button" class="chip-btn" data-group="nav">Navigation &amp; Arrows</button>
+            </div>
+
+            <!-- Selected Key Info Card -->
+            <div id="learn-info-card" class="key-info-card">
+              <div class="key-info-main">
+                <div id="learn-key-preview" class="key-cap-preview">A</div>
+                <div class="key-info-text">
+                  <div class="key-info-title-row">
+                    <h3 id="learn-key-name">Letter A</h3>
+                    <span id="learn-key-group-badge" class="pill-badge small">Alphabet</span>
+                    <span id="learn-key-optional-badge" class="pill-badge warning small" hidden>Optional / Varies by laptop</span>
+                  </div>
+                  <p id="learn-key-desc-en" class="desc-en">Used to type the letter "a" or "A" (with Shift or Caps Lock). Rest your left pinky here on the home row.</p>
+                  <p id="learn-key-desc-mr" class="desc-mr">"a" किंवा "A" (Shift / Caps Lock सोबत) अक्षर टाईप करण्यासाठी वापरली जाते. डाव्या हाताची करंगळी होम रोवर या कीवर ठेवतात.</p>
+                  <div class="key-demo-row">
+                    <span class="mini-label">Finger Tip:</span>
+                    <span id="learn-key-finger" class="finger-badge">Left Pinky</span>
+                    <span class="mini-label">Example:</span>
+                    <span id="learn-key-demo" class="demo-snippet">A — Apple</span>
+                  </div>
+                </div>
+              </div>
+              <div class="key-info-nav">
+                <button type="button" id="learn-prev-btn" class="btn btn-secondary btn-sm">← Previous</button>
+                <button type="button" id="learn-speak-btn" class="btn btn-secondary btn-sm">🔊 Pronounce</button>
+                <button type="button" id="learn-demo-btn" class="btn btn-accent btn-sm">✨ Try Demo</button>
+                <button type="button" id="learn-next-btn" class="btn btn-primary btn-sm">Next →</button>
+              </div>
+            </div>
+
+            <div id="learn-demo-output" class="demo-output-banner" hidden></div>
+
+            <!-- Interactive Virtual Keyboard Container -->
+            <div id="learn-keyboard-mount" class="keyboard-mount"></div>
+
+            <div class="layout-note">
+              <strong>Note about laptop layouts:</strong> Laptop keyboards vary by brand (HP, Dell, Lenovo, Acer, Asus). Keys marked with <strong>*</strong> such as <code>Fn</code>, <code>PrtSc</code>, and <code>Ins</code> may appear in different positions, be shared with F-keys, or be absent on compact laptops.
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 2: ALPHABET PRACTICE -->
+        <section id="view-alphabet" class="view" aria-labelledby="alpha-heading" hidden>
+          <div class="notebook-card module-panel">
+            <div class="module-top-row">
+              <div>
+                <h2 id="alpha-heading">Alphabet Practice (A–Z)</h2>
+                <p class="muted-text">Press the highlighted letter on your physical keyboard, or tap it on the virtual keyboard below.</p>
+              </div>
+              <div class="inline-controls">
+                <span id="alpha-progress-badge" class="pill-badge">0 / 26 Mastered</span>
+                <button type="button" id="alpha-select-toggle" class="btn btn-secondary btn-sm">Customize Letters</button>
+              </div>
+            </div>
+
+            <!-- Mode Selector -->
+            <div class="filter-pills" id="alpha-presets" role="group" aria-label="Letter set presets">
+              <button type="button" class="chip-btn active" data-preset="all">All A–Z</button>
+              <button type="button" class="chip-btn" data-preset="home">Home Row (A S D F G H J K L)</button>
+              <button type="button" class="chip-btn" data-preset="top">Top Row (Q W E R T Y U I O P)</button>
+              <button type="button" class="chip-btn" data-preset="bottom">Bottom Row (Z X C V B N M)</button>
+              <button type="button" class="chip-btn" data-preset="custom">Custom Selection</button>
+            </div>
+
+            <!-- Custom Picker Drawer -->
+            <div id="alpha-custom-picker" class="custom-picker" hidden>
+              <p class="muted-text small-text">Tap letters to include or exclude them from practice:</p>
+              <div id="alpha-custom-grid" class="letter-select-grid"></div>
+              <div class="picker-actions">
+                <button type="button" id="alpha-select-all-btn" class="btn btn-secondary btn-sm">Select All</button>
+                <button type="button" id="alpha-apply-custom-btn" class="btn btn-primary btn-sm">Practice Selected</button>
+              </div>
+            </div>
+
+            <!-- Target Prompt Card -->
+            <div class="practice-stage">
+              <div class="target-display-card" id="alpha-target-card">
+                <div class="target-case-row">
+                  <span id="alpha-target-upper" class="big-glyph">A</span>
+                  <span id="alpha-target-lower" class="big-glyph lower">a</span>
+                </div>
+                <div class="target-word-info">
+                  <strong id="alpha-phonics-en">A for Apple</strong>
+                  <span id="alpha-phonics-mr" class="mr-text">A — Apple (सफरचंद)</span>
+                  <span id="alpha-feedback" class="feedback-line" role="status" aria-live="polite">Press the "A" key!</span>
+                </div>
+                <div class="target-actions">
+                  <button type="button" id="alpha-speak-btn" class="btn btn-secondary btn-sm">🔊 Hear Sound</button>
+                  <button type="button" id="alpha-skip-btn" class="btn btn-secondary btn-sm">Skip →</button>
+                  <button type="button" id="alpha-shuffle-btn" class="btn btn-accent btn-sm">🔀 Shuffle</button>
+                </div>
+              </div>
+
+              <div class="mini-stats-col">
+                <div class="mini-stat"><span class="mini-label">Session Hits</span><strong id="alpha-hits">0</strong></div>
+                <div class="mini-stat"><span class="mini-label">Session Misses</span><strong id="alpha-misses">0</strong></div>
+                <div class="mini-stat"><span class="mini-label">Streak</span><strong id="alpha-streak">0 🔥</strong></div>
+                <div class="mini-stat"><span class="mini-label">Queue</span><strong id="alpha-queue">1 / 26</strong></div>
+              </div>
+            </div>
+
+            <!-- Virtual Keyboard -->
+            <div id="alpha-keyboard-mount" class="keyboard-mount"></div>
+
+            <!-- Progress Grid A–Z -->
+            <h3 class="sub-heading">All 26 Letters Progress</h3>
+            <div id="alpha-progress-grid" class="mastery-grid alpha-grid"></div>
+          </div>
+        </section>
+
+        <!-- VIEW 3: NUMBER PRACTICE -->
+        <section id="view-numbers" class="view" aria-labelledby="num-heading" hidden>
+          <div class="notebook-card module-panel">
+            <div class="module-top-row">
+              <div>
+                <h2 id="num-heading">Number Practice (0–9)</h2>
+                <p class="muted-text">Learn the top number row, practice sequences, and understand how the laptop number row differs from a numeric keypad.</p>
+              </div>
+              <span id="num-progress-badge" class="pill-badge">0 / 10 Mastered</span>
+            </div>
+
+            <div class="filter-pills" id="num-mode-tabs" role="group" aria-label="Number practice mode">
+              <button type="button" class="chip-btn active" data-num-mode="single">Single Digits (0–9)</button>
+              <button type="button" class="chip-btn" data-num-mode="sequence">Number Sequences</button>
+              <button type="button" class="chip-btn" data-num-mode="symbols">Number + Shift Symbols</button>
+            </div>
+
+            <div class="practice-stage">
+              <div class="target-display-card" id="num-target-card">
+                <div id="num-target-display" class="big-glyph num-glyph">1</div>
+                <div class="target-word-info">
+                  <strong id="num-label-en">Number One (1)</strong>
+                  <span id="num-label-mr" class="mr-text">अंक एक (१) — Shift सह: !</span>
+                  <span id="num-sequence-view" class="sequence-strip" hidden></span>
+                  <span id="num-feedback" class="feedback-line" role="status" aria-live="polite">Press "1" on the number row!</span>
+                </div>
+                <div class="target-actions">
+                  <button type="button" id="num-speak-btn" class="btn btn-secondary btn-sm">🔊 Hear Number</button>
+                  <button type="button" id="num-next-btn" class="btn btn-primary btn-sm">Next →</button>
+                </div>
+              </div>
+
+              <div class="mini-stats-col">
+                <div class="mini-stat"><span class="mini-label">Correct</span><strong id="num-hits">0</strong></div>
+                <div class="mini-stat"><span class="mini-label">Mistakes</span><strong id="num-misses">0</strong></div>
+                <div class="mini-stat"><span class="mini-label">Completed</span><strong id="num-done">0 / 10</strong></div>
+              </div>
+            </div>
+
+            <div id="num-keyboard-mount" class="keyboard-mount"></div>
+
+            <!-- 0–9 Progress Grid -->
+            <h3 class="sub-heading">Digits 0–9 Progress</h3>
+            <div id="num-progress-grid" class="mastery-grid num-grid"></div>
+
+            <!-- Educational Comparison Card -->
+            <div class="compare-grid">
+              <div class="info-box">
+                <h4>📏 Number Row (All Laptops)</h4>
+                <p>Located straight across the top above <code>Q–P</code>. Every laptop has it. Hold <strong>Shift</strong> while pressing a number to type its top symbol (<code>! @ # $ % ^ &amp; * ( )</code>).</p>
+                <p class="mr-text">सर्व लॅपटॉपवर वरच्या बाजूला असलेली संख्यांची ओळ. Shift धरून चिन्हे टाईप करता येतात.</p>
+                <div class="symbol-strip">
+                  <span>1<code>!</code></span><span>2<code>@</code></span><span>3<code>#</code></span><span>4<code>$</code></span><span>5<code>%</code></span>
+                  <span>6<code>^</code></span><span>7<code>&amp;</code></span><span>8<code>*</code></span><span>9<code>(</code></span><span>0<code>)</code></span>
+                </div>
+              </div>
+              <div class="info-box">
+                <h4>🧮 Numeric Keypad / Numpad (15.6&quot;+ Laptops)</h4>
+                <p>Only found on larger laptops &amp; desktop keyboards on the right side. Looks like a calculator (7–8–9 on top). Requires <strong>Num Lock</strong> ON to type numbers; otherwise keys act as arrows.</p>
+                <p class="mr-text">मोठ्या लॅपटॉपवर उजव्या बाजूला कॅल्क्युलेटरसारखा वेगळा कीपॅड असतो. त्यासाठी Num Lock चालू असावे लागते.</p>
+                <div class="mini-numpad" aria-label="Sample numeric keypad layout">
+                  <span>7</span><span>8</span><span>9</span>
+                  <span>4</span><span>5</span><span>6</span>
+                  <span>1</span><span>2</span><span>3</span>
+                  <span class="wide">0</span><span>.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 4: SPECIAL KEYS LEARNING -->
+        <section id="view-special" class="view" aria-labelledby="special-heading" hidden>
+          <div class="notebook-card module-panel">
+            <div class="module-top-row">
+              <div>
+                <h2 id="special-heading">Special Keys Learning</h2>
+                <p class="muted-text">Select a special key to read its purpose in English &amp; Marathi and try its live interactive demonstration.</p>
+              </div>
+              <span id="special-progress-badge" class="pill-badge">0 / 13 Learned</span>
+            </div>
+
+            <div class="special-layout">
+              <div id="special-key-list" class="special-key-list" role="tablist" aria-label="Special keys"></div>
+
+              <div class="special-stage">
+                <div class="special-detail-card">
+                  <div class="special-head-row">
+                    <div id="special-preview-cap" class="key-cap-preview wide">Enter</div>
+                    <div>
+                      <h3 id="special-title">Enter Key</h3>
+                      <p id="special-desc-en" class="desc-en"></p>
+                      <p id="special-desc-mr" class="desc-mr"></p>
+                    </div>
+                  </div>
+
+                  <div class="special-demo-box">
+                    <div class="demo-box-head">
+                      <strong>🧪 Interactive Playground</strong>
+                      <button type="button" id="special-reset-demo-btn" class="btn btn-secondary btn-xs">Reset Demo</button>
+                    </div>
+                    <p id="special-demo-prompt" class="demo-prompt"></p>
+                    <div id="special-demo-area" class="special-demo-area"></div>
+                    <p id="special-demo-status" class="feedback-line" role="status" aria-live="polite"></p>
+                  </div>
+
+                  <div class="special-nav-row">
+                    <button type="button" id="special-prev-btn" class="btn btn-secondary btn-sm">← Previous</button>
+                    <button type="button" id="special-mark-btn" class="btn btn-accent btn-sm">✅ Mark Learned</button>
+                    <button type="button" id="special-next-btn" class="btn btn-primary btn-sm">Next Key →</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div id="special-keyboard-mount" class="keyboard-mount compact-top"></div>
+          </div>
+        </section>
+
+        <!-- VIEW 5: TYPING PRACTICE -->
+        <section id="view-typing" class="view" aria-labelledby="typing-heading" hidden>
+          <div class="notebook-card module-panel">
+            <div class="module-top-row">
+              <div>
+                <h2 id="typing-heading">Typing Practice</h2>
+                <p class="muted-text">Choose your difficulty level and type accurately. Timer starts automatically on your first keystroke!</p>
+              </div>
+              <div class="inline-controls">
+                <button type="button" id="typing-restart-btn" class="btn btn-secondary btn-sm">🔄 Restart</button>
+                <button type="button" id="typing-new-btn" class="btn btn-primary btn-sm">New Lesson</button>
+              </div>
+            </div>
+
+            <!-- Difficulty & Sub-mode Tabs -->
+            <div class="typing-selectors">
+              <div class="level-tabs" role="group" aria-label="Difficulty level">
+                <button type="button" class="tab-btn active" data-level="beginner">🌱 Beginner</button>
+                <button type="button" class="tab-btn" data-level="intermediate">🌿 Intermediate</button>
+                <button type="button" class="tab-btn" data-level="advanced">🔥 Advanced</button>
+              </div>
+              <div id="typing-submodes" class="filter-pills" role="group" aria-label="Lesson type"></div>
+            </div>
+
+            <!-- Real-time Stats Bar -->
+            <div class="typing-stats-bar" aria-label="Live typing statistics">
+              <div class="t-stat"><span class="mini-label">WPM</span><strong id="tp-wpm">0</strong></div>
+              <div class="t-stat"><span class="mini-label">Accuracy</span><strong id="tp-acc">100%</strong></div>
+              <div class="t-stat"><span class="mini-label">Correct</span><strong id="tp-correct" class="txt-green">0</strong></div>
+              <div class="t-stat"><span class="mini-label">Errors</span><strong id="tp-errors" class="txt-red">0</strong></div>
+              <div class="t-stat"><span class="mini-label">Time</span><strong id="tp-time">0.0s</strong></div>
+              <div class="t-stat"><span class="mini-label">Remaining</span><strong id="tp-rem">0</strong></div>
+              <div class="t-stat"><span class="mini-label">EPM</span><strong id="tp-epm">0</strong></div>
+            </div>
+
+            <!-- Time challenge countdown bar (only visible in timed mode) -->
+            <div id="tp-timer-wrap" class="progress-track timer-track" hidden>
+              <div id="tp-timer-bar" class="progress-fill accent" style="width: 100%"></div>
+            </div>
+
+            <!-- Prompt Display Box -->
+            <div id="typing-prompt-box" class="typing-prompt-box" tabindex="0" role="group" aria-label="Typing text area. Click or tap to type.">
+              <div id="typing-chars" class="typing-chars" aria-live="off"></div>
+              <input id="typing-hidden-input" class="typing-mobile-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Type the displayed text here">
+              <p class="typing-tap-hint">Click here or start typing on your keyboard (on mobile, tap here to open your phone keyboard).</p>
+            </div>
+
+            <!-- Result Panel -->
+            <div id="typing-result-card" class="result-card" hidden>
+              <div class="result-header">
+                <div id="res-stars" class="result-stars" aria-label="Stars earned">⭐⭐⭐</div>
+                <h3 id="res-title">Awesome Typing!</h3>
+                <p id="res-subtitle" class="muted-text"></p>
+              </div>
+              <div class="result-metrics">
+                <div class="res-metric"><span>WPM</span><strong id="res-wpm">0</strong></div>
+                <div class="res-metric"><span>Accuracy</span><strong id="res-acc">0%</strong></div>
+                <div class="res-metric"><span>Correct / Total</span><strong id="res-chars">0 / 0</strong></div>
+                <div class="res-metric"><span>Time Taken</span><strong id="res-time">0s</strong></div>
+                <div class="res-metric"><span>Errors / Min</span><strong id="res-epm">0</strong></div>
+                <div class="res-metric"><span>Formula Check</span><strong id="res-formula" class="small-formula"></strong></div>
+              </div>
+              <div class="result-actions">
+                <button type="button" id="res-retry-btn" class="btn btn-secondary">Retry Same Text</button>
+                <button type="button" id="res-next-btn" class="btn btn-primary">Next Practice →</button>
+              </div>
+            </div>
+
+            <!-- Virtual Keyboard Guide -->
+            <div id="typing-keyboard-mount" class="keyboard-mount"></div>
+          </div>
+        </section>
+
+        <!-- VIEW 6: FIND THE KEY CHALLENGE -->
+        <section id="view-challenge" class="view" aria-labelledby="challenge-heading" hidden>
+          <div class="notebook-card module-panel">
+            <div class="module-top-row">
+              <div>
+                <h2 id="challenge-heading">Find the Key Challenge</h2>
+                <p class="muted-text">Spot the requested key and press it before time runs out! Earn streak bonuses and set a new high score.</p>
+              </div>
+              <div class="inline-controls">
+                <label class="toggle-chip">
+                  <input type="checkbox" id="ch-highlight-toggle" checked>
+                  <span>Highlight Target</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Mode Selection / Start Bar -->
+            <div id="ch-setup-panel" class="challenge-setup">
+              <div class="ch-modes-grid">
+                <button type="button" class="ch-mode-card active" data-ch-mode="beginner">
+                  <h4>🌱 Beginner</h4>
+                  <p>A–Z &amp; 0–9 keys • 45 seconds • +10 pts/key</p>
+                  <span id="ch-best-beginner" class="pill-badge small">Best: 0</span>
+                </button>
+                <button type="button" class="ch-mode-card" data-ch-mode="intermediate">
+                  <h4>🌿 Intermediate</h4>
+                  <p>Letters, numbers, punctuation &amp; Enter/Space/Arrows • 60s • +15 pts</p>
+                  <span id="ch-best-intermediate" class="pill-badge small">Best: 0</span>
+                </button>
+                <button type="button" class="ch-mode-card" data-ch-mode="advanced">
+                  <h4>🔥 Advanced</h4>
+                  <p>Full laptop keys including F1–F12, Nav &amp; Modifiers • 60s • +25 pts</p>
+                  <span id="ch-best-advanced" class="pill-badge small">Best: 0</span>
+                </button>
+              </div>
+              <button type="button" id="ch-start-btn" class="btn btn-accent btn-lg">🎯 Start Challenge!</button>
+            </div>
+
+            <!-- Active Game Panel -->
+            <div id="ch-game-panel" hidden>
+              <div class="typing-stats-bar">
+                <div class="t-stat"><span class="mini-label">Score</span><strong id="ch-score">0</strong></div>
+                <div class="t-stat"><span class="mini-label">Streak</span><strong id="ch-streak">0 🔥</strong></div>
+                <div class="t-stat"><span class="mini-label">Found</span><strong id="ch-found" class="txt-green">0</strong></div>
+                <div class="t-stat"><span class="mini-label">Missed</span><strong id="ch-missed" class="txt-red">0</strong></div>
+                <div class="t-stat"><span class="mini-label">Time Left</span><strong id="ch-time">45s</strong></div>
+                <div class="t-stat"><span class="mini-label">Best</span><strong id="ch-best">0</strong></div>
+              </div>
+              <div class="progress-track timer-track">
+                <div id="ch-timer-bar" class="progress-fill accent" style="width: 100%"></div>
+              </div>
+
+              <div class="ch-prompt-box">
+                <span class="mini-label">Find and press this key:</span>
+                <div id="ch-target-name" class="ch-target-name">Key A</div>
+                <p id="ch-target-clue" class="ch-target-clue">Type the letter A</p>
+                <p id="ch-feedback" class="feedback-line" role="status" aria-live="polite"></p>
+                <button type="button" id="ch-quit-btn" class="btn btn-secondary btn-xs">End Game</button>
+              </div>
+            </div>
+
+            <!-- End Game Summary -->
+            <div id="ch-result-panel" class="result-card" hidden>
+              <div class="result-header">
+                <div id="ch-res-stars" class="result-stars">⭐⭐⭐</div>
+                <h3 id="ch-res-title">Challenge Complete!</h3>
+                <p id="ch-res-sub" class="muted-text"></p>
+              </div>
+              <div class="result-metrics">
+                <div class="res-metric"><span>Final Score</span><strong id="ch-res-score">0</strong></div>
+                <div class="res-metric"><span>High Score</span><strong id="ch-res-high">0</strong></div>
+                <div class="res-metric"><span>Keys Found</span><strong id="ch-res-found">0</strong></div>
+                <div class="res-metric"><span>Accuracy</span><strong id="ch-res-acc">0%</strong></div>
+              </div>
+              <div class="result-actions">
+                <button type="button" id="ch-play-again-btn" class="btn btn-primary">Play Again</button>
+                <button type="button" id="ch-change-mode-btn" class="btn btn-secondary">Change Mode</button>
+              </div>
+            </div>
+
+            <div id="ch-keyboard-mount" class="keyboard-mount"></div>
+          </div>
+        </section>
+
+        <!-- VIEW 7: KEYBOARD SHORTCUTS -->
+        <section id="view-shortcuts" class="view" aria-labelledby="shortcuts-heading" hidden>
+          <div class="notebook-card module-panel">
+            <div class="module-top-row">
+              <div>
+                <h2 id="shortcuts-heading">Windows Keyboard Shortcuts</h2>
+                <p class="muted-text">Learn the 10 most useful shortcuts for school, office, and everyday computer work.</p>
+              </div>
+              <span id="sc-progress-badge" class="pill-badge">0 / 10 Practiced</span>
+            </div>
+
+            <div class="info-banner">
+              <span aria-hidden="true">ℹ️</span>
+              <span><strong>Browser Safety Note:</strong> A web app cannot control Windows or execute OS shortcuts like <code>Alt + Tab</code>, <code>Windows + D</code>, or <code>Windows + E</code>. Use our safe interactive sandbox &amp; simulations below to learn every shortcut!</span>
+            </div>
+
+            <div class="shortcuts-layout">
+              <div id="sc-list" class="sc-list" role="listbox" aria-label="Shortcuts list"></div>
+
+              <div class="sc-detail-card">
+                <div id="sc-combo-visual" class="sc-combo-visual"></div>
+                <h3 id="sc-title">Copy</h3>
+                <p id="sc-desc-en" class="desc-en"></p>
+                <p id="sc-desc-mr" class="desc-mr"></p>
+                <span id="sc-os-badge" class="pill-badge small" hidden>OS-Level Shortcut (Simulation Only)</span>
+
+                <div class="sc-sandbox-box">
+                  <div class="demo-box-head">
+                    <strong>🧪 Safe Interactive Sandbox</strong>
+                    <button type="button" id="sc-run-sim-btn" class="btn btn-accent btn-xs">▶ Run Simulation</button>
+                  </div>
+                  <p id="sc-sandbox-hint" class="demo-prompt"></p>
+                  <textarea id="sc-sandbox-textarea" class="sc-textarea" rows="4" aria-label="Shortcut practice text area">Typing Master makes learning keyboard shortcuts fun and safe! Try selecting, copying, cutting, pasting, or undoing text right here.</textarea>
+                  <div id="sc-os-sim-stage" class="sc-os-sim-stage" hidden></div>
+                  <div class="sc-sandbox-footer">
+                    <span id="sc-clipboard-readout" class="mini-label">Clipboard: (empty)</span>
+                    <span id="sc-feedback" class="feedback-line" role="status" aria-live="polite"></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div id="sc-keyboard-mount" class="keyboard-mount compact-top"></div>
+          </div>
+        </section>
+
+        <!-- VIEW 8: MY PROGRESS -->
+        <section id="view-progress" class="view" aria-labelledby="progress-heading" hidden>
+          <div class="notebook-card module-panel">
+            <div class="module-top-row">
+              <div>
+                <h2 id="progress-heading">My Progress &amp; Achievements</h2>
+                <p class="muted-text">All progress is saved automatically in your browser (localStorage) — even after closing and reopening.</p>
+              </div>
+              <button type="button" id="reset-progress-btn" class="btn btn-danger btn-sm">🗑️ Reset Progress</button>
+            </div>
+
+            <!-- Level & Daily Goal Summary -->
+            <div class="progress-hero-row">
+              <div class="prog-card">
+                <span class="mini-label">Current Level</span>
+                <strong id="pg-level-title" class="pg-big">Level 1 — Beginner</strong>
+                <div class="progress-track"><div id="pg-level-bar" class="progress-fill" style="width: 0%"></div></div>
+                <span id="pg-level-next" class="muted-text small-text">Earn more stars to reach Level 2!</span>
+              </div>
+              <div class="prog-card">
+                <span class="mini-label">Daily Practice Goal</span>
+                <div class="goal-row">
+                  <strong id="pg-daily-value" class="pg-big">0 / 10 min</strong>
+                  <select id="pg-goal-select" class="goal-select" aria-label="Daily practice goal minutes">
+                    <option value="5">5 min/day</option>
+                    <option value="10" selected>10 min/day</option>
+                    <option value="15">15 min/day</option>
+                    <option value="20">20 min/day</option>
+                    <option value="30">30 min/day</option>
+                  </select>
+                </div>
+                <div class="progress-track"><div id="pg-daily-bar" class="progress-fill green" style="width: 0%"></div></div>
+                <span id="pg-total-time" class="muted-text small-text">Total time practiced: 0m 0s</span>
+              </div>
+            </div>
+
+            <!-- Personal Best Records -->
+            <h3 class="sub-heading">Personal Best Records</h3>
+            <div class="stats-grid compact">
+              <div class="stat-card"><div class="stat-icon green">🚀</div><div class="stat-body"><span class="stat-label">Best Typing Speed</span><strong id="pg-best-wpm" class="stat-value">0 WPM</strong></div></div>
+              <div class="stat-card"><div class="stat-icon amber">🎯</div><div class="stat-body"><span class="stat-label">Best Accuracy</span><strong id="pg-best-acc" class="stat-value">0%</strong></div></div>
+              <div class="stat-card"><div class="stat-icon teal">🎮</div><div class="stat-body"><span class="stat-label">Best Challenge Score</span><strong id="pg-best-ch" class="stat-value">0 pts</strong></div></div>
+              <div class="stat-card"><div class="stat-icon coral">⭐</div><div class="stat-body"><span class="stat-label">Stars Earned</span><strong id="pg-stars" class="stat-value">0</strong></div></div>
+            </div>
+
+            <!-- Mastery Overview -->
+            <div class="compare-grid">
+              <div class="info-box">
+                <div class="box-head-inline">
+                  <h4>Alphabet Mastery</h4>
+                  <span id="pg-alpha-count" class="pill-badge small">0 / 26</span>
+                </div>
+                <div id="pg-alpha-bar-wrap" class="progress-track"><div id="pg-alpha-bar" class="progress-fill" style="width: 0%"></div></div>
+                <div id="pg-alpha-chips" class="mini-chip-grid"></div>
+              </div>
+              <div class="info-box">
+                <div class="box-head-inline">
+                  <h4>Number Mastery</h4>
+                  <span id="pg-num-count" class="pill-badge small">0 / 10</span>
+                </div>
+                <div class="progress-track"><div id="pg-num-bar" class="progress-fill amber" style="width: 0%"></div></div>
+                <div id="pg-num-chips" class="mini-chip-grid"></div>
+              </div>
+            </div>
+
+            <!-- Badges -->
+            <h3 class="sub-heading">Achievement Badges</h3>
+            <div id="pg-badges-grid" class="badges-grid"></div>
+
+            <!-- Recent Typing History -->
+            <h3 class="sub-heading">Recent Typing Tests</h3>
+            <div class="table-wrap">
+              <table class="history-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Level</th>
+                    <th>Lesson</th>
+                    <th>WPM</th>
+                    <th>Accuracy</th>
+                    <th>Errors</th>
+                  </tr>
+                </thead>
+                <tbody id="pg-history-tbody">
+                  <tr><td colspan="6" class="empty-cell">No typing tests completed yet. Try Typing Practice to record your first score!</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+      </main>
+
+      <footer class="app-footer">
+        <span><strong>Typing Master</strong> &bull; Learn. Practice. Type Like a Pro.</span>
+        <span>100% Offline &bull; LocalStorage Saved &bull; English &amp; मराठी</span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="mobile-bottom-nav" aria-label="Quick navigation">
+    <button type="button" class="bnav-item active" data-nav="dashboard"><span aria-hidden="true">🏠</span><span>Home</span></button>
+    <button type="button" class="bnav-item" data-nav="learn"><span aria-hidden="true">⌨️</span><span>Keys</span></button>
+    <button type="button" class="bnav-item" data-nav="alphabet"><span aria-hidden="true">🔤</span><span>ABC</span></button>
+    <button type="button" class="bnav-item" data-nav="typing"><span aria-hidden="true">⏱️</span><span>Type</span></button>
+    <button type="button" class="bnav-item" data-nav="challenge"><span aria-hidden="true">🎯</span><span>Play</span></button>
+  </nav>
+
+  <!-- Reset Confirmation Modal -->
+  <div id="confirm-modal" class="modal-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="modal-card notebook-card">
+      <h3 id="confirm-title">Reset All Progress?</h3>
+      <p>This will permanently clear all completed lessons, mastered letters &amp; numbers, high scores, badges, practice time, and typing history from this browser.</p>
+      <div class="modal-actions">
+        <button type="button" id="confirm-cancel-btn" class="btn btn-secondary">Cancel</button>
+        <button type="button" id="confirm-ok-btn" class="btn btn-danger">Yes, Reset Everything</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Scripts (deferred, vanilla ES6+, zero external dependencies) -->
+  <script src="./js/audio.js"></script>
+  <script src="./js/progress.js"></script>
+  <script src="./js/keyboard.js"></script>
+  <script src="./js/lessons.js"></script>
+  <script src="./js/typing.js"></script>
+  <script src="./js/challenges.js"></script>
+  <script src="./js/shortcuts.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

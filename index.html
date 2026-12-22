@@ -597,7 +597,7 @@
         <button type="button" class="cat-pill" data-cat="educational" aria-pressed="false">Educational</button>
         <button type="button" class="cat-pill" data-cat="driving" aria-pressed="false">Driving</button>
       </div>
-      <p id="results-count" class="results-count" role="status" aria-live="polite">Showing 6 of 6 games</p>
+      <p id="results-count" class="results-count" role="status" aria-live="polite">Showing 7 of 7 games</p>
     </section>
 
     <section id="games-grid" class="games-grid" aria-label="Available games">
@@ -720,6 +720,26 @@
         </ul>
         <a class="btn play-btn" href="./vehicle-parking/index.html" data-play-game="vehicle-parking" aria-labelledby="play-vehicle-parking game-vehicle-parking"><span id="play-vehicle-parking">Play</span></a>
       </article>
+
+      <article class="game-card" data-game-id="typing-master" data-category="educational" data-search="typing master keyboard learn practice speed wpm accuracy shortcuts alphabet numbers marathi english educational">
+        <div class="binder-holes" aria-hidden="true"><span></span><span></span></div>
+        <div class="game-head">
+          <img class="game-icon" src="./TypingMaster/assets/images/logo.svg" alt="" width="44" height="44" loading="lazy">
+          <div class="game-title-wrap">
+            <h2 class="game-title" id="game-typing-master">Typing Master</h2>
+            <div class="badge-row">
+              <span class="badge badge-cat">Educational</span>
+              <span class="badge">New</span>
+            </div>
+          </div>
+        </div>
+        <p class="game-desc">Learn laptop keyboard keys, practice typing, improve speed, and master keyboard shortcuts.</p>
+        <ul class="game-meta">
+          <li><strong>Platforms:</strong> Desktop &bull; Laptop &bull; Tablet &bull; Mobile</li>
+          <li><strong>Controls:</strong> Physical keyboard detection &amp; touch-friendly virtual keys</li>
+        </ul>
+        <a class="btn play-btn" href="./TypingMaster/index.html" data-play-game="typing-master" aria-labelledby="play-typing-master game-typing-master"><span id="play-typing-master">Play</span></a>
+      </article>
     </section>
 
     <section id="empty-state" class="empty-state notebook-sheet" hidden>
@@ -744,7 +764,8 @@
         "memory-match": { title: "Memory Match", href: "./memory-match/index.html", icon: "./memory-match/icons/icon-192.png" },
         "paper-plane-adventure": { title: "Paper Plane Adventure", href: "./paper-plane-adventure/index.html", icon: "./paper-plane-adventure/icons/icon-192.png" },
         "dots-and-boxes": { title: "Dots & Boxes", href: "./dots-and-boxes/index.html", icon: "./dots-and-boxes/icons/icon-192.png" },
-        "vehicle-parking": { title: "Vehicle Parking", href: "./vehicle-parking/index.html", icon: "./vehicle-parking/icons/icon-192.png" }
+        "vehicle-parking": { title: "Vehicle Parking", href: "./vehicle-parking/index.html", icon: "./vehicle-parking/icons/icon-192.png" },
+        "typing-master": { title: "Typing Master", href: "./TypingMaster/index.html", icon: "./TypingMaster/assets/images/logo.svg" }
       };
 
       const isStandalone = window.GPG && window.GPG.isStandalone

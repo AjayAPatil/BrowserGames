@@ -7,7 +7,8 @@ const GAMES = [
   { id: "memory-match", path: "memory-match/index.html", title: /Memory Match/i },
   { id: "paper-plane-adventure", path: "paper-plane-adventure/index.html", title: /Paper Plane/i },
   { id: "dots-and-boxes", path: "dots-and-boxes/index.html", title: /Dots/i },
-  { id: "vehicle-parking", path: "vehicle-parking/index.html", title: /Vehicle Parking|Parking/i }
+  { id: "vehicle-parking", path: "vehicle-parking/index.html", title: /Vehicle Parking|Parking/i },
+  { id: "typing-master", path: "TypingMaster/index.html", title: /Typing Master/i }
 ];
 
 function attachErrorWatchers(page) {
@@ -23,25 +24,25 @@ function attachErrorWatchers(page) {
 }
 
 test.describe("Homepage", () => {
-  test("loads all 6 games with zero 404s, zero JS errors, and working search/filter/recent", async ({ page }) => {
+  test("loads all 7 games with zero 404s, zero JS errors, and working search/filter/recent", async ({ page }) => {
     const { pageErrors, failedRequests } = attachErrorWatchers(page);
     await page.goto("index.html", { waitUntil: "networkidle" });
 
     await expect(page).toHaveTitle(/Graph Paper Games/i);
-    await expect(page.locator(".game-card")).toHaveCount(6);
+    await expect(page.locator(".game-card")).toHaveCount(7);
 
     // Search filters games
     await page.fill("#game-search", "parking");
     await expect(page.locator(".game-card:visible")).toHaveCount(1);
-    await expect(page.locator('#results-count')).toContainText("Showing 1 of 6");
+    await expect(page.locator('#results-count')).toContainText("Showing 1 of 7");
     await page.click("#clear-search-btn");
-    await expect(page.locator(".game-card:visible")).toHaveCount(6);
+    await expect(page.locator(".game-card:visible")).toHaveCount(7);
 
     // Category filter works
     await page.click('.cat-pill[data-cat="arcade"]');
     await expect(page.locator(".game-card:visible")).toHaveCount(2);
     await page.click('.cat-pill[data-cat="all"]');
-    await expect(page.locator(".game-card:visible")).toHaveCount(6);
+    await expect(page.locator(".game-card:visible")).toHaveCount(7);
 
     // No unintended horizontal scroll
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -67,12 +68,12 @@ test.describe("Homepage", () => {
       localStorage.setItem("gpg-recent-games-v1", "{not-valid-json");
     });
     await page.goto("index.html", { waitUntil: "networkidle" });
-    await expect(page.locator(".game-card")).toHaveCount(6);
+    await expect(page.locator(".game-card")).toHaveCount(7);
     expect(pageErrors).toEqual([]);
   });
 });
 
-test.describe("All six games smoke, refresh & corruption resilience", () => {
+test.describe("All seven games smoke, refresh & corruption resilience", () => {
   for (const game of GAMES) {
     test(`${game.id}: loads cleanly without 404s, JS errors, or horizontal scroll`, async ({ page }) => {
       const { pageErrors, failedRequests } = attachErrorWatchers(page);
@@ -100,7 +101,8 @@ test.describe("All six games smoke, refresh & corruption resilience", () => {
           ["gpg_memory_match_v1", '{"bestRecords":{"easy":{"bestStars":99,"bestTime":"bad"}}}'],
           ["paper_plane_adventure_v1", '{"bestScores":[]}'],
           ["dots_and_boxes_v1", '{"settings":{"boardSize":"4"},"stats":"bad"}'],
-          ["gpg_vehicle_parking_v1", '{"unlockedLevel":"abc","levelRecords":{"1":null},"stats":{"totalPlayed":"x"}}']
+          ["gpg_vehicle_parking_v1", '{"unlockedLevel":"abc","levelRecords":{"1":null},"stats":{"totalPlayed":"x"}}'],
+          ["typing_master_v1", '{"stars":"NaN","alphabet":"bad","history":null,"settings":[]}']
         ];
         for (const [k, v] of badValues) localStorage.setItem(k, v);
       });
@@ -425,7 +427,7 @@ test.describe("PWA & Offline Launch", () => {
 
     await context.setOffline(true);
     await page.reload({ waitUntil: "domcontentloaded" });
-    await expect(page.locator(".game-card")).toHaveCount(6);
+    await expect(page.locator(".game-card")).toHaveCount(7);
     await context.setOffline(false);
   });
 

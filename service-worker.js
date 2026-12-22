@@ -15,7 +15,8 @@ const GAME_SCOPE_PREFIXES = [
   "./memory-match/",
   "./paper-plane-adventure/",
   "./dots-and-boxes/",
-  "./vehicle-parking/"
+  "./vehicle-parking/",
+  "./TypingMaster/"
 ].map((rel) => new URL(rel, self.registration.scope).pathname);
 
 // Essential assets: install fails if any of these cannot be cached.
@@ -44,7 +45,8 @@ const OPTIONAL_ASSETS = [
   "./memory-match/icons/icon-192.png",
   "./paper-plane-adventure/icons/icon-192.png",
   "./dots-and-boxes/icons/icon-192.png",
-  "./vehicle-parking/icons/icon-192.png"
+  "./vehicle-parking/icons/icon-192.png",
+  "./TypingMaster/assets/images/logo.svg"
 ];
 
 function createOfflineResponse() {
