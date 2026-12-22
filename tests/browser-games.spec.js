@@ -232,15 +232,15 @@ test.describe("Gameplay state verification", () => {
     expect(pageErrors).toEqual([]);
   });
 
-  test("Vehicle Parking: start level, steer/accelerate updates HUD, pause & restart", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name === "mobile-chromium", "Vehicle Parking uses landscape layout on mobile");
+  test("Vehicle Parking: start level, steer/accelerate updates HUD, pause & restart", async ({ page }) => {
     const { pageErrors } = attachErrorWatchers(page);
     await page.goto("vehicle-parking/index.html", { waitUntil: "networkidle" });
 
     await page.click("#btn-play");
     await expect(page.locator("#hud")).toBeVisible();
+    await expect(page.locator("#rotate-overlay")).toBeHidden();
 
-    // Hold accelerate briefly and confirm timer advances
+    // Hold accelerate briefly and confirm timer & speed advance
     await page.keyboard.down("ArrowUp");
     await page.waitForTimeout(1150);
     await page.keyboard.up("ArrowUp");
@@ -250,6 +250,165 @@ test.describe("Gameplay state verification", () => {
     await expect(page.locator("#pause-modal")).toBeVisible();
     await page.click("#btn-resume");
     await expect(page.locator("#pause-modal")).toBeHidden();
+    expect(pageErrors).toEqual([]);
+  });
+
+  test("Vehicle Parking: full keyboard controls, brake/reverse, handbrake, pause, reset & sensitivity", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop-chromium", "Desktop keyboard test");
+    const { pageErrors } = attachErrorWatchers(page);
+    await page.goto("vehicle-parking/index.html", { waitUntil: "networkidle" });
+    await page.click("#btn-play");
+    await expect(page.locator("#hud")).toBeVisible();
+
+    const startState = await page.evaluate(() => window.__GPVP__.getState());
+    expect(startState.gear).toBe("N");
+
+    // W + D simultaneous accelerate & steer right
+    await page.keyboard.down("KeyW");
+    await page.keyboard.down("KeyD");
+    await page.waitForTimeout(600);
+    const driveState = await page.evaluate(() => window.__GPVP__.getState());
+    expect(driveState.player.speed).toBeGreaterThan(20);
+    expect(driveState.player.steerAngle).toBeGreaterThan(0.05);
+    expect(driveState.gear).toBe("D");
+    expect(driveState.kmh).toBeGreaterThan(0);
+
+    // Confirm arrow keys/space don't scroll page
+    const scrollY = await page.evaluate(() => window.scrollY);
+    expect(scrollY).toBe(0);
+
+    // Release steering; wheel should self-center naturally
+    await page.keyboard.up("KeyD");
+    await page.waitForTimeout(550);
+    const centeredState = await page.evaluate(() => window.__GPVP__.getState());
+    expect(Math.abs(centeredState.player.steerAngle)).toBeLessThan(driveState.player.steerAngle);
+
+    // Handbrake while moving stops quickly and engages brake
+    await page.keyboard.up("KeyW");
+    await page.keyboard.down("Space");
+    await page.waitForTimeout(700);
+    const hbState = await page.evaluate(() => window.__GPVP__.getState());
+    expect(Math.abs(hbState.player.speed)).toBeLessThan(20);
+    expect(hbState.player.handbrake).toBe(true);
+    await page.keyboard.up("Space");
+
+    // Confirm P gear displays when handbrake engaged while stopped
+    await page.keyboard.down("Space");
+    await page.waitForTimeout(200);
+    const parkState = await page.evaluate(() => window.__GPVP__.getState());
+    expect(parkState.gear).toBe("P");
+    await page.keyboard.up("Space");
+
+    // Brake/Reverse (ArrowDown) accelerates in reverse and shows R gear
+    await page.keyboard.down("ArrowDown");
+    await page.waitForTimeout(650);
+    const revState = await page.evaluate(() => window.__GPVP__.getState());
+    expect(revState.player.speed).toBeLessThan(-10);
+    expect(revState.gear).toBe("R");
+    await page.keyboard.up("ArrowDown");
+
+    // Pause with P key and verify vehicle does NOT move while paused
+    await page.keyboard.press("KeyP");
+    await expect(page.locator("#pause-modal")).toBeVisible();
+    const pausedBefore = await page.evaluate(() => window.__GPVP__.getState());
+    await page.waitForTimeout(300);
+    const pausedAfter = await page.evaluate(() => window.__GPVP__.getState());
+    expect(pausedAfter.player.x).toBe(pausedBefore.player.x);
+    expect(pausedAfter.player.y).toBe(pausedBefore.player.y);
+
+    // Adjust steering sensitivity & toggle steering mode inside pause modal
+    await page.fill("#ctrl-sens-range", "1.3");
+    await page.locator("#ctrl-sens-range").dispatchEvent("input");
+    const sensState = await page.evaluate(() => window.__GPVP__.getState());
+    expect(sensState.steerSensitivity).toBeCloseTo(1.3, 2);
+
+    // Resume with P key
+    await page.keyboard.press("KeyP");
+    await expect(page.locator("#pause-modal")).toBeHidden();
+
+    // Pause with Escape and resume with Escape
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#pause-modal")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#pause-modal")).toBeHidden();
+
+    // Reset with R key returns vehicle to spawn
+    await page.keyboard.press("KeyR");
+    await page.waitForTimeout(120);
+    const resetState = await page.evaluate(() => window.__GPVP__.getState());
+    expect(resetState.player.x).toBeCloseTo(startState.player.x, 1);
+    expect(resetState.player.y).toBeCloseTo(startState.player.y, 1);
+    expect(resetState.player.speed).toBe(0);
+
+    expect(pageErrors).toEqual([]);
+  });
+
+  test("Vehicle Parking: steering wheel, pedals, multitouch & bounds in portrait and landscape", async ({ page }) => {
+    const { pageErrors } = attachErrorWatchers(page);
+    await page.goto("vehicle-parking/index.html", { waitUntil: "networkidle" });
+    await page.click("#btn-play");
+    await expect(page.locator("#hud")).toBeVisible();
+    await expect(page.locator("#steering-wheel")).toBeVisible();
+    await expect(page.locator("#pedal-gas")).toBeVisible();
+    await expect(page.locator("#pedal-brake")).toBeVisible();
+    await expect(page.locator("#btn-handbrake")).toBeVisible();
+    await expect(page.locator("#rotate-overlay")).toBeHidden();
+
+    // Ensure every control fits completely inside the visible viewport
+    const vp = page.viewportSize();
+    for (const sel of ["#steering-wheel", "#pedal-gas", "#pedal-brake", "#btn-handbrake", "#hud-pause-btn", "#hud-restart-btn"]) {
+      const box = await page.locator(sel).boundingBox();
+      expect(box, `${sel} bounding box missing`).not.toBeNull();
+      expect(box.x, `${sel} clipped left`).toBeGreaterThanOrEqual(-1);
+      expect(box.y, `${sel} clipped top`).toBeGreaterThanOrEqual(-1);
+      expect(box.x + box.width, `${sel} clipped right`).toBeLessThanOrEqual(vp.width + 1);
+      expect(box.y + box.height, `${sel} clipped bottom`).toBeLessThanOrEqual(vp.height + 1);
+    }
+
+    // Simultaneous multitouch: drag steering wheel + press gas pedal using Pointer Events
+    const results = await page.evaluate(async () => {
+      const wheel = document.getElementById("steering-wheel");
+      const gas = document.getElementById("pedal-gas");
+      const wRect = wheel.getBoundingClientRect();
+      const gRect = gas.getBoundingClientRect();
+      const cx = wRect.left + wRect.width / 2;
+      const cy = wRect.top + wRect.height / 2;
+      const r = wRect.width * 0.38;
+
+      // Start pointer 1 on top of steering wheel
+      wheel.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 101, clientX: cx, clientY: cy - r, bubbles: true, cancelable: true }));
+      // Start pointer 2 on gas pedal simultaneously
+      gas.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 102, clientX: gRect.left + gRect.width / 2, clientY: gRect.top + gRect.height / 2, bubbles: true, cancelable: true }));
+      // Rotate steering wheel clockwise (right)
+      wheel.dispatchEvent(new PointerEvent("pointermove", { pointerId: 101, clientX: cx + r * 0.85, clientY: cy - r * 0.5, bubbles: true, cancelable: true }));
+
+      await new Promise((res) => setTimeout(res, 450));
+      const mid = window.__GPVP__.getState();
+
+      // Release both pointers
+      wheel.dispatchEvent(new PointerEvent("pointerup", { pointerId: 101, clientX: cx + r * 0.85, clientY: cy - r * 0.5, bubbles: true }));
+      gas.dispatchEvent(new PointerEvent("pointerup", { pointerId: 102, clientX: gRect.left + gRect.width / 2, clientY: gRect.top + gRect.height / 2, bubbles: true }));
+
+      await new Promise((res) => setTimeout(res, 350));
+      const after = window.__GPVP__.getState();
+      return { mid, after };
+    });
+
+    expect(results.mid.input.forward).toBe(true);
+    expect(results.mid.player.speed).toBeGreaterThan(10);
+    expect(results.mid.wheelValue).toBeGreaterThan(0.15);
+    expect(results.mid.player.steerAngle).toBeGreaterThan(0.05);
+    expect(results.after.input.forward).toBe(false);
+    expect(Math.abs(results.after.wheelValue)).toBeLessThan(Math.abs(results.mid.wheelValue));
+
+    // Toggle wheel -> buttons -> wheel inside pause menu
+    await page.click("#hud-pause-btn");
+    await page.click("#btn-pause-steer-mode");
+    await expect(page.locator("#steer-buttons-wrap")).toBeVisible();
+    await page.click("#btn-pause-steer-mode");
+    await expect(page.locator("#steering-wheel-wrap")).toBeVisible();
+    await page.click("#btn-resume");
+
     expect(pageErrors).toEqual([]);
   });
 });

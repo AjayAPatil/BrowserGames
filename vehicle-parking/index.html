@@ -20,8 +20,8 @@
   <!-- Screen-reader live status announcements -->
   <div id="sr-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
-  <!-- Portrait Orientation Overlay (shown on mobile portrait) -->
-  <div id="rotate-overlay" class="rotate-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="rotate-title">
+  <!-- Portrait Orientation Overlay (kept hidden; portrait gameplay is supported natively) -->
+  <div id="rotate-overlay" class="rotate-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="rotate-title" aria-hidden="true">
     <div class="rotate-card">
       <div class="rotate-art">
         <img src="./assets/images/rotate-device.svg" alt="Rotate device illustration" width="160" height="160" class="rotate-svg">
@@ -44,10 +44,10 @@
           <button type="button" id="hud-home-btn" class="hud-icon-btn" title="Main Menu" aria-label="Main Menu">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 10v10h14V10"/></svg>
           </button>
-          <button type="button" id="hud-pause-btn" class="hud-icon-btn" title="Pause (Esc)" aria-label="Pause game">
+          <button type="button" id="hud-pause-btn" class="hud-icon-btn" title="Pause / Resume (P / Esc)" aria-label="Pause game">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><rect x="6" y="4" width="4.5" height="16" rx="1.2"/><rect x="13.5" y="4" width="4.5" height="16" rx="1.2"/></svg>
           </button>
-          <button type="button" id="hud-restart-btn" class="hud-icon-btn" title="Restart Level (R)" aria-label="Restart level">
+          <button type="button" id="hud-restart-btn" class="hud-icon-btn" title="Reset Vehicle (R)" aria-label="Reset vehicle">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
           </button>
           <div class="hud-pill hud-level-pill">
@@ -100,49 +100,95 @@
         </div>
       </div>
 
-      <!-- Live Telemetry Bar (compact bottom-center) -->
+      <!-- Live Telemetry Bar (speedometer + PRND gear strip + distance/alignment) -->
       <div class="hud-telemetry" aria-hidden="true">
-        <span class="tele-chip" id="tele-gear">N</span>
-        <span class="tele-chip mono" id="tele-speed">0 km/h</span>
-        <span class="tele-chip mono" id="tele-dist">-- m</span>
-        <span class="tele-chip mono" id="tele-align">--°</span>
+        <div class="gear-strip" id="tele-gear-strip">
+          <span class="gear-pip" data-gear="P">P</span>
+          <span class="gear-pip" data-gear="R">R</span>
+          <span class="gear-pip active" data-gear="N">N</span>
+          <span class="gear-pip" data-gear="D">D</span>
+        </div>
+        <span class="tele-chip tele-gear-single sr-only" id="tele-gear">N</span>
+        <div class="tele-chip tele-speed-chip">
+          <strong class="mono" id="tele-speed">0 KM/H</strong>
+          <span class="speed-track"><span class="speed-fill" id="tele-speed-fill"></span></span>
+        </div>
+        <span class="tele-chip tele-hb-chip hidden" id="tele-hb-chip">HB</span>
+        <span class="tele-chip mono tele-extra-chip" id="tele-dist">-- m</span>
+        <span class="tele-chip mono tele-extra-chip" id="tele-align">--°</span>
       </div>
 
       <!-- Ergonomic On-Screen Driving Controls -->
       <div class="drive-controls" id="drive-controls">
-        <!-- Left side: Steering -->
+        <!-- Left side: Virtual Steering Wheel (Option A) or Steer Buttons -->
         <div class="ctrl-cluster ctrl-steer">
-          <button type="button" class="drive-btn steer-btn" data-control="left" aria-label="Steer Left">
-            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-            <span>LEFT</span>
-          </button>
-          <button type="button" class="drive-btn steer-btn" data-control="right" aria-label="Steer Right">
-            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-            <span>RIGHT</span>
-          </button>
+          <div class="wheel-wrap" id="steering-wheel-wrap">
+            <div class="wheel-arc" aria-hidden="true">
+              <span class="wheel-angle-badge mono" id="wheel-angle-badge">0°</span>
+            </div>
+            <div class="steering-wheel" id="steering-wheel" role="slider" tabindex="-1"
+                 aria-label="Steering wheel" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0">
+              <svg viewBox="0 0 120 120" class="wheel-svg" aria-hidden="true">
+                <!-- Outer tire rim -->
+                <circle cx="60" cy="60" r="49" fill="none" stroke="#1d2b53" stroke-width="14"/>
+                <circle cx="60" cy="60" r="49" fill="none" stroke="#3c5178" stroke-width="9"/>
+                <circle cx="60" cy="60" r="49" fill="none" stroke="#5b7189" stroke-width="2" stroke-dasharray="6 8" opacity="0.5"/>
+                <!-- Grip ribs left/right -->
+                <path d="M18 39 A49 49 0 0 0 18 81" fill="none" stroke="#1d2b53" stroke-width="15" stroke-linecap="round" opacity="0.45"/>
+                <path d="M102 39 A49 49 0 0 1 102 81" fill="none" stroke="#1d2b53" stroke-width="15" stroke-linecap="round" opacity="0.45"/>
+                <!-- Top-center marker stripe -->
+                <rect x="55" y="4" width="10" height="16" rx="3" fill="#e4572e" stroke="#1d2b53" stroke-width="2"/>
+                <!-- 3 Spokes -->
+                <path d="M16 56 L46 56 L46 66 L16 66 Z" fill="#ebf3fa" stroke="#1d2b53" stroke-width="2.5" stroke-linejoin="round"/>
+                <path d="M74 56 L104 56 L104 66 L74 66 Z" fill="#ebf3fa" stroke="#1d2b53" stroke-width="2.5" stroke-linejoin="round"/>
+                <path d="M53 72 L67 72 L65 106 L55 106 Z" fill="#ebf3fa" stroke="#1d2b53" stroke-width="2.5" stroke-linejoin="round"/>
+                <!-- Center hub -->
+                <circle cx="60" cy="60" r="19" fill="#ffffff" stroke="#1d2b53" stroke-width="3.5"/>
+                <circle cx="60" cy="60" r="13" fill="#e3f0ff" stroke="#2368c9" stroke-width="2"/>
+                <text x="60" y="64" text-anchor="middle" font-size="10" font-weight="900" fill="#1d2b53" font-family="Trebuchet MS, sans-serif">GP</text>
+              </svg>
+            </div>
+            <span class="wheel-caption">STEER</span>
+          </div>
+
+          <div class="steer-buttons-wrap hidden" id="steer-buttons-wrap">
+            <button type="button" class="drive-btn steer-btn" data-control="left" aria-label="Steer Left">
+              <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+              <span>LEFT</span>
+            </button>
+            <button type="button" class="drive-btn steer-btn" data-control="right" aria-label="Steer Right">
+              <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+              <span>RIGHT</span>
+            </button>
+          </div>
         </div>
 
         <!-- Desktop keyboard hint -->
         <div class="kb-hint" aria-hidden="true">
-          <kbd>W</kbd>/<kbd>↑</kbd> Drive · <kbd>S</kbd>/<kbd>↓</kbd> Rev · <kbd>A</kbd><kbd>D</kbd>/<kbd>←</kbd><kbd>→</kbd> Steer · <kbd>Space</kbd> Brake · <kbd>R</kbd> Reset
+          <kbd>W</kbd>/<kbd>↑</kbd> Accel · <kbd>S</kbd>/<kbd>↓</kbd> Brake/Rev · <kbd>A</kbd><kbd>D</kbd>/<kbd>←</kbd><kbd>→</kbd> Steer · <kbd>Space</kbd> Handbrake · <kbd>R</kbd> Reset · <kbd>P</kbd> Pause · <kbd>ESC</kbd> Menu
         </div>
 
-        <!-- Right side: Pedals -->
+        <!-- Right side: Handbrake + Driving Pedals (Option B) -->
         <div class="ctrl-cluster ctrl-pedals">
-          <button type="button" class="drive-btn brake-btn" data-control="brake" aria-label="Brake">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><rect x="9" y="9" width="6" height="6" rx="1" fill="currentColor"/></svg>
-            <span>BRAKE</span>
+          <button type="button" class="drive-btn handbrake-btn" id="btn-handbrake" data-control="handbrake" aria-label="Handbrake">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="7.5"/>
+              <path d="M9.8 15.5V8.5h2.6a2.1 2.1 0 0 1 0 4.2H9.8"/>
+              <path d="M3.5 8.5a10 10 0 0 0 0 7" stroke-width="2"/>
+              <path d="M20.5 8.5a10 10 0 0 1 0 7" stroke-width="2"/>
+            </svg>
+            <span>PARK</span>
           </button>
-          <div class="pedal-stack">
-            <button type="button" class="drive-btn accel-btn" data-control="forward" aria-label="Accelerate Forward">
-              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
-              <span>FWD</span>
-            </button>
-            <button type="button" class="drive-btn rev-btn" data-control="reverse" aria-label="Reverse">
-              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-              <span>REV</span>
-            </button>
-          </div>
+
+          <button type="button" class="drive-btn pedal-btn pedal-brake" id="pedal-brake" data-control="brakeRev" aria-label="Brake and Reverse Pedal">
+            <span class="pedal-ribs" aria-hidden="true"><span></span><span></span><span></span></span>
+            <span class="pedal-label">BRAKE<br><small>REV</small></span>
+          </button>
+
+          <button type="button" class="drive-btn pedal-btn pedal-gas" id="pedal-gas" data-control="forward" aria-label="Accelerator Pedal">
+            <span class="pedal-ribs" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+            <span class="pedal-label">GAS<br><small>ACCEL</small></span>
+          </button>
         </div>
       </div>
     </div>
@@ -255,6 +301,7 @@
           <button type="button" id="btn-open-howto" class="link-btn">How to Play</button>
           <button type="button" id="btn-open-stats" class="link-btn">Statistics</button>
           <button type="button" id="btn-toggle-guide-menu" class="link-btn">Guide: <strong id="menu-guide-val">ON</strong></button>
+          <button type="button" id="btn-toggle-steer-menu" class="link-btn">Steer: <strong id="menu-steer-val">Wheel</strong></button>
           <button type="button" id="pwa-install-btn" class="link-btn" hidden>⬇ Install App</button>
           <a href="../index.html" class="link-btn home-link">← Graph Paper Games</a>
         </div>
@@ -312,16 +359,16 @@
           <button type="button" class="close-btn" data-close-modal="howto-modal" aria-label="Close">×</button>
         </div>
         <div class="howto-grid">
-          <div class="howto-card"><strong>1. Accelerate</strong><span>Hold <kbd>W</kbd> / <kbd>↑</kbd> or tap <b>FWD</b> to move forward smoothly.</span></div>
-          <div class="howto-card"><strong>2. Reverse</strong><span>Hold <kbd>S</kbd> / <kbd>↓</kbd> or tap <b>REV</b> to back up carefully.</span></div>
-          <div class="howto-card"><strong>3. Steering</strong><span>Use <kbd>A</kbd>/<kbd>D</kbd>, <kbd>←</kbd>/<kbd>→</kbd> or <b>LEFT</b>/<b>RIGHT</b>. Wheels steer realistically only while rolling!</span></div>
-          <div class="howto-card"><strong>4. Braking</strong><span>Hold <kbd>Space</kbd> or <b>BRAKE</b> for a crisp stop and lit brake lamps.</span></div>
-          <div class="howto-card"><strong>5. Speed Control</strong><span>Slow down before tight turns and entering the green parking bay.</span></div>
-          <div class="howto-card"><strong>6. Avoid Obstacles</strong><span>Hitting parked cars, pillars, carts, or walls deducts points and adds time penalty.</span></div>
-          <div class="howto-card"><strong>7. Reverse Parking</strong><span>When backing up, steering swings the rear end into the turn — just like a real car.</span></div>
-          <div class="howto-card"><strong>8. Alignment</strong><span>Fit all 4 wheels inside the highlighted bay matching the painted direction arrow.</span></div>
-          <div class="howto-card"><strong>9. Hold Still</strong><span>Keep speed near zero inside the bay until the completion ring fills.</span></div>
-          <div class="howto-card"><strong>10. Earn 3 Stars</strong><span>Park cleanly with zero collisions, high alignment accuracy, and minimal gear shifts!</span></div>
+          <div class="howto-card"><strong>1. Accelerate</strong><span>Hold <kbd>W</kbd> / <kbd>↑</kbd> or the <b>GAS</b> pedal to accelerate smoothly forward.</span></div>
+          <div class="howto-card"><strong>2. Brake / Reverse</strong><span>Hold <kbd>S</kbd> / <kbd>↓</kbd> or the <b>BRAKE/REV</b> pedal to brake and smoothly reverse.</span></div>
+          <div class="howto-card"><strong>3. Steering</strong><span>Use <kbd>A</kbd>/<kbd>D</kbd>, <kbd>←</kbd>/<kbd>→</kbd>, or rotate the virtual <b>Steering Wheel</b> (switchable to buttons in Pause).</span></div>
+          <div class="howto-card"><strong>4. Handbrake</strong><span>Hold <kbd>Space</kbd> or <b>PARK</b> for a firm stop, parking lock, or controlled drift at speed.</span></div>
+          <div class="howto-card"><strong>5. Reset &amp; Pause</strong><span>Press <kbd>R</kbd> to reset the vehicle, <kbd>P</kbd> to pause/resume, or <kbd>ESC</kbd> for menu.</span></div>
+          <div class="howto-card"><strong>6. Speed &amp; Sensitivity</strong><span>Steering is speed-sensitive and self-centers naturally. Adjust sensitivity in the Pause menu.</span></div>
+          <div class="howto-card"><strong>7. Avoid Obstacles</strong><span>Hitting parked cars, pillars, carts, or walls deducts points and adds time penalty.</span></div>
+          <div class="howto-card"><strong>8. Reverse Parking</strong><span>When backing up, steering swings the rear end into the turn — just like a real car.</span></div>
+          <div class="howto-card"><strong>9. Alignment &amp; Hold</strong><span>Fit all 4 wheels inside the highlighted bay matching the arrow and stop until the ring fills.</span></div>
+          <div class="howto-card"><strong>10. Mobile Multitouch</strong><span>Works in both portrait and landscape — steer and hold pedals simultaneously!</span></div>
         </div>
         <div class="modal-actions">
           <button type="button" id="btn-start-tutorial" class="btn btn-primary">Launch Interactive Practice</button>
@@ -350,13 +397,26 @@
       <div class="notebook-sheet modal-sheet modal-compact">
         <h2 id="pause-title" class="center-title">Paused</h2>
         <p class="center-sub" id="pause-subtitle">Level 1 · Beginner Parking Lot</p>
+        <div class="pause-settings-box">
+          <div class="pause-slider-row">
+            <label for="ctrl-sens-range">Steer Sensitivity</label>
+            <strong class="mono" id="ctrl-sens-val">1.0×</strong>
+          </div>
+          <input type="range" id="ctrl-sens-range" class="sens-slider" min="0.5" max="1.5" step="0.05" value="1">
+          <div class="pause-toggle-row">
+            <button type="button" id="btn-pause-steer-mode" class="btn btn-secondary btn-sm">Steer: <strong id="pause-steer-val">Wheel</strong></button>
+            <button type="button" id="btn-pause-touch-ui" class="btn btn-secondary btn-sm">On-Screen: <strong id="pause-touch-val">ON</strong></button>
+          </div>
+        </div>
         <div class="pause-stack">
           <button type="button" id="btn-resume" class="btn btn-primary">Resume</button>
-          <button type="button" id="btn-pause-restart" class="btn btn-secondary">Restart Level</button>
-          <button type="button" id="btn-pause-guide" class="btn btn-secondary">Driving Guide: <strong id="pause-guide-val">ON</strong></button>
-          <button type="button" id="btn-pause-sound" class="btn btn-secondary">Sound: <strong id="pause-sound-val">ON</strong></button>
-          <button type="button" id="btn-pause-fs" class="btn btn-secondary">Toggle Fullscreen</button>
-          <button type="button" id="btn-pause-menu" class="btn btn-ghost">Main Menu</button>
+          <button type="button" id="btn-pause-restart" class="btn btn-secondary">Reset Vehicle</button>
+          <div class="pause-toggle-row">
+            <button type="button" id="btn-pause-guide" class="btn btn-secondary btn-sm">Guide: <strong id="pause-guide-val">ON</strong></button>
+            <button type="button" id="btn-pause-sound" class="btn btn-secondary btn-sm">Sound: <strong id="pause-sound-val">ON</strong></button>
+          </div>
+          <button type="button" id="btn-pause-fs" class="btn btn-secondary btn-sm">Toggle Fullscreen</button>
+          <button type="button" id="btn-pause-menu" class="btn btn-ghost btn-sm">Main Menu</button>
         </div>
       </div>
     </div>

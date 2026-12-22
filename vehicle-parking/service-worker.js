@@ -2,7 +2,7 @@
    Vehicle Parking — Offline Service Worker (subpath-safe)
    ============================================================================ */
 
-const CACHE_VERSION = "v2.0.0";
+const CACHE_VERSION = "v2.1.0";
 const CACHE_PREFIX = "gpg-vehicle-parking-";
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 

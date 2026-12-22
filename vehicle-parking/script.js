@@ -857,6 +857,9 @@
       difficulty: "easy",
       soundOn: true,
       guideOn: true,
+      steerMode: "wheel",       // "wheel" | "buttons"
+      steerSensitivity: 1.0,    // 0.5 .. 1.5
+      showOnScreenControls: true,
       unlockedLevel: 1,
       levelRecords: {}, // { [levelId]: { stars, bestScore, bestTime, completed } }
       stats: {
@@ -923,6 +926,22 @@
       if (parsed.guideOn !== undefined) {
         if (typeof parsed.guideOn === "boolean") out.guideOn = parsed.guideOn;
         else console.warn("[Vehicle Parking] Invalid guideOn in save:", parsed.guideOn);
+      }
+
+      if (parsed.steerMode !== undefined) {
+        if (parsed.steerMode === "wheel" || parsed.steerMode === "buttons") out.steerMode = parsed.steerMode;
+        else console.warn("[Vehicle Parking] Invalid steerMode in save:", parsed.steerMode);
+      }
+
+      if (parsed.steerSensitivity !== undefined) {
+        const s = Number(parsed.steerSensitivity);
+        if (Number.isFinite(s)) out.steerSensitivity = Math.max(0.5, Math.min(1.5, Math.round(s * 20) / 20));
+        else console.warn("[Vehicle Parking] Invalid steerSensitivity in save:", parsed.steerSensitivity);
+      }
+
+      if (parsed.showOnScreenControls !== undefined) {
+        if (typeof parsed.showOnScreenControls === "boolean") out.showOnScreenControls = parsed.showOnScreenControls;
+        else console.warn("[Vehicle Parking] Invalid showOnScreenControls in save:", parsed.showOnScreenControls);
       }
 
       if (parsed.unlockedLevel !== undefined) {
@@ -1706,11 +1725,27 @@
     tutStep: $("tut-step"),
     tutText: $("tut-text"),
     tutSkip: $("tut-skip-btn"),
+    gameShell: $("game-shell"),
     teleGear: $("tele-gear"),
+    teleGearStrip: $("tele-gear-strip"),
     teleSpeed: $("tele-speed"),
+    teleSpeedFill: $("tele-speed-fill"),
+    teleHbChip: $("tele-hb-chip"),
     teleDist: $("tele-dist"),
     teleAlign: $("tele-align"),
     driveControls: $("drive-controls"),
+    wheelWrap: $("steering-wheel-wrap"),
+    steeringWheel: $("steering-wheel"),
+    wheelAngleBadge: $("wheel-angle-badge"),
+    steerButtonsWrap: $("steer-buttons-wrap"),
+    btnToggleSteerMenu: $("btn-toggle-steer-menu"),
+    menuSteerVal: $("menu-steer-val"),
+    ctrlSensRange: $("ctrl-sens-range"),
+    ctrlSensVal: $("ctrl-sens-val"),
+    btnPauseSteerMode: $("btn-pause-steer-mode"),
+    pauseSteerVal: $("pause-steer-val"),
+    btnPauseTouchUi: $("btn-pause-touch-ui"),
+    pauseTouchVal: $("pause-touch-val"),
     menuScreen: $("menu-screen"),
     menuHeroCanvas: $("menu-hero-canvas"),
     menuStars: $("menu-total-stars"),
@@ -1784,12 +1819,22 @@
   let tutorialProgress = { fwd: 0, steer: 0, brake: 0, rev: 0 };
 
   let player = {
-    x: 200, y: 340, angle: 0, speed: 0, steerAngle: 0,
-    braking: false, reversing: false
+    x: 200, y: 340, angle: 0, speed: 0, lateralVel: 0, steerAngle: 0,
+    braking: false, reversing: false, handbrake: false
   };
 
-  const input = { left: false, right: false, forward: false, reverse: false, brake: false };
+  const MAX_WHEEL_DEG = 120;
+  const input = { left: false, right: false, forward: false, reverse: false, brake: false, brakeRev: false, handbrake: false };
+  const kbState = { left: false, right: false, forward: false, brakeRev: false, handbrake: false };
   const activePointers = new Map(); // pointerId -> controlName
+  const wheelState = { pointerId: null, active: false, value: 0, visualDeg: 0, lastAngle: 0 };
+  let revDelayTimer = 0;
+  let wasBrakingForward = false;
+  let skidMarks = []; // capped array of { x1, y1, x2, y2, alpha }
+  let lastWheelRenderDeg = 999;
+  let lastWheelBadgeText = "";
+  let cachedGearPips = [];
+  let cachedDriveBtns = [];
 
   let levelTime = 0;
   let remainingTime = 0;
@@ -1814,7 +1859,7 @@
   let hitsFlashTimer = null;
   let lastStatusText = "";
   let lastStatusClass = "status-badge hidden";
-  let hudCache = { score: "", hits: "", timer: "", warnTime: false, kmh: "", gear: "", gearCls: "", dist: "", align: "" };
+  let hudCache = { score: "", hits: "", timer: "", warnTime: false, kmh: "", speedPct: -1, gear: "", gearCls: "", hb: false, dist: "", align: "" };
   let worldDirty = true;
   let heroDirty = true;
   let previewDirty = true;
@@ -1907,8 +1952,9 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     // Reserve clean vertical margin during gameplay so top HUD & bottom controls stay clear
-    const padTop = screenState === "menu" ? 0 : (ch < 500 ? 46 : 58);
-    const padBottom = screenState === "menu" ? 0 : (ch < 500 ? 10 : 18);
+    const isPortrait = ch > cw;
+    const padTop = screenState === "menu" ? 0 : (isPortrait ? 84 : (ch < 500 ? 44 : 58));
+    const padBottom = screenState === "menu" ? 0 : (isPortrait ? 172 : (ch < 500 ? 12 : 24));
     const availW = Math.max(100, cw - 8);
     const availH = Math.max(100, ch - padTop - padBottom);
     const scale = Math.min(availW / WORLD_W, availH / WORLD_H);
@@ -1933,30 +1979,11 @@
   }
 
   function checkOrientation() {
-    const portrait = window.innerHeight > window.innerWidth;
-    const shouldBlock = portrait && isLikelyMobileOrNarrow();
-    portraitBlocked = shouldBlock;
-
-    if (shouldBlock) {
-      el.rotateOverlay.classList.remove("hidden");
-      clearAllInputs();
-      AudioEngine.stopEngine(true);
-      if (screenState === "playing") {
-        pausedByPortrait = true;
-        screenState = "paused";
-      }
-      worldDirty = true;
-    } else {
-      el.rotateOverlay.classList.add("hidden");
-      if (pausedByPortrait) {
-        pausedByPortrait = false;
-        if (el.pauseModal.classList.contains("hidden") && el.resultModal.classList.contains("hidden")) {
-          screenState = "playing";
-          lastFrameTs = performance.now();
-        }
-      }
-      resizeCanvas();
-    }
+    // Portrait and landscape are both supported natively — never block gameplay.
+    portraitBlocked = false;
+    pausedByPortrait = false;
+    if (el.rotateOverlay) el.rotateOverlay.classList.add("hidden");
+    resizeCanvas();
   }
 
   function showManualRotateHint() {
@@ -2008,22 +2035,126 @@
   }
 
   // ==================== INPUT HANDLING (ZERO STUCK CONTROLS) ====================
+  function updateWheelVisual(degAngle) {
+    const clamped = Math.max(-MAX_WHEEL_DEG, Math.min(MAX_WHEEL_DEG, degAngle));
+    const rounded = Math.round(clamped * 2) / 2;
+    if (el.steeringWheel && Math.abs(rounded - lastWheelRenderDeg) >= 0.25) {
+      lastWheelRenderDeg = rounded;
+      el.steeringWheel.style.transform = `rotate(${rounded}deg)`;
+      el.steeringWheel.setAttribute("aria-valuenow", String(Math.round((clamped / MAX_WHEEL_DEG) * 100)));
+    }
+    if (el.wheelAngleBadge) {
+      const displayDeg = Math.round(clamped);
+      const txt = displayDeg === 0 ? "0°" : (displayDeg > 0 ? `+${displayDeg}°` : `${displayDeg}°`);
+      if (txt !== lastWheelBadgeText) {
+        lastWheelBadgeText = txt;
+        el.wheelAngleBadge.textContent = txt;
+      }
+    }
+  }
+
+  function applyControlPreferences() {
+    const useWheel = save.steerMode !== "buttons";
+    if (el.wheelWrap) el.wheelWrap.classList.toggle("hidden", !useWheel);
+    if (el.steerButtonsWrap) el.steerButtonsWrap.classList.toggle("hidden", useWheel);
+    if (el.driveControls) {
+      el.driveControls.classList.toggle("controls-hidden", !save.showOnScreenControls);
+    }
+    if (el.menuSteerVal) el.menuSteerVal.textContent = useWheel ? "Wheel" : "Buttons";
+    if (el.pauseSteerVal) el.pauseSteerVal.textContent = useWheel ? "Wheel" : "Buttons";
+    if (el.pauseTouchVal) el.pauseTouchVal.textContent = save.showOnScreenControls ? "ON" : "OFF";
+    if (el.ctrlSensRange) el.ctrlSensRange.value = String(save.steerSensitivity);
+    if (el.ctrlSensVal) {
+      const s = save.steerSensitivity;
+      el.ctrlSensVal.textContent = `${Math.round(s * 20) % 2 === 0 ? s.toFixed(1) : s.toFixed(2)}×`;
+    }
+  }
+
+  function releaseWheelPointer() {
+    wheelState.pointerId = null;
+    wheelState.active = false;
+    if (el.steeringWheel) el.steeringWheel.classList.remove("active");
+  }
+
   function clearAllInputs() {
-    input.left = input.right = input.forward = input.reverse = input.brake = false;
+    input.left = input.right = input.forward = input.reverse = input.brake = input.brakeRev = input.handbrake = false;
     activePointers.clear();
-    el.driveControls.querySelectorAll(".drive-btn").forEach((b) => b.classList.remove("pressed"));
+    releaseWheelPointer();
+    wheelState.value = 0;
+    wheelState.visualDeg = 0;
+    updateWheelVisual(0);
+    cachedDriveBtns.forEach((b) => b.classList.remove("pressed"));
   }
 
   function syncInputVisuals() {
-    el.driveControls.querySelectorAll(".drive-btn").forEach((btn) => {
+    cachedDriveBtns.forEach((btn) => {
       const name = btn.dataset.control;
-      btn.classList.toggle("pressed", Boolean(input[name]));
+      let isPressed = false;
+      if (name === "brakeRev") isPressed = Boolean(input.brakeRev);
+      else if (name === "handbrake") isPressed = Boolean(input.handbrake);
+      else isPressed = Boolean(input[name]);
+      btn.classList.toggle("pressed", isPressed);
     });
   }
 
+  function bindSteeringWheel() {
+    const wheel = el.steeringWheel;
+    if (!wheel) return;
+
+    const getPointerAngle = (e) => {
+      const rect = wheel.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const dx = e.clientX - cx;
+      const dy = e.clientY - cy;
+      return { dx, dy, dist: Math.hypot(dx, dy), angle: Math.atan2(dy, dx) };
+    };
+
+    wheel.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      AudioEngine.unlock();
+      if (screenState !== "playing") return;
+      if (wheelState.pointerId !== null && wheelState.pointerId !== e.pointerId) return;
+      try { wheel.setPointerCapture(e.pointerId); } catch {}
+      const info = getPointerAngle(e);
+      wheelState.pointerId = e.pointerId;
+      wheelState.active = true;
+      wheelState.lastAngle = info.angle;
+      wheel.classList.add("active");
+      AudioEngine.steer();
+    });
+
+    wheel.addEventListener("pointermove", (e) => {
+      if (wheelState.pointerId !== e.pointerId || !wheelState.active) return;
+      if (screenState !== "playing") { releaseWheelPointer(); return; }
+      e.preventDefault();
+      const info = getPointerAngle(e);
+      if (info.dist < 8) return; // avoid angle jitter right at the exact center
+      const da = normalizeAngle(info.angle - wheelState.lastAngle);
+      wheelState.lastAngle = info.angle;
+      const nextDeg = Math.max(-MAX_WHEEL_DEG, Math.min(MAX_WHEEL_DEG, wheelState.visualDeg + (da * 180) / Math.PI));
+      wheelState.visualDeg = nextDeg;
+      wheelState.value = nextDeg / MAX_WHEEL_DEG;
+      updateWheelVisual(nextDeg);
+    });
+
+    const release = (e) => {
+      if (wheelState.pointerId === e.pointerId) {
+        releaseWheelPointer();
+      }
+    };
+    wheel.addEventListener("pointerup", release);
+    wheel.addEventListener("pointercancel", release);
+    wheel.addEventListener("lostpointercapture", release);
+    wheel.addEventListener("contextmenu", (e) => e.preventDefault());
+  }
+
   function bindTouchControls() {
-    const btns = el.driveControls.querySelectorAll(".drive-btn");
-    btns.forEach((btn) => {
+    cachedDriveBtns = Array.from(el.driveControls.querySelectorAll(".drive-btn"));
+    cachedGearPips = el.teleGearStrip ? Array.from(el.teleGearStrip.querySelectorAll(".gear-pip")) : [];
+    bindSteeringWheel();
+
+    cachedDriveBtns.forEach((btn) => {
       const ctrl = btn.dataset.control;
       btn.addEventListener("pointerdown", (e) => {
         e.preventDefault();
@@ -2050,20 +2181,25 @@
   }
 
   function recomputePointerInputs() {
-    // Only reset controls controlled via pointers; keep keys separate cleanly
     const activeSet = new Set(activePointers.values());
-    for (const key of Object.keys(input)) {
-      input[key] = activeSet.has(key) || kbState[key];
-    }
+    input.left = activeSet.has("left") || kbState.left;
+    input.right = activeSet.has("right") || kbState.right;
+    input.forward = activeSet.has("forward") || kbState.forward;
+    input.brakeRev = activeSet.has("brakeRev") || activeSet.has("reverse") || kbState.brakeRev;
+    input.handbrake = activeSet.has("handbrake") || activeSet.has("brake") || kbState.handbrake;
+    input.reverse = input.brakeRev;
+    input.brake = input.handbrake;
     syncInputVisuals();
   }
 
-  const kbState = { left: false, right: false, forward: false, reverse: false, brake: false };
-
   function handleKey(e, down) {
     const code = e.code;
+    const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : "";
+    const inputType = tag === "input" && e.target.type ? e.target.type.toLowerCase() : "";
+    const inTextControl = tag === "textarea" || tag === "select" || (tag === "input" && inputType !== "range");
+
     if (code === "Escape") {
-      if (down) {
+      if (down && !e.repeat) {
         if (e.defaultPrevented) return;
         if (!el.vehiclesModal.classList.contains("hidden")) { closeModal("vehicles-modal"); return; }
         if (!el.levelsModal.classList.contains("hidden")) { closeModal("levels-modal"); return; }
@@ -2071,26 +2207,40 @@
         if (!el.statsModal.classList.contains("hidden")) { closeModal("stats-modal"); return; }
         if (screenState === "playing") {
           pauseGame();
-        } else if (screenState === "paused" && !portraitBlocked) {
+        } else if (screenState === "paused") {
           resumeGame();
         }
       }
       return;
     }
 
-    if (down && (code === "KeyR") && (screenState === "playing" || screenState === "paused") && !portraitBlocked) {
-      restartLevel();
+    if (code === "KeyP" && !inTextControl) {
+      if (down && !e.repeat && (screenState === "playing" || screenState === "paused")) {
+        e.preventDefault();
+        if (screenState === "playing") pauseGame();
+        else resumeGame();
+      }
+      return;
+    }
+
+    if (code === "KeyR" && !inTextControl) {
+      if (down && !e.repeat && (screenState === "playing" || screenState === "paused")) {
+        e.preventDefault();
+        restartLevel();
+      }
       return;
     }
 
     let mapped = null;
     if (code === "KeyW" || code === "ArrowUp") mapped = "forward";
-    else if (code === "KeyS" || code === "ArrowDown") mapped = "reverse";
+    else if (code === "KeyS" || code === "ArrowDown") mapped = "brakeRev";
     else if (code === "KeyA" || code === "ArrowLeft") mapped = "left";
     else if (code === "KeyD" || code === "ArrowRight") mapped = "right";
-    else if (code === "Space") mapped = "brake";
+    else if (code === "Space") mapped = "handbrake";
 
     if (!mapped) return;
+    if (inTextControl) return;
+
     if (screenState === "playing") {
       e.preventDefault();
       if (down) AudioEngine.unlock();
@@ -2126,10 +2276,15 @@
       y: levelObj.spawn.y,
       angle: levelObj.spawn.angle,
       speed: 0,
+      lateralVel: 0,
       steerAngle: 0,
       braking: false,
-      reversing: false
+      reversing: false,
+      handbrake: false
     };
+    revDelayTimer = 0;
+    wasBrakingForward = false;
+    skidMarks = [];
 
     levelTime = 0;
     const baseTime = levelObj.timeLimit || 60;
@@ -2158,9 +2313,11 @@
       hitsFlashTimer = null;
     }
     el.hudHitsPill.classList.remove("danger-flash");
-    hudCache = { score: "", hits: "", timer: "", warnTime: false, kmh: "", gear: "", gearCls: "", dist: "", align: "" };
+    hudCache = { score: "", hits: "", timer: "", warnTime: false, kmh: "", speedPct: -1, gear: "", gearCls: "", hb: false, dist: "", align: "" };
     worldDirty = true;
     resetAllControls();
+    applyControlPreferences();
+    if (el.gameShell) el.gameShell.classList.add("is-driving");
 
     suggestedPath = computeSuggestedPath(levelObj, veh);
 
@@ -2209,6 +2366,8 @@
       ? "Interactive Practice"
       : `Level ${currentLevel.id} · ${env.name}`;
     syncSoundAndGuideLabels();
+    applyControlPreferences();
+    updateHudLive();
     worldDirty = true;
     openModal("pause-modal", { onEscape: () => { if (!portraitBlocked) resumeGame(); }, initialFocus: el.btnResume });
   }
@@ -2231,6 +2390,7 @@
       hitsFlashTimer = null;
     }
     el.hudHitsPill.classList.remove("danger-flash");
+    if (el.gameShell) el.gameShell.classList.remove("is-driving");
     resetAllControls();
     closeAllModals();
     el.hud.classList.add("hidden");
@@ -2421,10 +2581,10 @@
   // ==================== TUTORIAL PROGRESSION ====================
   function updateTutorialText() {
     const steps = [
-      "Hold Forward (W / ↑ or FWD) to drive out smoothly.",
-      "Steer Left or Right (A/D or ←/→) while moving.",
-      "Press Brake (Space or BRAKE) to come to a stop.",
-      "Hold Reverse (S / ↓ or REV) to back up briefly.",
+      "Hold Accelerate (W / ↑ or GAS pedal) to drive out smoothly.",
+      "Steer Left or Right (A/D, ←/→, or the Steering Wheel) while moving.",
+      "Hold Handbrake (Space or PARK) to come to a crisp stop.",
+      "Hold Brake / Reverse (S / ↓ or BRAKE/REV pedal) to back up briefly.",
       "Now pull smoothly inside the green P bay and stop!"
     ];
     el.tutStep.textContent = `${Math.min(5, tutorialStep + 1)}/5`;
@@ -2436,13 +2596,13 @@
     if (tutorialStep === 0 && input.forward && player.speed > 55) {
       tutorialProgress.fwd += dt;
       if (tutorialProgress.fwd > 0.45) { tutorialStep = 1; updateTutorialText(); AudioEngine.enterBay(); }
-    } else if (tutorialStep === 1 && (input.left || input.right) && Math.abs(player.speed) > 35) {
+    } else if (tutorialStep === 1 && (input.left || input.right || Math.abs(wheelState.value) > 0.12) && Math.abs(player.speed) > 35) {
       tutorialProgress.steer += dt;
       if (tutorialProgress.steer > 0.4) { tutorialStep = 2; updateTutorialText(); AudioEngine.enterBay(); }
-    } else if (tutorialStep === 2 && input.brake && Math.abs(player.speed) < 18) {
+    } else if (tutorialStep === 2 && (input.handbrake || input.brakeRev) && Math.abs(player.speed) < 18) {
       tutorialProgress.brake += dt;
       if (tutorialProgress.brake > 0.15) { tutorialStep = 3; updateTutorialText(); AudioEngine.enterBay(); }
-    } else if (tutorialStep === 3 && input.reverse && player.speed < -25) {
+    } else if (tutorialStep === 3 && input.brakeRev && player.speed < -25) {
       tutorialProgress.rev += dt;
       if (tutorialProgress.rev > 0.4) { tutorialStep = 4; updateTutorialText(); AudioEngine.enterBay(); }
     }
@@ -2450,6 +2610,8 @@
 
   // ==================== PHYSICS UPDATE ====================
   function updatePhysics(dt) {
+    if (screenState !== "playing") return; // Vehicle must never move when paused or inactive
+
     const veh = getSelectedVehicle();
     const diff = getDifficulty();
     const obstacles = getActiveObstacles(currentLevel);
@@ -2468,54 +2630,128 @@
     if (hitFlash > 0) hitFlash -= dt;
     if (shakeTime > 0) shakeTime -= dt;
 
-    // 1. Steering angle smooth update
-    const steerInput = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+    // 1. Smooth speed-sensitive steering + natural self-centering
+    const kbSteer = (input.right ? 1 : 0) - (input.left ? 1 : 0);
     const maxSpeedF = veh.maxSpeed * diff.speedMult;
     const speedNorm = Math.min(1, Math.abs(player.speed) / maxSpeedF);
-    const effectiveMaxSteer = veh.maxSteer * (1 - speedNorm * 0.22); // gentler at high speed
-    const targetSteer = steerInput * effectiveMaxSteer;
-    const steerRate = steerInput !== 0 ? veh.steerRate : veh.steerRate * 1.45;
+    const effectiveMaxSteer = veh.maxSteer * (1 - speedNorm * 0.28); // nimble when parking, steady at speed
+    const sens = save.steerSensitivity || 1.0;
+
+    // Natural wheel spring-back when user isn't dragging the virtual wheel
+    if (!wheelState.active) {
+      if (Math.abs(wheelState.visualDeg) > 0.2) {
+        const returnDegPerSec = (240 + speedNorm * 220) * (0.85 + sens * 0.15);
+        const stepDeg = returnDegPerSec * dt;
+        if (Math.abs(wheelState.visualDeg) <= stepDeg) wheelState.visualDeg = 0;
+        else wheelState.visualDeg -= Math.sign(wheelState.visualDeg) * stepDeg;
+        wheelState.value = wheelState.visualDeg / MAX_WHEEL_DEG;
+      } else {
+        wheelState.visualDeg = 0;
+        wheelState.value = 0;
+      }
+    }
+
+    // Blend wheel & keyboard inputs cleanly without conflict
+    const rawSteer = wheelState.active ? wheelState.value : (kbSteer !== 0 ? kbSteer : wheelState.value);
+    const targetSteer = rawSteer * effectiveMaxSteer;
+    const steerRate = Math.abs(rawSteer) > 0.02
+      ? veh.steerRate * sens * (wheelState.active ? 2.4 : 1.0)
+      : veh.steerRate * (1.25 + speedNorm * 1.15); // stronger self-centering at speed
+
     if (player.steerAngle < targetSteer) {
       player.steerAngle = Math.min(targetSteer, player.steerAngle + steerRate * dt);
     } else {
       player.steerAngle = Math.max(targetSteer, player.steerAngle - steerRate * dt);
     }
 
-    // 2. Longitudinal acceleration / braking / drag
-    const braking = input.brake;
+    // Sync virtual steering wheel visually when driven by keyboard or steering buttons
+    if (!wheelState.active) {
+      const targetVisualDeg = effectiveMaxSteer > 0.01
+        ? (player.steerAngle / effectiveMaxSteer) * MAX_WHEEL_DEG
+        : 0;
+      updateWheelVisual(targetVisualDeg);
+    }
+
+    // 2. Longitudinal acceleration / braking / reverse / handbrake
+    const handbrakeHeld = input.handbrake;
+    const brakeRevHeld = input.brakeRev;
     let accelerating = false;
     let reversing = false;
+    let serviceBraking = false;
 
-    if (braking) {
-      if (Math.abs(player.speed) <= veh.brakeDecel * dt) player.speed = 0;
-      else player.speed -= Math.sign(player.speed) * veh.brakeDecel * dt;
-    } else if (input.forward && !input.reverse) {
-      if (player.speed < 0) {
-        player.speed += veh.brakeDecel * 0.9 * dt;
+    if (handbrakeHeld) {
+      if (Math.abs(player.speed) <= 8) {
+        player.speed = 0;
+        player.lateralVel *= Math.max(0, 1 - 14 * dt);
       } else {
-        player.speed += veh.accel * diff.speedMult * dt;
+        const hbDecel = veh.brakeDecel * 0.88;
+        if (Math.abs(player.speed) <= hbDecel * dt) player.speed = 0;
+        else player.speed -= Math.sign(player.speed) * hbDecel * dt;
+      }
+      wasBrakingForward = false;
+      revDelayTimer = 0;
+    } else if (input.forward && !brakeRevHeld) {
+      wasBrakingForward = false;
+      revDelayTimer = 0;
+      if (player.speed < -2) {
+        // Pressing gas while rolling backward applies crisp braking first
+        player.speed += veh.brakeDecel * 0.94 * dt;
+        serviceBraking = true;
+      } else {
+        // Progressive throttle curve: punchy launch tapering smoothly near top speed
+        const taper = Math.max(0.32, 1 - 0.55 * speedNorm * speedNorm);
+        player.speed += veh.accel * diff.speedMult * taper * dt;
         accelerating = true;
       }
-    } else if (input.reverse && !input.forward) {
-      if (player.speed > 0) {
-        player.speed -= veh.brakeDecel * 0.9 * dt;
+    } else if (brakeRevHeld && !input.forward) {
+      if (player.speed > 4) {
+        // Moving forward: apply strong realistic service braking
+        player.speed = Math.max(0, player.speed - veh.brakeDecel * 0.96 * dt);
+        serviceBraking = true;
+        wasBrakingForward = true;
+        revDelayTimer = 0.14;
+      } else if (wasBrakingForward && revDelayTimer > 0) {
+        // Brief pause after braking to zero so stops don't accidentally shoot backward
+        player.speed = 0;
+        revDelayTimer -= dt;
+        serviceBraking = true;
       } else {
-        player.speed -= veh.revAccel * diff.speedMult * dt;
+        wasBrakingForward = false;
+        const maxRevR = veh.maxRevSpeed * diff.speedMult;
+        const revNorm = Math.min(1, Math.abs(Math.min(0, player.speed)) / maxRevR);
+        const revTaper = Math.max(0.38, 1 - 0.45 * revNorm * revNorm);
+        player.speed -= veh.revAccel * diff.speedMult * revTaper * dt;
         reversing = true;
       }
     } else {
-      // Natural rolling friction
-      if (Math.abs(player.speed) <= veh.drag * dt) player.speed = 0;
-      else player.speed -= Math.sign(player.speed) * veh.drag * dt;
+      wasBrakingForward = false;
+      revDelayTimer = 0;
+      // Natural rolling resistance + mild aerodynamic drag
+      const aeroDrag = veh.drag + 0.0022 * player.speed * player.speed;
+      if (Math.abs(player.speed) <= aeroDrag * dt) player.speed = 0;
+      else player.speed -= Math.sign(player.speed) * aeroDrag * dt;
     }
 
     const maxSpeedR = veh.maxRevSpeed * diff.speedMult;
     player.speed = Math.max(-maxSpeedR, Math.min(maxSpeedF, player.speed));
-    player.braking = braking || (input.forward && player.speed < -8) || (input.reverse && player.speed > 8);
-    player.reversing = player.speed < -6 || (reversing && player.speed <= 0);
+    player.handbrake = handbrakeHeld;
+    player.braking = handbrakeHeld || serviceBraking;
+    player.reversing = player.speed < -4 || (reversing && player.speed <= 0);
     if (player.speed < -5) {
       lastReverseTime = levelTime;
     }
+
+    // Controlled drifting / lateral slip on handbrake at speed (bounded so car never spins wildly)
+    const isDrifting = handbrakeHeld && Math.abs(player.speed) > 48 && Math.abs(player.steerAngle) > 0.08;
+    if (isDrifting) {
+      const targetSlip = -Math.sign(player.steerAngle) * Math.min(72, Math.abs(player.speed) * 0.42 * Math.sin(Math.abs(player.steerAngle)));
+      player.lateralVel += (targetSlip - player.lateralVel) * Math.min(1, dt * 6.5);
+    } else {
+      const gripDecay = handbrakeHeld ? 4.2 : 12.5;
+      player.lateralVel *= Math.max(0, 1 - gripDecay * dt);
+      if (Math.abs(player.lateralVel) < 0.8) player.lateralVel = 0;
+    }
+    player.lateralVel = Math.max(-76, Math.min(76, player.lateralVel));
 
     // Gear shift counter (D <-> R transitions)
     const curDir = player.speed > 8 ? 1 : (player.speed < -8 ? -1 : 0);
@@ -2524,9 +2760,12 @@
     }
     if (curDir !== 0) lastGearDir = curDir;
 
-    // 3. Sub-stepped kinematic bicycle movement & SAT collision resolution
-    const dist = Math.abs(player.speed * dt);
-    const steps = Math.max(1, Math.ceil(dist / 4));
+    // 3. Sub-stepped kinematic bicycle movement + lateral drift + SAT collision resolution
+    const prevX = player.x;
+    const prevY = player.y;
+    const prevAngle = player.angle;
+    const moveDist = Math.hypot(player.speed, player.lateralVel) * dt;
+    const steps = Math.max(1, Math.ceil(moveDist / 4));
     const subDt = dt / steps;
     const hw = veh.length / 2;
     const hh = veh.width / 2;
@@ -2534,14 +2773,15 @@
     let boundaryHit = false;
 
     for (let s = 0; s < steps; s++) {
-      // Bicycle model: omega = (speed / wheelbase) * tan(steerAngle)
-      // Automatically 0 when stationary & flips cleanly when reversing!
       if (Math.abs(player.speed) > 0.5) {
-        const angularVel = (player.speed / veh.wheelbase) * Math.tan(player.steerAngle);
+        const driftYawBoost = isDrifting ? 1.24 : 1.0;
+        const angularVel = (player.speed / veh.wheelbase) * Math.tan(player.steerAngle) * driftYawBoost;
         player.angle = normalizeAngle(player.angle + angularVel * subDt);
       }
-      const dx = Math.cos(player.angle) * player.speed * subDt;
-      const dy = Math.sin(player.angle) * player.speed * subDt;
+      const cosA = Math.cos(player.angle);
+      const sinA = Math.sin(player.angle);
+      const dx = (cosA * player.speed - sinA * player.lateralVel) * subDt;
+      const dy = (sinA * player.speed + cosA * player.lateralVel) * subDt;
       player.x += dx;
       player.y += dy;
       totalDistance += Math.hypot(dx, dy);
@@ -2581,7 +2821,6 @@
           pObb.x = player.x;
           pObb.y = player.y;
           collidedThisFrame = true;
-          // Gentle puff at contact
           if (hitCooldown <= 0) {
             bumpPuffs.push({
               x: player.x - mtv.nx * hw * 0.65,
@@ -2608,9 +2847,38 @@
       }
     }
 
+    // Add rear-wheel skid marks & light tire smoke when handbraking/drifting at speed
+    if (handbrakeHeld && Math.abs(player.speed) > 45 && !collidedThisFrame) {
+      const rxOff = -hw * 0.62;
+      const ryOff = hh - 2.5;
+      const c0 = Math.cos(prevAngle), s0 = Math.sin(prevAngle);
+      const c1 = Math.cos(player.angle), s1 = Math.sin(player.angle);
+      for (const side of [-1, 1]) {
+        const x1 = prevX + rxOff * c0 - side * ryOff * s0;
+        const y1 = prevY + rxOff * s0 + side * ryOff * c0;
+        const x2 = player.x + rxOff * c1 - side * ryOff * s1;
+        const y2 = player.y + rxOff * s1 + side * ryOff * c1;
+        skidMarks.push({ x1, y1, x2, y2, alpha: isDrifting ? 0.34 : 0.24 });
+      }
+      if (skidMarks.length > 140) skidMarks.splice(0, skidMarks.length - 140);
+      if (isDrifting && bumpPuffs.length < 18 && Math.random() < dt * 16) {
+        bumpPuffs.push({
+          x: player.x + rxOff * c1 + (Math.random() - 0.5) * 14,
+          y: player.y + rxOff * s1 + (Math.random() - 0.5) * 14,
+          r: 4,
+          alpha: 0.35
+        });
+      }
+    }
+    for (let i = skidMarks.length - 1; i >= 0; i--) {
+      skidMarks[i].alpha -= dt * 0.04;
+      if (skidMarks[i].alpha <= 0.01) skidMarks.splice(i, 1);
+    }
+
     if (collidedThisFrame) {
       const impactSpeed = Math.abs(player.speed);
       player.speed *= -0.18;
+      player.lateralVel *= -0.2;
       if (Math.abs(player.speed) < 12) player.speed = 0;
 
       if (hitCooldown <= 0 && impactSpeed > 10) {
@@ -2807,30 +3075,45 @@
       el.hudTimerPill.classList.toggle("warn-time", warnTime);
     }
 
-    const kmhStr = `${Math.round(Math.abs(player.speed) * 0.16)} km/h`;
+    const veh = getSelectedVehicle();
+    const diff = getDifficulty();
+    const maxSpeedF = veh.maxSpeed * diff.speedMult;
+    const kmhVal = Math.round(Math.abs(player.speed) * 0.16);
+    const kmhStr = `${kmhVal} KM/H`;
     if (kmhStr !== hudCache.kmh) {
       hudCache.kmh = kmhStr;
       el.teleSpeed.textContent = kmhStr;
     }
-
-    let gear = "N";
-    let gearCls = "";
-    if (player.braking) {
-      gear = "B";
-      gearCls = "gear-b";
-    } else if (player.speed > 5) {
-      gear = "D";
-      gearCls = "gear-d";
-    } else if (player.speed < -5) {
-      gear = "R";
-      gearCls = "gear-r";
+    const speedPct = Math.round(Math.min(100, (Math.abs(player.speed) / Math.max(1, maxSpeedF)) * 100));
+    if (speedPct !== hudCache.speedPct && el.teleSpeedFill) {
+      hudCache.speedPct = speedPct;
+      el.teleSpeedFill.style.width = `${speedPct}%`;
     }
+
+    // P / R / N / D gear indicator
+    let gear = "N";
+    if (screenState === "paused" || parkHold > 0.05 || (player.handbrake && Math.abs(player.speed) <= 4)) {
+      gear = "P";
+    } else if (player.speed < -3 || (player.reversing && player.speed <= 0)) {
+      gear = "R";
+    } else if (player.speed > 3 || input.forward) {
+      gear = "D";
+    }
+    const gearCls = gear === "P" ? "gear-p" : gear === "R" ? "gear-r" : gear === "D" ? "gear-d" : "";
     if (gear !== hudCache.gear || gearCls !== hudCache.gearCls) {
       hudCache.gear = gear;
       hudCache.gearCls = gearCls;
       el.teleGear.textContent = gear;
-      el.teleGear.classList.remove("gear-d", "gear-r", "gear-b");
+      el.teleGear.classList.remove("gear-d", "gear-r", "gear-p", "gear-b");
       if (gearCls) el.teleGear.classList.add(gearCls);
+      cachedGearPips.forEach((pip) => {
+        pip.classList.toggle("active", pip.dataset.gear === gear);
+      });
+    }
+
+    if (Boolean(player.handbrake) !== hudCache.hb && el.teleHbChip) {
+      hudCache.hb = Boolean(player.handbrake);
+      el.teleHbChip.classList.toggle("hidden", !hudCache.hb);
     }
 
     const t = currentLevel.target;
@@ -2912,6 +3195,21 @@
 
     // Target Parking Bay
     drawTargetBay(ctx, currentLevel.target, env);
+
+    // Subtle handbrake drift skid marks
+    if (skidMarks.length > 0) {
+      ctx.save();
+      ctx.lineWidth = 5;
+      ctx.lineCap = "round";
+      for (const sm of skidMarks) {
+        ctx.strokeStyle = `rgba(18, 22, 28, ${sm.alpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.moveTo(sm.x1, sm.y1);
+        ctx.lineTo(sm.x2, sm.y2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
 
     // Obstacles
     const obstacles = getActiveObstacles(currentLevel);
@@ -3467,6 +3765,7 @@
     };
     el.btnPlayLabel.textContent = labels[selectedMode] || "Play";
     syncSoundAndGuideLabels();
+    applyControlPreferences();
   }
 
   function syncSoundAndGuideLabels() {
@@ -3759,6 +4058,43 @@
     el.btnToggleGuideMenu.addEventListener("click", toggleGuide);
     el.btnPauseGuide.addEventListener("click", toggleGuide);
 
+    // Steering style & on-screen control settings
+    const toggleSteerMode = () => {
+      AudioEngine.click();
+      save.steerMode = save.steerMode === "buttons" ? "wheel" : "buttons";
+      resetAllControls();
+      persistSave();
+      applyControlPreferences();
+    };
+    if (el.btnToggleSteerMenu) el.btnToggleSteerMenu.addEventListener("click", toggleSteerMode);
+    if (el.btnPauseSteerMode) el.btnPauseSteerMode.addEventListener("click", toggleSteerMode);
+
+    if (el.btnPauseTouchUi) {
+      el.btnPauseTouchUi.addEventListener("click", () => {
+        AudioEngine.click();
+        save.showOnScreenControls = !save.showOnScreenControls;
+        resetAllControls();
+        persistSave();
+        applyControlPreferences();
+      });
+    }
+
+    if (el.ctrlSensRange) {
+      el.ctrlSensRange.addEventListener("input", () => {
+        const val = Math.max(0.5, Math.min(1.5, Number(el.ctrlSensRange.value) || 1.0));
+        save.steerSensitivity = Math.round(val * 20) / 20;
+        applyControlPreferences();
+        persistSave();
+      });
+    }
+
+    // Prevent accidental context menu / pinch-zoom / drag selection on driving surface
+    if (el.gameShell) {
+      el.gameShell.addEventListener("contextmenu", (e) => {
+        if (screenState === "playing") e.preventDefault();
+      });
+    }
+
     // Sound toggle
     const toggleSound = () => {
       save.soundOn = !save.soundOn;
@@ -3813,7 +4149,7 @@
   // ==================== BOOTSTRAP ====================
   function init() {
     currentLevel = LEVELS[0];
-    player = { x: currentLevel.spawn.x, y: currentLevel.spawn.y, angle: currentLevel.spawn.angle, speed: 0, steerAngle: 0, braking: false, reversing: false };
+    player = { x: currentLevel.spawn.x, y: currentLevel.spawn.y, angle: currentLevel.spawn.angle, speed: 0, lateralVel: 0, steerAngle: 0, braking: false, reversing: false, handbrake: false };
     suggestedPath = computeSuggestedPath(currentLevel, getSelectedVehicle());
     bindUI();
     refreshMenuUI();
@@ -3827,7 +4163,23 @@
   window.__GPVP__ = {
     getLevels: () => LEVELS,
     getVehicles: () => VEHICLES,
-    getState: () => ({ screenState, selectedMode, levelId: currentLevel.id, player: { ...player }, collisions, parkHold, parkAccuracy }),
+    getState: () => ({
+      screenState,
+      selectedMode,
+      levelId: currentLevel.id,
+      player: { ...player },
+      gear: hudCache.gear || "N",
+      kmh: Math.round(Math.abs(player.speed) * 0.16),
+      input: { ...input },
+      wheelValue: wheelState.value,
+      wheelDeg: wheelState.visualDeg,
+      steerMode: save.steerMode,
+      steerSensitivity: save.steerSensitivity,
+      showOnScreenControls: save.showOnScreenControls,
+      collisions,
+      parkHold,
+      parkAccuracy
+    }),
     collideObbObb,
     collideObbCircle,
     getObbCorners
