@@ -4,7 +4,7 @@
    Bump CACHE_VERSION whenever deploying updated assets.
    ============================================================================ */
 
-const CACHE_VERSION = "gpka-v2.0.0";
+const CACHE_VERSION = "gpka-v3.0.2";
 const CACHE_PREFIX = "graph-paper-kids-academy-";
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -19,6 +19,7 @@ const ESSENTIAL_ASSETS = [
   "./js/data/illustrations.js",
   "./js/data/alphabet-data.js",
   "./js/data/number-data.js",
+  "./js/data/marathi-data.js",
   "./js/data/stages-data.js",
   "./js/progress-manager.js",
   "./js/language-manager.js",
@@ -28,8 +29,14 @@ const ESSENTIAL_ASSETS = [
   "./js/navigation.js",
   "./js/apple-garden.js",
   "./js/alphabet-game.js",
+  "./js/marathi-alphabet-game.js",
   "./js/number-game.js",
   "./js/counting-game.js",
+  "./js/fruit-basket-game.js",
+  "./js/alphabet-balloons-game.js",
+  "./js/number-match-game.js",
+  "./js/animal-friends-game.js",
+  "./js/shape-world-game.js",
   "./js/stages-game.js",
   "./js/app.js",
   "./assets/icons/icon.svg",
@@ -57,10 +64,10 @@ function createOfflineResponse() {
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Offline — Kids Academy</title>
 <style>
-  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;font-family:"Trebuchet MS",system-ui,sans-serif;background:#f4f8fc;color:#1d2b53;text-align:center}
+  body{margin:0;min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px;font-family:"Trebuchet MS",system-ui,sans-serif;background:#f4f8fc;color:#1d2b53;text-align:center}
   .card{max-width:400px;background:#fff;border:2.5px solid #1d2b53;border-radius:14px;padding:24px;box-shadow:0 6px 0 rgba(29,43,83,.12)}
   h1{margin:0 0 10px;font-size:1.4rem}
   p{margin:0 0 18px;color:#3c5178;line-height:1.45}

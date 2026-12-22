@@ -81,11 +81,10 @@
     let dpr = 0;
 
     function computeSize() {
-      const stage = canvas.parentElement.parentElement;
-      const stageRect = stage ? stage.getBoundingClientRect() : canvas.parentElement.getBoundingClientRect();
+      const stage = canvas.parentElement;
+      const stageRect = stage ? stage.getBoundingClientRect() : { width: 280, height: 280 };
       const availW = Math.floor(stageRect.width || 280);
-      const availH = Math.floor(stageRect.height || 280);
-      const nextCssSize = Math.max(150, Math.min(360, availW, availH) - 6);
+      const nextCssSize = Math.max(150, Math.min(260, availW));
       const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
       const pixelSize = Math.round(nextCssSize * nextDpr);
 
@@ -135,11 +134,11 @@
       const octx = off.getContext("2d");
       octx.clearRect(0, 0, mSize, mSize);
       const isDouble = currentGlyph.length > 1;
-      octx.font = `900 ${isDouble ? 56 : 74}px "Trebuchet MS", "Arial Rounded MT Bold", sans-serif`;
+      octx.font = `900 ${isDouble ? 54 : 72}px "Noto Sans Devanagari", "Nirmala UI", "Kohinoor Devanagari", "Mangal", "Trebuchet MS", "Arial Rounded MT Bold", sans-serif`;
       octx.textAlign = "center";
       octx.textBaseline = "middle";
       octx.fillStyle = "#000";
-      octx.fillText(currentGlyph, mSize / 2, mSize / 2 + 3);
+      octx.fillText(currentGlyph, mSize / 2, mSize / 2 + 2);
       const data = octx.getImageData(0, 0, mSize, mSize).data;
       guideMask = [];
       coveredSet.clear();
@@ -191,19 +190,20 @@
       ctx.stroke();
       ctx.restore();
 
-      // Dotted / hollow guide glyph
+      // Dotted / hollow guide glyph (Latin + Devanagari + Shape symbols)
       const isDouble = currentGlyph.length > 1;
-      const fontSize = Math.round(cssSize * (isDouble ? 0.56 : 0.74));
+      const isShape = ["○", "□", "△", "▭", "☆", "♡"].includes(currentGlyph);
+      const fontSize = Math.round(cssSize * (isShape ? 0.72 : isDouble ? 0.50 : 0.66));
       ctx.save();
-      ctx.font = `900 ${fontSize}px "Trebuchet MS", "Arial Rounded MT Bold", sans-serif`;
+      ctx.font = `900 ${fontSize}px "Noto Sans Devanagari", "Nirmala UI", "Kohinoor Devanagari", "Mangal", "Trebuchet MS", "Arial Rounded MT Bold", sans-serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillStyle = "rgba(180, 208, 227, 0.28)";
-      ctx.fillText(currentGlyph, cssSize / 2, cssSize / 2 + cssSize * 0.03);
+      ctx.fillText(currentGlyph, cssSize / 2, cssSize / 2 + cssSize * 0.02);
       ctx.setLineDash([8, 8]);
       ctx.lineWidth = 4;
       ctx.strokeStyle = "#7aa2bd";
-      ctx.strokeText(currentGlyph, cssSize / 2, cssSize / 2 + cssSize * 0.03);
+      ctx.strokeText(currentGlyph, cssSize / 2, cssSize / 2 + cssSize * 0.02);
       ctx.restore();
 
       // Optional directional arrows (exact case lookup so lowercase doesn't show uppercase arrows)

@@ -379,6 +379,254 @@
       <path d="M27 86 A33 33 0 0 1 93 86" fill="none" stroke="#ffd166" stroke-width="11" stroke-linecap="round"/>
       <path d="M38 86 A22 22 0 0 1 82 86" fill="none" stroke="#52d1a0" stroke-width="11" stroke-linecap="round"/>
       <path d="M49 86 A11 11 0 0 1 71 86" fill="none" stroke="#4cc9f0" stroke-width="10" stroke-linecap="round"/>
+    `),
+
+    // ---- Apple Garden & Fruits ----
+    apple_green: wrap(`
+      <path d="M60 32 C60 18 70 12 72 16" stroke="#6d4c41" stroke-width="6" fill="none" stroke-linecap="round"/>
+      <path d="M62 24 C74 12 90 14 88 26 C78 30 68 30 62 24Z" fill="#2b9d72" stroke="#243b53" stroke-width="3.5"/>
+      <path d="M60 36 C44 26 20 34 20 64 C20 94 42 106 60 100 C78 106 100 94 100 64 C100 34 76 26 60 36Z" fill="#6ee06f" stroke="#243b53" stroke-width="4.5"/>
+      <ellipse cx="38" cy="54" rx="7" ry="12" transform="rotate(-15 38 54)" fill="#c9f7c9" opacity="0.75"/>
+      <circle cx="48" cy="68" r="3.5" fill="#243b53"/><circle cx="72" cy="68" r="3.5" fill="#243b53"/>
+      <path d="M52 78 Q60 85 68 78" fill="none" stroke="#243b53" stroke-width="3.5" stroke-linecap="round"/>
+    `),
+
+    basket: wrap(`
+      <path d="M26 54 Q60 10 94 54" fill="none" stroke="#8c5a2b" stroke-width="7" stroke-linecap="round"/>
+      <polygon points="16,54 104,54 90,102 30,102" fill="#e6b06b" stroke="#243b53" stroke-width="4.5" stroke-linejoin="round"/>
+      <line x1="22" y1="70" x2="98" y2="70" stroke="#8c5a2b" stroke-width="3.5"/>
+      <line x1="26" y1="86" x2="94" y2="86" stroke="#8c5a2b" stroke-width="3.5"/>
+      <line x1="42" y1="54" x2="46" y2="102" stroke="#8c5a2b" stroke-width="3"/>
+      <line x1="60" y1="54" x2="60" y2="102" stroke="#8c5a2b" stroke-width="3"/>
+      <line x1="78" y1="54" x2="74" y2="102" stroke="#8c5a2b" stroke-width="3"/>
+    `),
+
+    guava: wrap(`
+      <path d="M60 28 Q62 16 68 14" stroke="#6d4c41" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <ellipse cx="74" cy="22" rx="12" ry="6" transform="rotate(-22 74 22)" fill="#2b9d72" stroke="#243b53" stroke-width="3"/>
+      <ellipse cx="60" cy="64" rx="34" ry="36" fill="#7be495" stroke="#243b53" stroke-width="4.5"/>
+      <ellipse cx="44" cy="48" rx="7" ry="12" transform="rotate(-20 44 48)" fill="#d4fce0" opacity="0.7"/>
+      <circle cx="60" cy="96" r="5" fill="#4f6d4f"/>
+    `),
+
+    papaya: wrap(`
+      <path d="M60 16 C40 24 28 52 34 80 C38 98 48 106 60 106 C72 106 82 98 86 80 C92 52 80 24 60 16Z" fill="#ff9f43" stroke="#243b53" stroke-width="4.5"/>
+      <path d="M60 26 C46 34 40 56 44 76 C47 90 52 96 60 96 C68 96 73 90 76 76 C80 56 74 34 60 26Z" fill="#ff6f59" stroke="#243b53" stroke-width="2.5"/>
+      <g fill="#243b53">
+        <circle cx="56" cy="54" r="3.5"/><circle cx="64" cy="56" r="3.5"/>
+        <circle cx="55" cy="66" r="3.5"/><circle cx="65" cy="68" r="3.5"/>
+        <circle cx="58" cy="78" r="3.5"/><circle cx="63" cy="82" r="3"/>
+      </g>
+    `),
+
+    // ---- Animals ----
+    cow: wrap(`
+      <path d="M30 34 Q18 22 26 16" fill="none" stroke="#d9a429" stroke-width="6" stroke-linecap="round"/>
+      <path d="M90 34 Q102 22 94 16" fill="none" stroke="#d9a429" stroke-width="6" stroke-linecap="round"/>
+      <ellipse cx="22" cy="50" rx="13" ry="8" transform="rotate(-18 22 50)" fill="#fff" stroke="#243b53" stroke-width="4"/>
+      <ellipse cx="98" cy="50" rx="13" ry="8" transform="rotate(18 98 50)" fill="#fff" stroke="#243b53" stroke-width="4"/>
+      <rect x="28" y="30" width="64" height="68" rx="28" fill="#fff" stroke="#243b53" stroke-width="4.5"/>
+      <path d="M32 36 Q48 30 50 48 Q42 56 30 50Z" fill="#6b4f3a"/>
+      <circle cx="44" cy="58" r="4.5" fill="#243b53"/><circle cx="76" cy="58" r="4.5" fill="#243b53"/>
+      <ellipse cx="60" cy="82" rx="24" ry="16" fill="#ffccd5" stroke="#243b53" stroke-width="3.5"/>
+      <circle cx="51" cy="81" r="3.5" fill="#243b53"/><circle cx="69" cy="81" r="3.5" fill="#243b53"/>
+    `),
+
+    tiger: wrap(`
+      <circle cx="30" cy="34" r="13" fill="#ff8c24" stroke="#243b53" stroke-width="4"/>
+      <circle cx="90" cy="34" r="13" fill="#ff8c24" stroke="#243b53" stroke-width="4"/>
+      <circle cx="60" cy="64" r="38" fill="#ff9f43" stroke="#243b53" stroke-width="4.5"/>
+      <g stroke="#243b53" stroke-width="4.5" stroke-linecap="round">
+        <line x1="60" y1="28" x2="60" y2="42"/><line x1="48" y1="32" x2="52" y2="42"/><line x1="72" y1="32" x2="68" y2="42"/>
+        <line x1="26" y1="62" x2="38" y2="62"/><line x1="82" y1="62" x2="94" y2="62"/>
+      </g>
+      <ellipse cx="60" cy="76" rx="18" ry="12" fill="#fff5e6"/>
+      <circle cx="46" cy="58" r="4.5" fill="#243b53"/><circle cx="74" cy="58" r="4.5" fill="#243b53"/>
+      <polygon points="60,66 53,73 67,73" fill="#243b53"/>
+      <path d="M52 79 Q60 85 68 79" fill="none" stroke="#243b53" stroke-width="3" stroke-linecap="round"/>
+    `),
+
+    monkey: wrap(`
+      <circle cx="22" cy="58" r="14" fill="#a57952" stroke="#243b53" stroke-width="4"/>
+      <circle cx="98" cy="58" r="14" fill="#a57952" stroke="#243b53" stroke-width="4"/>
+      <circle cx="22" cy="58" r="7" fill="#f3d5b5"/>
+      <circle cx="98" cy="58" r="7" fill="#f3d5b5"/>
+      <circle cx="60" cy="60" r="36" fill="#8c5a3c" stroke="#243b53" stroke-width="4.5"/>
+      <circle cx="48" cy="50" r="15" fill="#f3d5b5"/>
+      <circle cx="72" cy="50" r="15" fill="#f3d5b5"/>
+      <ellipse cx="60" cy="74" rx="26" ry="18" fill="#f3d5b5"/>
+      <circle cx="48" cy="52" r="4.5" fill="#243b53"/><circle cx="72" cy="52" r="4.5" fill="#243b53"/>
+      <path d="M48 76 Q60 88 72 76" fill="none" stroke="#243b53" stroke-width="3.5" stroke-linecap="round"/>
+    `),
+
+    // ---- Shapes ----
+    shape_circle: wrap(`<circle cx="60" cy="60" r="42" fill="#ff6f59" stroke="#243b53" stroke-width="5"/><circle cx="44" cy="44" r="8" fill="#fff" opacity="0.45"/>`),
+    shape_square: wrap(`<rect x="20" y="20" width="80" height="80" rx="8" fill="#4cc9f0" stroke="#243b53" stroke-width="5"/><rect x="30" y="30" width="20" height="12" rx="4" fill="#fff" opacity="0.45"/>`),
+    shape_triangle: wrap(`<polygon points="60,16 104,98 16,98" fill="#ffd166" stroke="#243b53" stroke-width="5" stroke-linejoin="round"/>`),
+    shape_rectangle: wrap(`<rect x="12" y="32" width="96" height="56" rx="8" fill="#52d1a0" stroke="#243b53" stroke-width="5"/><rect x="22" y="42" width="28" height="10" rx="4" fill="#fff" opacity="0.45"/>`),
+    shape_star: wrap(`<polygon points="60,12 74,44 108,48 82,70 90,104 60,86 30,104 38,70 12,48 46,44" fill="#ff9f43" stroke="#243b53" stroke-width="5" stroke-linejoin="round"/>`),
+    shape_heart: wrap(`<path d="M60 100 C20 72 14 42 32 26 C46 14 58 26 60 36 C62 26 74 14 88 26 C106 42 100 72 60 100Z" fill="#ff85a1" stroke="#243b53" stroke-width="5" stroke-linejoin="round"/>`),
+
+    // ---- Marathi Vocabulary Icons ----
+    pineapple: wrap(`
+      <polygon points="48,34 60,10 72,34" fill="#2b9d72" stroke="#243b53" stroke-width="3.5" stroke-linejoin="round"/>
+      <polygon points="36,38 48,18 54,36" fill="#52d1a0" stroke="#243b53" stroke-width="3"/>
+      <polygon points="84,38 72,18 66,36" fill="#52d1a0" stroke="#243b53" stroke-width="3"/>
+      <ellipse cx="60" cy="70" rx="28" ry="34" fill="#ffd166" stroke="#243b53" stroke-width="4.5"/>
+      <path d="M40 52 L80 86 M36 68 L68 98 M50 42 L82 70 M80 52 L40 86 M70 42 L38 70" stroke="#d9a429" stroke-width="2.5"/>
+    `),
+    building: wrap(`
+      <rect x="26" y="18" width="68" height="88" rx="6" fill="#90e0ef" stroke="#243b53" stroke-width="4.5"/>
+      <g fill="#fff" stroke="#243b53" stroke-width="2.5">
+        <rect x="36" y="30" width="16" height="14"/><rect x="68" y="30" width="16" height="14"/>
+        <rect x="36" y="54" width="16" height="14"/><rect x="68" y="54" width="16" height="14"/>
+      </g>
+      <rect x="50" y="78" width="20" height="28" fill="#ff9f43" stroke="#243b53" stroke-width="3"/>
+    `),
+    lemon: wrap(`
+      <ellipse cx="60" cy="60" rx="40" ry="30" transform="rotate(-18 60 60)" fill="#fff05a" stroke="#243b53" stroke-width="4.5"/>
+      <circle cx="24" cy="72" r="6" fill="#fff05a" stroke="#243b53" stroke-width="3.5"/>
+      <circle cx="96" cy="48" r="6" fill="#fff05a" stroke="#243b53" stroke-width="3.5"/>
+    `),
+    mouse: wrap(`
+      <circle cx="38" cy="36" r="14" fill="#b4c5d6" stroke="#243b53" stroke-width="4"/>
+      <circle cx="82" cy="36" r="14" fill="#b4c5d6" stroke="#243b53" stroke-width="4"/>
+      <circle cx="38" cy="36" r="7" fill="#ffccd5"/><circle cx="82" cy="36" r="7" fill="#ffccd5"/>
+      <ellipse cx="60" cy="68" rx="34" ry="26" fill="#cbd5e1" stroke="#243b53" stroke-width="4.5"/>
+      <circle cx="48" cy="62" r="4" fill="#243b53"/><circle cx="72" cy="62" r="4" fill="#243b53"/>
+      <circle cx="60" cy="74" r="5" fill="#ff85a1"/>
+      <path d="M90 82 Q110 86 106 66" fill="none" stroke="#ff85a1" stroke-width="4" stroke-linecap="round"/>
+    `),
+    sugarcane: wrap(`
+      <rect x="44" y="16" width="24" height="90" rx="6" fill="#90e87a" stroke="#243b53" stroke-width="4.5"/>
+      <line x1="44" y1="38" x2="68" y2="38" stroke="#2b9d72" stroke-width="4"/>
+      <line x1="44" y1="62" x2="68" y2="62" stroke="#2b9d72" stroke-width="4"/>
+      <line x1="44" y1="86" x2="68" y2="86" stroke="#2b9d72" stroke-width="4"/>
+      <path d="M68 28 Q94 14 96 34 Q82 36 68 34Z" fill="#52d1a0" stroke="#243b53" stroke-width="3"/>
+    `),
+    one_badge: wrap(`
+      <circle cx="60" cy="60" r="44" fill="#4cc9f0" stroke="#243b53" stroke-width="5"/>
+      <text x="60" y="76" font-size="52" font-weight="900" fill="#fff" text-anchor="middle" font-family="Noto Sans Devanagari, Nirmala UI, sans-serif">१</text>
+    `),
+    anvil: wrap(`
+      <path d="M18 46 H92 L106 38 L94 60 H74 L84 92 H36 L46 60 H26 Z" fill="#6b7c8c" stroke="#243b53" stroke-width="4.5" stroke-linejoin="round"/>
+    `),
+    lips: wrap(`
+      <path d="M16 60 Q38 30 60 48 Q82 30 104 60 Q60 96 16 60Z" fill="#ff6b81" stroke="#243b53" stroke-width="4.5" stroke-linejoin="round"/>
+      <path d="M20 60 Q60 66 100 60" fill="none" stroke="#a62235" stroke-width="3"/>
+    `),
+    medicine: wrap(`
+      <rect x="34" y="34" width="52" height="72" rx="12" fill="#e0f7ff" stroke="#243b53" stroke-width="4.5"/>
+      <rect x="44" y="18" width="32" height="16" rx="4" fill="#ff6f59" stroke="#243b53" stroke-width="4"/>
+      <rect x="42" y="54" width="36" height="32" rx="4" fill="#fff"/>
+      <path d="M60 60 V80 M50 70 H70" stroke="#e4572e" stroke-width="6" stroke-linecap="round"/>
+    `),
+    ring: wrap(`
+      <circle cx="60" cy="68" r="28" fill="none" stroke="#ffd166" stroke-width="11"/>
+      <circle cx="60" cy="68" r="28" fill="none" stroke="#243b53" stroke-width="3.5"/>
+      <polygon points="60,16 74,34 60,44 46,34" fill="#4cc9f0" stroke="#243b53" stroke-width="3.5" stroke-linejoin="round"/>
+    `),
+    lotus: wrap(`
+      <path d="M60 20 C44 42 44 74 60 88 C76 74 76 42 60 20Z" fill="#ff85a1" stroke="#243b53" stroke-width="3.5"/>
+      <path d="M60 88 C30 78 18 54 24 38 C42 42 52 60 60 88Z" fill="#ffa6bc" stroke="#243b53" stroke-width="3.5"/>
+      <path d="M60 88 C90 78 102 54 96 38 C78 42 68 60 60 88Z" fill="#ffa6bc" stroke="#243b53" stroke-width="3.5"/>
+      <ellipse cx="60" cy="92" rx="42" ry="12" fill="#52d1a0" stroke="#243b53" stroke-width="3.5"/>
+    `),
+    squirrel: wrap(`
+      <path d="M76 86 C108 78 112 36 86 24 C74 36 74 58 70 72" fill="#c68b59" stroke="#243b53" stroke-width="4.5"/>
+      <ellipse cx="52" cy="70" rx="26" ry="28" fill="#a57952" stroke="#243b53" stroke-width="4.5"/>
+      <circle cx="44" cy="54" r="4" fill="#243b53"/>
+      <circle cx="30" cy="64" r="4" fill="#243b53"/>
+      <line x1="34" y1="74" x2="64" y2="74" stroke="#f3dfc1" stroke-width="5"/>
+    `),
+    house: wrap(`
+      <polygon points="14,56 60,16 106,56" fill="#ff6f59" stroke="#243b53" stroke-width="4.5" stroke-linejoin="round"/>
+      <rect x="26" y="56" width="68" height="48" rx="4" fill="#fff3c4" stroke="#243b53" stroke-width="4.5"/>
+      <rect x="50" y="72" width="20" height="32" fill="#a57952" stroke="#243b53" stroke-width="3.5"/>
+      <rect x="34" y="66" width="12" height="12" fill="#4cc9f0" stroke="#243b53" stroke-width="2.5"/>
+      <rect x="74" y="66" width="12" height="12" fill="#4cc9f0" stroke="#243b53" stroke-width="2.5"/>
+    `),
+    book: wrap(`
+      <rect x="20" y="20" width="80" height="82" rx="10" fill="#4cc9f0" stroke="#243b53" stroke-width="4.5"/>
+      <rect x="28" y="20" width="12" height="82" fill="#2596be"/>
+      <rect x="48" y="38" width="40" height="22" rx="4" fill="#fff" stroke="#243b53" stroke-width="3"/>
+      <line x1="48" y1="74" x2="86" y2="74" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+    `),
+    spoon: wrap(`
+      <ellipse cx="60" cy="36" rx="18" ry="22" fill="#cbd5e1" stroke="#243b53" stroke-width="4.5"/>
+      <rect x="54" y="56" width="12" height="50" rx="6" fill="#94a3b8" stroke="#243b53" stroke-width="4"/>
+    `),
+    ship: wrap(`
+      <polygon points="16,74 104,74 88,100 32,100" fill="#ff6f59" stroke="#243b53" stroke-width="4.5" stroke-linejoin="round"/>
+      <rect x="54" y="24" width="6" height="50" fill="#243b53"/>
+      <polygon points="60,26 92,66 60,66" fill="#ffd166" stroke="#243b53" stroke-width="3.5" stroke-linejoin="round"/>
+      <path d="M12 106 Q36 96 60 106 Q84 116 108 106" fill="none" stroke="#4cc9f0" stroke-width="6" stroke-linecap="round"/>
+    `),
+    stamp: wrap(`
+      <rect x="24" y="76" width="72" height="20" rx="6" fill="#ff6f59" stroke="#243b53" stroke-width="4"/>
+      <rect x="44" y="48" width="32" height="28" rx="4" fill="#ffd166" stroke="#243b53" stroke-width="4"/>
+      <circle cx="60" cy="32" r="16" fill="#ff9f43" stroke="#243b53" stroke-width="4"/>
+    `),
+    box: wrap(`
+      <rect x="20" y="34" width="80" height="68" rx="8" fill="#ffb142" stroke="#243b53" stroke-width="4.5"/>
+      <rect x="14" y="22" width="92" height="18" rx="5" fill="#ffd166" stroke="#243b53" stroke-width="4"/>
+      <rect x="50" y="22" width="20" height="80" fill="#ff6f59" stroke="#243b53" stroke-width="3"/>
+    `),
+    cloud: wrap(`
+      <path d="M32 82 H88 A18 18 0 0 0 90 46 A26 26 0 0 0 42 36 A20 20 0 0 0 32 82Z" fill="#e0f2fe" stroke="#243b53" stroke-width="4.5" stroke-linejoin="round"/>
+      <circle cx="50" cy="64" r="3.5" fill="#243b53"/><circle cx="72" cy="64" r="3.5" fill="#243b53"/>
+      <path d="M55 72 Q61 77 67 72" fill="none" stroke="#243b53" stroke-width="3" stroke-linecap="round"/>
+    `),
+    arrow_icon: wrap(`
+      <line x1="20" y1="60" x2="88" y2="60" stroke="#243b53" stroke-width="8" stroke-linecap="round"/>
+      <polygon points="104,60 76,38 76,82" fill="#ff6f59" stroke="#243b53" stroke-width="4" stroke-linejoin="round"/>
+      <polygon points="16,60 32,48 32,72" fill="#ffd166" stroke="#243b53" stroke-width="3"/>
+    `),
+    drop: wrap(`<path d="M60 16 C34 52 24 68 24 80 A36 36 0 0 0 96 80 C96 68 86 52 60 16Z" fill="#4cc9f0" stroke="#243b53" stroke-width="4.5"/><circle cx="46" cy="76" r="6" fill="#fff" opacity="0.6"/>`),
+    door: wrap(`
+      <rect x="28" y="14" width="64" height="94" rx="6" fill="#a57952" stroke="#243b53" stroke-width="4.5"/>
+      <rect x="38" y="26" width="44" height="30" rx="4" fill="#c6956c" stroke="#243b53" stroke-width="3"/>
+      <rect x="38" y="66" width="44" height="30" rx="4" fill="#c6956c" stroke="#243b53" stroke-width="3"/>
+      <circle cx="80" cy="60" r="6" fill="#ffd166" stroke="#243b53" stroke-width="3"/>
+    `),
+    bow: wrap(`
+      <path d="M36 18 Q94 60 36 102" fill="none" stroke="#8c5a2b" stroke-width="7" stroke-linecap="round"/>
+      <line x1="36" y1="18" x2="36" y2="102" stroke="#243b53" stroke-width="3.5"/>
+      <line x1="22" y1="60" x2="94" y2="60" stroke="#ff6f59" stroke-width="5" stroke-linecap="round"/>
+    `),
+    tap: wrap(`
+      <path d="M26 48 H76 Q92 48 92 64 V74 H74 V64 Q74 62 72 62 H26Z" fill="#cbd5e1" stroke="#243b53" stroke-width="4.5" stroke-linejoin="round"/>
+      <rect x="44" y="26" width="14" height="22" fill="#94a3b8" stroke="#243b53" stroke-width="3.5"/>
+      <rect x="34" y="20" width="34" height="10" rx="4" fill="#ff6f59" stroke="#243b53" stroke-width="3"/>
+      <path d="M83 80 C76 92 74 96 74 100 A9 9 0 0 0 92 100 C92 96 90 92 83 80Z" fill="#4cc9f0" stroke="#243b53" stroke-width="2.5"/>
+    `),
+    duck: wrap(`
+      <ellipse cx="56" cy="76" rx="34" ry="22" fill="#ffd166" stroke="#243b53" stroke-width="4.5"/>
+      <circle cx="72" cy="40" r="20" fill="#ffd166" stroke="#243b53" stroke-width="4.5"/>
+      <polygon points="88,36 108,42 88,48" fill="#ff9f43" stroke="#243b53" stroke-width="3.5" stroke-linejoin="round"/>
+      <circle cx="76" cy="36" r="4" fill="#243b53"/>
+    `),
+    pumpkin: wrap(`
+      <rect x="54" y="16" width="12" height="18" rx="4" fill="#2b9d72" stroke="#243b53" stroke-width="3.5"/>
+      <ellipse cx="42" cy="68" rx="22" ry="32" fill="#ff8c24" stroke="#243b53" stroke-width="4"/>
+      <ellipse cx="78" cy="68" rx="22" ry="32" fill="#ff8c24" stroke="#243b53" stroke-width="4"/>
+      <ellipse cx="60" cy="68" rx="24" ry="34" fill="#ff9f43" stroke="#243b53" stroke-width="4.5"/>
+    `),
+    laddu: wrap(`
+      <circle cx="60" cy="62" r="38" fill="#f5a623" stroke="#243b53" stroke-width="4.5"/>
+      <g fill="#ffd166"><circle cx="46" cy="48" r="5"/><circle cx="72" cy="52" r="5"/><circle cx="58" cy="68" r="6"/><circle cx="44" cy="76" r="4"/><circle cx="74" cy="74" r="4"/></g>
+    `),
+    shell: wrap(`
+      <path d="M60 16 C34 36 22 66 34 92 Q60 108 86 92 C98 66 86 36 60 16Z" fill="#ffd6e0" stroke="#243b53" stroke-width="4.5"/>
+      <path d="M60 16 V98 M42 42 L56 94 M78 42 L64 94" stroke="#d15674" stroke-width="3"/>
+    `),
+    hexagon: wrap(`<polygon points="60,14 102,38 102,82 60,106 18,82 18,38" fill="#9b7ede" stroke="#243b53" stroke-width="5" stroke-linejoin="round"/>`),
+    baby: wrap(`
+      <circle cx="60" cy="62" r="36" fill="#ffe0bd" stroke="#243b53" stroke-width="4.5"/>
+      <path d="M52 28 Q62 14 70 28" fill="none" stroke="#243b53" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="46" cy="58" r="4.5" fill="#243b53"/><circle cx="74" cy="58" r="4.5" fill="#243b53"/>
+      <circle cx="38" cy="68" r="6" fill="#ff9fb0" opacity="0.7"/><circle cx="82" cy="68" r="6" fill="#ff9fb0" opacity="0.7"/>
+      <path d="M50 74 Q60 84 70 74" fill="none" stroke="#243b53" stroke-width="3.5" stroke-linecap="round"/>
     `)
   };
 

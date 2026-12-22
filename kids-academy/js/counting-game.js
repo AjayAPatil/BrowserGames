@@ -57,16 +57,17 @@
 
     const t = window.GPKA.lang.t;
     const lang = window.GPKA.lang.getLang();
+    const disp = (n) => (lang === "mr" ? window.GPKA.marathiUtils.toDevanagariDigits(n) : String(n));
     const { count, obj, options } = currentRound;
-    const objName = lang === "mr" ? obj.labelMr : obj.labelEn.toLowerCase();
-    const otherName = lang === "mr" ? obj.labelEn : obj.labelMr;
+    const objName = lang === "mr" ? obj.labelMr : lang === "bi" ? `${obj.labelEn} / ${obj.labelMr}` : obj.labelEn.toLowerCase();
+    const otherName = lang === "mr" ? obj.labelEn : lang === "bi" ? "" : obj.labelMr;
     const acc = window.GPKA.progress.getCountingAccuracy();
 
     const itemsHtml = Array.from({ length: count }, (_, i) => {
       const order = countedOrderMap.get(String(i));
       return `
       <button type="button" class="garden-obj${order ? " counted" : ""}" data-obj="${i}" aria-label="${obj.labelEn} ${i + 1}">
-        ${window.GPKA.getSVG(obj.id)}${order ? `<span class="count-chip">${order}</span>` : ""}
+        ${window.GPKA.getSVG(obj.id)}${order ? `<span class="count-chip">${disp(order)}</span>` : ""}
       </button>
     `;
     }).join("");
@@ -101,7 +102,7 @@
             const isCorrect = currentRound.answered && num === count;
             return `
               <button type="button" class="choice-btn${isCorrect ? " correct" : ""}" data-ans="${num}" ${currentRound.answered ? "disabled" : ""}>
-                <span>${num}</span>
+                <span>${disp(num)}</span>
                 <span class="choice-sub">${lang === "mr" ? nd.mr : nd.en + " • " + nd.mr}</span>
               </button>
             `;

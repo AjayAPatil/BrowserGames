@@ -1,5 +1,6 @@
 /* ============================================================================
-   Graph Paper Kids Academy — Responsive Full-Screen Zero-Scroll Rules
+   Graph Paper Kids Academy — Compact Full-Screen Responsive Rules
+   Everything fits inside 1 screen on Desktop, Tablet & Phone with zero scroll!
    ============================================================================ */
 
 /* Narrow mobile phones (<= 480px) */
@@ -9,15 +10,23 @@
   }
 
   .header-title {
-    font-size: 0.88rem;
+    font-size: 0.82rem;
   }
 
   .letter-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-auto-rows: minmax(44px, auto);
+    gap: 4px;
+  }
+
+  .number-100-grid {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 3px;
   }
 
   .stickers-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
   }
 }
 
@@ -32,22 +41,24 @@
   }
 
   .letter-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .mini-games-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 4px;
+  }
+
+  .options-row-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-/* Tablets & Desktops (>= 680px) — Spacious edge-to-edge full-screen grid */
-@media (min-width: 680px) {
-  .screen-root {
-    padding: clamp(10px, 1.8vh, 18px) clamp(18px, 3vw, 40px) clamp(12px, 2vh, 20px);
-  }
-
-  /* Home cards side-by-side filling the full viewport */
+/* Tablets & Laptops (>= 640px) — 1-Screen Dashboard Fit */
+@media (min-width: 640px) {
   .home-main-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-template-rows: 1fr;
-    gap: clamp(12px, 2vw, 22px);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
   }
 
   .learning-card {
@@ -55,88 +66,126 @@
     grid-template-rows: auto auto auto auto;
     justify-items: center;
     text-align: center;
-    padding: clamp(12px, 2.2vh, 24px) clamp(12px, 1.5vw, 20px);
-    gap: clamp(4px, 1vh, 10px);
+    padding: clamp(7px, 1.3vh, 12px) 8px;
+    gap: 3px;
   }
 
   .card-illustration {
     grid-row: auto;
-    width: clamp(78px, 16vh, 148px);
-    height: clamp(78px, 16vh, 148px);
-  }
-
-  .card-title {
-    padding-right: 0;
-    font-size: clamp(1.15rem, 2.6vh, 1.55rem);
+    width: clamp(38px, 6.8vh, 56px);
+    height: clamp(38px, 6.8vh, 56px);
   }
 
   .card-progress-wrap {
     width: 100%;
-    max-width: 240px;
   }
 
-  /* Alphabet & Number tiles fit beautifully on widescreen */
-  .letter-grid {
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: clamp(8px, 1.1vw, 14px);
+  .mini-games-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
   }
 
-  /* Numbers 1-20 look balanced in 5x4 on tablet/desktop */
-  #screen-numbers .letter-grid {
+  .game-tile {
+    min-height: clamp(66px, 11vh, 92px);
+  }
+
+  .game-tile-sub {
+    display: block;
+    font-size: 0.65rem;
+    font-weight: 700;
+    color: var(--ink-soft);
+    line-height: 1.1;
+  }
+
+  .activity-tabs.tabs-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .activity-tabs.tabs-5 {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 
-  /* Stages fit comfortably in 3x2 grid */
+  .letter-grid {
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    grid-auto-rows: minmax(50px, auto);
+    gap: 6px;
+  }
+
+  .number-100-grid {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  #screen-numbers .letter-grid {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+  }
+
   .stages-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-template-rows: repeat(2, minmax(0, 1fr));
-    gap: clamp(10px, 1.6vw, 16px);
+    gap: 8px;
   }
 
-  /* Stickers 4x3 on tablet/desktop */
-  .stickers-grid {
+  .parent-dash-list {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: clamp(8px, 1.4vh, 14px);
+    gap: 6px 12px;
   }
 
-  /* Counting garden 5x4 on desktop */
-  .garden-arena.many-items {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    grid-template-rows: repeat(4, minmax(0, 1fr));
-  }
-}
-
-/* Wide desktop (>= 1024px) */
-@media (min-width: 1024px) {
   .stickers-grid {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: 5px;
   }
 
-  .letter-grid {
-    grid-template-columns: repeat(7, minmax(0, 1fr));
+  .balloon-arena {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    min-height: clamp(140px, 28vh, 210px);
   }
 }
 
-/* Short landscape phones (height <= 500px) */
-@media (max-height: 500px) {
-  .welcome-mascot {
-    height: 22vh;
-  }
-
-  .hero-art-box {
-    height: 18vh;
-  }
-
-  .card-sub {
+/* Short landscape screens (height <= 520px) */
+@media (max-height: 520px) {
+  .page-subtitle,
+  .section-label,
+  .featured-desc,
+  .game-tile-sub {
     display: none;
   }
 
+  .welcome-mascot {
+    width: 82px;
+  }
+
+  .welcome-notebook {
+    padding: 8px 16px 10px;
+    gap: 5px;
+  }
+
+  .hero-art-box {
+    width: 72px;
+    height: 72px;
+  }
+
+  .tracing-canvas-frame {
+    width: min(100%, 38vh, 190px);
+  }
+
   .letter-grid {
-    grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    grid-auto-rows: minmax(38px, auto);
     gap: 4px;
   }
 
   .stickers-grid {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+  }
+
+  .bottom-quick-nav {
+    padding-top: 3px;
+    padding-bottom: calc(4px + var(--safe-bottom));
+  }
+
+  .quick-nav-btn {
+    min-height: 30px;
+    flex-direction: row;
+    gap: 4px;
   }
 }

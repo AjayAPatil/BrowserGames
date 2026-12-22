@@ -23,13 +23,11 @@
   <link rel="stylesheet" href="./css/responsive.css">
 </head>
 <body>
-  <!-- Subtle floating confetti canvas for positive rewards -->
   <canvas id="confetti-canvas" aria-hidden="true"></canvas>
 
-  <!-- Main app shell -->
   <div id="app" class="app-shell">
 
-    <!-- Persistent compact header (hidden on welcome screen) -->
+    <!-- Sticky Persistent Top Bar -->
     <header id="app-header" class="top-bar hidden" role="banner">
       <button type="button" id="btn-header-home" class="icon-pill-btn home-pill" aria-label="Home">
         <span class="btn-emoji" aria-hidden="true">🏠</span>
@@ -41,6 +39,9 @@
       </div>
 
       <div class="top-bar-actions">
+        <button type="button" id="btn-header-repeat" class="icon-pill-btn repeat-pill" aria-label="Repeat audio" title="Repeat">
+          <span aria-hidden="true">🔁</span>
+        </button>
         <button type="button" id="btn-header-stars" class="star-counter-pill" aria-label="My stars">
           <span class="star-icon" aria-hidden="true">⭐</span>
           <span id="header-star-count">0</span>
@@ -54,8 +55,8 @@
       </div>
     </header>
 
-    <!-- Screens container -->
-    <main id="screen-root" class="screen-root" role="main">
+    <!-- Scrollable Screens Container -->
+    <main id="screen-root" class="screen-root no-header" role="main">
 
       <!-- SCREEN: WELCOME -->
       <section id="screen-welcome" class="screen screen-welcome active" aria-labelledby="welcome-title">
@@ -64,6 +65,7 @@
             <div class="lang-toggle-group" role="group" aria-label="Language selection">
               <button type="button" class="lang-chip active" data-lang="en">English</button>
               <button type="button" class="lang-chip" data-lang="mr">मराठी</button>
+              <button type="button" class="lang-chip" data-lang="bi">EN+म</button>
             </div>
             <button type="button" id="btn-welcome-sound" class="sound-round-btn" aria-label="Toggle sound" aria-pressed="true">
               <span id="welcome-sound-icon" aria-hidden="true">🔊</span>
@@ -82,11 +84,12 @@
 
           <div class="welcome-badges" aria-hidden="true">
             <span class="mini-tag tag-red">A–Z</span>
-            <span class="mini-tag tag-blue">1–20</span>
+            <span class="mini-tag tag-orange">अ–ज्ञ</span>
+            <span class="mini-tag tag-blue">1–100</span>
             <span class="mini-tag tag-green">🍎</span>
-            <span class="mini-tag tag-yellow">⭐</span>
+            <span class="mini-tag tag-purple">🎈</span>
           </div>
-          <button type="button" id="pwa-install-btn" class="pencil-btn" hidden style="margin-top:8px;padding:7px 14px;font-size:0.86rem;background:#ebf3fa;border:2px solid #1d2b53;border-radius:10px;box-shadow:0 3px 0 rgba(29,43,83,0.18);">⬇ Install App</button>
+          <button type="button" id="pwa-install-btn" class="pencil-btn pencil-btn-outline" hidden>⬇ Install App</button>
         </div>
       </section>
 
@@ -103,18 +106,19 @@
           </div>
         </div>
 
-        <!-- Featured First Playable Level: Apple Garden -->
+        <!-- Featured 5-Level Apple Garden -->
         <button type="button" id="card-apple-garden" class="featured-level-card">
           <div class="featured-level-art" id="home-apple-art" aria-hidden="true"></div>
           <div class="featured-level-info">
-            <span class="level-chip" data-i18n="level1Tag">Level 1 • Start Here!</span>
+            <span class="level-chip" data-i18n="level1Tag">Featured • 5 Fun Levels!</span>
             <strong class="featured-title" data-i18n="appleGardenTitle">Apple Garden</strong>
-            <span class="featured-desc" data-i18n="appleGardenDesc">Meet A a, trace A &amp; count 5 apples</span>
+            <span class="featured-desc" data-i18n="appleGardenDesc">Colors, collect, count, match &amp; add apples!</span>
           </div>
           <span class="featured-status" id="apple-garden-badge" aria-hidden="true">▶</span>
         </button>
 
-        <!-- Three large main learning cards -->
+        <!-- Core Learning Cards -->
+        <h3 class="section-label">📚 <span data-i18n="coreLearning">Learn Basics</span></h3>
         <div class="home-main-grid">
           <button type="button" class="learning-card card-abc" data-go="alphabet">
             <span class="card-corner-symbol" aria-hidden="true">ABC</span>
@@ -127,11 +131,22 @@
             </div>
           </button>
 
+          <button type="button" class="learning-card card-marathi" data-go="marathi-abc">
+            <span class="card-corner-symbol" aria-hidden="true">अ–ज्ञ</span>
+            <div class="card-illustration" id="home-mr-art" aria-hidden="true"></div>
+            <strong class="card-title" data-i18n="marathiAbcTitle">Marathi Letters</strong>
+            <span class="card-sub" data-i18n="marathiAbcSub">स्वर &amp; व्यंजन (Devanagari)</span>
+            <div class="card-progress-wrap">
+              <div class="card-progress-bar"><div class="card-progress-fill" id="home-mr-bar" style="width:0%"></div></div>
+              <span class="card-progress-text" id="home-mr-progress">0/49</span>
+            </div>
+          </button>
+
           <button type="button" class="learning-card card-123" data-go="numbers">
-            <span class="card-corner-symbol" aria-hidden="true">123</span>
+            <span class="card-corner-symbol" aria-hidden="true">1–100</span>
             <div class="card-illustration" id="home-123-art" aria-hidden="true"></div>
             <strong class="card-title" data-i18n="numbersTitle">Number Explorer</strong>
-            <span class="card-sub" data-i18n="numbersSub">1 – 20 Numbers &amp; Order</span>
+            <span class="card-sub" data-i18n="numbersSub">1 – 20 Learn • 21 – 100 Names</span>
             <div class="card-progress-wrap">
               <div class="card-progress-bar"><div class="card-progress-fill" id="home-123-bar" style="width:0%"></div></div>
               <span class="card-progress-text" id="home-123-progress">0/20</span>
@@ -150,7 +165,42 @@
           </button>
         </div>
 
-        <!-- Secondary large buttons -->
+        <!-- Mini Games Grid -->
+        <h3 class="section-label">🎮 <span data-i18n="funGames">Mini Games</span></h3>
+        <div class="mini-games-grid">
+          <button type="button" class="game-tile tile-fruits" data-go="fruit-basket">
+            <div class="game-tile-icon" id="tile-fruits-art" aria-hidden="true"></div>
+            <strong class="game-tile-title" data-i18n="fruitBasketTitle">Fruit Basket</strong>
+            <span class="game-tile-sub" data-i18n="fruitBasketSub">Learn, match &amp; sort fruits</span>
+          </button>
+
+          <button type="button" class="game-tile tile-balloons" data-go="balloons">
+            <div class="game-tile-icon" id="tile-balloons-art" aria-hidden="true"></div>
+            <strong class="game-tile-title" data-i18n="balloonsTitle">Alphabet Balloons</strong>
+            <span class="game-tile-sub" data-i18n="balloonsSub">Pop the right letter balloon!</span>
+          </button>
+
+          <button type="button" class="game-tile tile-match" data-go="number-match">
+            <div class="game-tile-icon" id="tile-match-art" aria-hidden="true"></div>
+            <strong class="game-tile-title" data-i18n="numberMatchTitle">Number Match</strong>
+            <span class="game-tile-sub" data-i18n="numberMatchSub">Match numbers &amp; groups</span>
+          </button>
+
+          <button type="button" class="game-tile tile-animals" data-go="animal-friends">
+            <div class="game-tile-icon" id="tile-animals-art" aria-hidden="true"></div>
+            <strong class="game-tile-title" data-i18n="animalFriendsTitle">Animal Friends</strong>
+            <span class="game-tile-sub" data-i18n="animalFriendsSub">Names, sounds &amp; counting</span>
+          </button>
+
+          <button type="button" class="game-tile tile-shapes" data-go="shape-world">
+            <div class="game-tile-icon" id="tile-shapes-art" aria-hidden="true"></div>
+            <strong class="game-tile-title" data-i18n="shapeWorldTitle">Shape World</strong>
+            <span class="game-tile-sub" data-i18n="shapeWorldSub">Learn, match, trace &amp; find</span>
+          </button>
+        </div>
+
+        <!-- Secondary Actions -->
+        <h3 class="section-label">🏅 <span data-i18n="moreSection">Journey &amp; Parents</span></h3>
         <div class="home-secondary-grid">
           <button type="button" class="pencil-btn pencil-btn-purple secondary-tile" data-go="stages">
             <span class="btn-emoji" aria-hidden="true">🗺️</span>
@@ -167,32 +217,49 @@
         </div>
       </section>
 
-      <!-- SCREEN: APPLE GARDEN (Level 1) -->
+      <!-- DYNAMIC ACTIVITY SCREENS -->
       <section id="screen-apple-garden" class="screen" aria-label="Apple Garden"></section>
-
-      <!-- SCREEN: ALPHABET ADVENTURE -->
       <section id="screen-alphabet" class="screen" aria-label="Alphabet Adventure"></section>
-
-      <!-- SCREEN: NUMBER EXPLORER -->
+      <section id="screen-marathi-abc" class="screen" aria-label="Marathi Letters"></section>
       <section id="screen-numbers" class="screen" aria-label="Number Explorer"></section>
-
-      <!-- SCREEN: COUNTING GARDEN -->
       <section id="screen-counting" class="screen" aria-label="Counting Garden"></section>
-
-      <!-- SCREEN: PLAY & LEARN (Stages 1–5) -->
+      <section id="screen-fruit-basket" class="screen" aria-label="Fruit Basket"></section>
+      <section id="screen-balloons" class="screen" aria-label="Alphabet Balloons"></section>
+      <section id="screen-number-match" class="screen" aria-label="Number Match"></section>
+      <section id="screen-animal-friends" class="screen" aria-label="Animal Friends"></section>
+      <section id="screen-shape-world" class="screen" aria-label="Shape World"></section>
       <section id="screen-stages" class="screen" aria-label="Play and Learn Stages"></section>
-
-      <!-- SCREEN: MY PROGRESS -->
       <section id="screen-progress" class="screen" aria-label="My Progress"></section>
-
-      <!-- SCREEN: PARENT SETTINGS -->
       <section id="screen-settings" class="screen" aria-label="Parent Settings"></section>
     </main>
 
-    <!-- Gentle floating toast / sticker notification -->
+    <!-- In-Flow Bottom Quick Navigation (never overlaps content!) -->
+    <nav id="bottom-quick-nav" class="bottom-quick-nav hidden" aria-label="Quick navigation">
+      <button type="button" class="quick-nav-btn" data-go="home" data-qnav="home">
+        <span class="q-icon" aria-hidden="true">🏠</span>
+        <span class="q-label" data-i18n="home">Home</span>
+      </button>
+      <button type="button" class="quick-nav-btn" data-go="marathi-abc" data-qnav="learn">
+        <span class="q-icon" aria-hidden="true">अ</span>
+        <span class="q-label" data-i18n="navLearn">Learn</span>
+      </button>
+      <button type="button" class="quick-nav-btn" data-go="apple-garden" data-qnav="games">
+        <span class="q-icon" aria-hidden="true">🎮</span>
+        <span class="q-label" data-i18n="navGames">Games</span>
+      </button>
+      <button type="button" class="quick-nav-btn" data-go="progress" data-qnav="progress">
+        <span class="q-icon" aria-hidden="true">🏆</span>
+        <span class="q-label" data-i18n="stars">Stars</span>
+      </button>
+      <button type="button" class="quick-nav-btn" data-go="settings" data-qnav="settings">
+        <span class="q-icon" aria-hidden="true">⚙️</span>
+        <span class="q-label" data-i18n="settings">Settings</span>
+      </button>
+    </nav>
+
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-    <!-- Reusable friendly celebration modal -->
+    <!-- Celebration Modal -->
     <div id="celebrate-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="celebrate-title">
       <div class="modal-card celebrate-card">
         <div id="celebrate-art" class="celebrate-art" aria-hidden="true"></div>
@@ -202,7 +269,7 @@
       </div>
     </div>
 
-    <!-- Adult confirmation modal (for resetting progress) -->
+    <!-- Parent Check Modal -->
     <div id="parent-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="parent-modal-title">
       <div class="modal-card parent-card">
         <h3 id="parent-modal-title" class="modal-title" data-i18n="parentCheckTitle">Parent Check</h3>
@@ -220,15 +287,16 @@
     </div>
   </div>
 
-  <!-- Optional shared progressive-enhancement utilities (app stays standalone if missing) -->
+  <!-- Optional shared progressive-enhancement utilities -->
   <script defer src="../shared/common.js"></script>
   <script defer src="../shared/storage-manager.js"></script>
   <script defer src="../shared/accessibility.js"></script>
-  <!-- Scripts loaded in clean dependency order (works on file://, localhost, and GitHub Pages subpath!) -->
+  <!-- App scripts in strict dependency order -->
   <script defer src="./js/data/i18n-data.js"></script>
   <script defer src="./js/data/illustrations.js"></script>
   <script defer src="./js/data/alphabet-data.js"></script>
   <script defer src="./js/data/number-data.js"></script>
+  <script defer src="./js/data/marathi-data.js"></script>
   <script defer src="./js/data/stages-data.js"></script>
   <script defer src="./js/progress-manager.js"></script>
   <script defer src="./js/language-manager.js"></script>
@@ -238,8 +306,14 @@
   <script defer src="./js/navigation.js"></script>
   <script defer src="./js/apple-garden.js"></script>
   <script defer src="./js/alphabet-game.js"></script>
+  <script defer src="./js/marathi-alphabet-game.js"></script>
   <script defer src="./js/number-game.js"></script>
   <script defer src="./js/counting-game.js"></script>
+  <script defer src="./js/fruit-basket-game.js"></script>
+  <script defer src="./js/alphabet-balloons-game.js"></script>
+  <script defer src="./js/number-match-game.js"></script>
+  <script defer src="./js/animal-friends-game.js"></script>
+  <script defer src="./js/shape-world-game.js"></script>
   <script defer src="./js/stages-game.js"></script>
   <script defer src="./js/app.js"></script>
   <script>

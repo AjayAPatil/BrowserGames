@@ -1,17 +1,15 @@
 /* ============================================================================
    Graph Paper Kids Academy — Reusable Offline Audio Manager
-   1. Plays locally stored WAV effects in ./assets/audio/effects/
-   2. Supports optional recorded voice files in ./assets/audio/{english,marathi}/
-   3. Falls back cleanly to Web Audio API synth + offline speechSynthesis
-      (zero 404 console errors, zero online API dependency!)
-   4. Optional gentle background music-box loop controlled by Parent Settings
+   1. Local WAV effects in ./assets/audio/effects/
+   2. Optional recorded voices in ./assets/audio/{english,marathi}/
+   3. Offline Web Audio API synth cues + gentle animal sound synthesizer
+   4. speechSynthesis fallback with Marathi voice availability detection
+   5. Repeat-last-audio support & gentle background music-box toggle
    ============================================================================ */
 (function () {
   "use strict";
   window.GPKA = window.GPKA || {};
 
-  // Register any local voice recordings placed inside assets/audio/english or marathi
-  // Example: english: ["letter-a.mp3", "word-apple.mp3", "num-1.mp3"]
   window.GPKA.AUDIO_FILES = {
     english: [],
     marathi: []
@@ -33,6 +31,7 @@
   let audioCtx = null;
   let musicTimer = null;
   let musicStep = 0;
+  let lastSpoken = null; // { text, lang }
 
   function refreshVoices() {
     if (!("speechSynthesis" in window)) return;
@@ -46,6 +45,14 @@
     if ("onvoiceschanged" in window.speechSynthesis) {
       window.speechSynthesis.onvoiceschanged = refreshVoices;
     }
+  }
+
+  function hasMarathiVoice() {
+    const voices = cachedVoices.length ? cachedVoices : (("speechSynthesis" in window && window.speechSynthesis.getVoices()) || []);
+    return voices.some((v) => {
+      const l = (v.lang || "").toLowerCase();
+      return l.startsWith("mr") || l.startsWith("hi");
+    });
   }
 
   function stopActiveVoice() {
@@ -88,7 +95,7 @@
     });
   }
 
-  function synthTone(freq, dur, type, vol, delay) {
+  function synthTone(freq, dur, type, vol, delay, endFreq) {
     const ctx = ensureContext();
     if (!ctx) return;
     const start = ctx.currentTime + (delay || 0);
@@ -96,6 +103,7 @@
     const gain = ctx.createGain();
     osc.type = type || "sine";
     osc.frequency.setValueAtTime(freq, start);
+    if (endFreq) osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), start + dur);
     gain.gain.setValueAtTime(0.0001, start);
     gain.gain.exponentialRampToValueAtTime(vol || 0.14, start + 0.015);
     gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
@@ -157,10 +165,51 @@
 
   function playCountChime(n) {
     if (!isSoundOn()) return;
-    // Gentle ascending pentatonic note for each tapped object
     const notes = [392, 440, 493.88, 523.25, 587.33, 659.25, 783.99, 880];
     const f = notes[(Math.max(1, n) - 1) % notes.length];
     synthTone(f, 0.16, "triangle", 0.13);
+  }
+
+  // Synthesized cute offline animal sounds (zero external files!)
+  function playAnimalSound(animalId) {
+    if (!isSoundOn()) return;
+    ensureContext();
+    switch (animalId) {
+      case "cow":
+        synthTone(190, 0.48, "sawtooth", 0.08, 0, 155);
+        synthTone(165, 0.42, "sawtooth", 0.07, 0.32, 130);
+        break;
+      case "dog":
+        synthTone(320, 0.12, "triangle", 0.14, 0, 190);
+        synthTone(340, 0.14, "triangle", 0.14, 0.2, 180);
+        break;
+      case "cat":
+        synthTone(520, 0.22, "sine", 0.12, 0, 740);
+        synthTone(720, 0.26, "sine", 0.11, 0.18, 460);
+        break;
+      case "elephant":
+        synthTone(240, 0.38, "sawtooth", 0.09, 0, 620);
+        break;
+      case "lion":
+        synthTone(140, 0.38, "sawtooth", 0.1, 0, 95);
+        synthTone(120, 0.35, "triangle", 0.11, 0.12, 75);
+        break;
+      case "tiger":
+        synthTone(160, 0.3, "sawtooth", 0.09, 0, 105);
+        synthTone(135, 0.28, "sawtooth", 0.09, 0.22, 90);
+        break;
+      case "rabbit":
+        synthTone(680, 0.09, "sine", 0.12, 0, 920);
+        synthTone(780, 0.09, "sine", 0.11, 0.14, 1040);
+        break;
+      case "monkey":
+        synthTone(520, 0.12, "triangle", 0.12, 0, 780);
+        synthTone(560, 0.12, "triangle", 0.12, 0.16, 840);
+        synthTone(760, 0.14, "triangle", 0.11, 0.32, 490);
+        break;
+      default:
+        synthFallback("pop");
+    }
   }
 
   function pulseButton(el) {
@@ -202,6 +251,7 @@
   }
 
   function speakLocalTTS(text, langCode) {
+    lastSpoken = { text, lang: langCode };
     if (!("speechSynthesis" in window)) {
       synthFallback("pop");
       return;
@@ -212,14 +262,11 @@
       const voices = cachedVoices.length ? cachedVoices : (window.speechSynthesis.getVoices() || []);
       if (voices.length && !cachedVoices.length) cachedVoices = voices;
       const prefix = langCode.split("-")[0].toLowerCase();
-      // Prefer a local/offline voice matching the language
       let match = voices.find((v) => v.localService && v.lang.toLowerCase().startsWith(prefix));
       if (!match) match = voices.find((v) => v.lang.toLowerCase().startsWith(prefix));
       if (!match && prefix === "mr") {
-        // Marathi Devanagari fallback to Hindi voice if installed on Android
         match = voices.find((v) => v.lang.toLowerCase().startsWith("hi"));
       }
-      // Always provide a soft musical cue first so kids hear instant feedback
       synthTone(prefix === "mr" ? 659.25 : 587.33, 0.11, "sine", 0.08);
       if (voices.length > 0 && !match) return;
       const utt = new SpeechSynthesisUtterance(text);
@@ -229,11 +276,22 @@
       } else {
         utt.lang = langCode;
       }
-      utt.rate = 0.85; // Gentle slow pace for 4-5 year olds
+      utt.rate = 0.85;
       utt.pitch = 1.08;
       window.speechSynthesis.speak(utt);
     } catch (e) {
       synthFallback("pop");
+    }
+  }
+
+  function repeatLast(btnEl) {
+    pulseButton(btnEl);
+    if (!isSoundOn()) return;
+    ensureContext();
+    if (lastSpoken) {
+      speakLocalTTS(lastSpoken.text, lastSpoken.lang);
+    } else {
+      playEffect("pop");
     }
   }
 
@@ -267,6 +325,16 @@
     }
   }
 
+  function speakMarathiChar(item, btnEl) {
+    pulseButton(btnEl);
+    if (!isSoundOn()) return;
+    ensureContext();
+    const file = `${item.audioKey}.mp3`;
+    if (!tryLocalVoiceFile("marathi", file, () => speakLocalTTS(`${item.letter}, ${item.wordMr}`, "mr-IN"))) {
+      speakLocalTTS(`${item.letter}, ${item.wordMr}`, "mr-IN");
+    }
+  }
+
   function speakNumberEn(item, btnEl) {
     pulseButton(btnEl);
     if (!isSoundOn()) return;
@@ -291,10 +359,10 @@
     pulseButton(btnEl);
     if (!isSoundOn()) return;
     ensureContext();
-    speakLocalTTS(text, lang === "mr" ? "mr-IN" : "en-US");
+    const code = lang === "mr" ? "mr-IN" : "en-US";
+    speakLocalTTS(text, code);
   }
 
-  // Gentle music-box loop (off by default, toggleable in Parent Settings)
   const MELODY = [523.25, 0, 659.25, 0, 783.99, 659.25, 587.33, 0, 523.25, 0, 392, 0, 440, 523.25, 587.33, 0];
 
   function startMusic() {
@@ -336,12 +404,16 @@
   window.GPKA.audio = {
     playEffect,
     playCountChime,
+    playAnimalSound,
     speakLetter,
     speakWordEn,
     speakWordMr,
+    speakMarathiChar,
     speakNumberEn,
     speakNumberMr,
     speakPhrase,
+    repeatLast,
+    hasMarathiVoice,
     syncMusic,
     unlockAudio: ensureContext
   };
