@@ -14,6 +14,7 @@ Zero-dependency graph-paper browser games you can play directly in the browser o
 | **Paper Plane Adventure** | `./paper-plane-adventure/` | Arcade | Desktop • Mobile • Offline PWA | [Play Paper Plane Adventure](https://ajayapatil.github.io/BrowserGames/paper-plane-adventure/) |
 | **Dots & Boxes** | `./dots-and-boxes/` | Strategy | Desktop • Mobile • Offline PWA | [Play Dots & Boxes](https://ajayapatil.github.io/BrowserGames/dots-and-boxes/) |
 | **Vehicle Parking** | `./vehicle-parking/` | Driving | Desktop • Mobile Landscape • Offline PWA | [Play Vehicle Parking](https://ajayapatil.github.io/BrowserGames/vehicle-parking/) |
+| **Graph Paper Solitaire** | `./solitaire/` | Puzzle | Desktop • Android • iOS • Offline PWA | [Play Solitaire](https://ajayapatil.github.io/BrowserGames/solitaire/) |
 
 ### Homepage Features
 - Search games by name, skill, or controls.
@@ -43,6 +44,7 @@ BrowserGames/
 ├── paper-plane-adventure/      # Side-scrolling paper plane arcade game
 ├── dots-and-boxes/             # Pen-and-paper strategy game (PvP & AI)
 ├── vehicle-parking/            # 30-level precision parking simulator (landscape)
+├── solitaire/                  # Classic Klondike Solitaire (Draw 1 & Draw 3)
 ├── tests/                      # Dev-only Playwright tests & static test server
 │   ├── serve.js                # Serves "/" and "/BrowserGames/" subpath
 │   └── browser-games.spec.js   # Desktop, mobile, corruption, gameplay & offline specs
@@ -62,10 +64,11 @@ BrowserGames/
 - **Paper Plane Adventure (`./paper-plane-adventure/`):** Dodge pencils, erasers, rulers, barriers, paper balls, and falling books while collecting stars and power-ups (`Shield`, `Slow-Mo`, `Magnet`, `Double`) across Endless and Challenge modes.
 - **Dots & Boxes (`./dots-and-boxes/`):** 2-player local or vs. AI (bounded alpha-beta + Zobrist TT) across `3×3`, `4×4`, `5×5`, `6×6`, and `8×8` boards with click/tap/drag and keyboard edge controls.
 - **Vehicle Parking (`./vehicle-parking/`):** 30 levels across 5 environments with multiple vehicles, enforced reverse-in bays, Career / Time Trial / Precision modes, multi-touch steering/pedals, fullscreen + landscape guidance, and SAT collision detection.
+- **Graph Paper Solitaire (`./solitaire/`):** Classic 52-card Klondike Solitaire on a calm green graph-paper table with Draw 1 & Draw 3 modes, drag-and-drop & tap-to-move, double-click auto-foundation, multi-level Undo, smart Hints, Auto Complete, Pause veil, Score/Timer, Statistics, and optional Web Audio SFX.
 
 ## How PWA & Offline Caching Work
 
-1. Both the **root hub** and **each individual game** have their own `manifest.webmanifest`, bespoke icons, `service-worker.js`, and unique cache prefix (`graph-paper-games-`, `gpg-snake-`, `graph-paper-kids-academy-`, `gpg-memory-match-`, `gpg-paper-plane-`, `gpg-dots-boxes-`, `gpg-vehicle-parking-`).
+1. Both the **root hub** and **each individual game** have their own `manifest.webmanifest`, bespoke icons, `service-worker.js`, and unique cache prefix (`graph-paper-games-`, `gpg-snake-`, `graph-paper-kids-academy-`, `gpg-memory-match-`, `gpg-paper-plane-`, `gpg-dots-boxes-`, `gpg-vehicle-parking-`, `gpg-solitaire-`).
 2. **Essential vs. Optional Assets:** Each service worker separates `ESSENTIAL_ASSETS` from `OPTIONAL_ASSETS`. If any essential asset fails to fetch/cache during `install`, installation fails and logs the error loudly instead of silently caching a broken app.
 3. **Cache Update Strategy:**
    - **Navigations (`.html`) and code/style/manifest files (`.js`, `.css`, `.webmanifest`):** Network-first with cache fallback when offline, preventing stale HTML/JS mismatches after deployments.

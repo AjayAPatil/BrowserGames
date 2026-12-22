@@ -5,7 +5,7 @@
    prefix so every game can be installed separately without conflicts.
    ============================================================================ */
 
-const CACHE_VERSION = "gpg-v2.1.0";
+const CACHE_VERSION = "gpg-v2.2.0";
 const CACHE_NAME = "graph-paper-games-" + CACHE_VERSION;
 const CACHE_PREFIX = "graph-paper-games-";
 
@@ -16,6 +16,7 @@ const GAME_SCOPE_PREFIXES = [
   "./paper-plane-adventure/",
   "./dots-and-boxes/",
   "./vehicle-parking/",
+  "./solitaire/",
   "./TypingMaster/"
 ].map((rel) => new URL(rel, self.registration.scope).pathname);
 
@@ -46,6 +47,7 @@ const OPTIONAL_ASSETS = [
   "./paper-plane-adventure/icons/icon-192.png",
   "./dots-and-boxes/icons/icon-192.png",
   "./vehicle-parking/icons/icon-192.png",
+  "./solitaire/icons/icon-192.png",
   "./TypingMaster/assets/images/logo.svg"
 ];
 

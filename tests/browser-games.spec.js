@@ -8,7 +8,8 @@ const GAMES = [
   { id: "paper-plane-adventure", path: "paper-plane-adventure/index.html", title: /Paper Plane/i },
   { id: "dots-and-boxes", path: "dots-and-boxes/index.html", title: /Dots/i },
   { id: "vehicle-parking", path: "vehicle-parking/index.html", title: /Vehicle Parking|Parking/i },
-  { id: "typing-master", path: "TypingMaster/index.html", title: /Typing Master/i }
+  { id: "typing-master", path: "TypingMaster/index.html", title: /Typing Master/i },
+  { id: "solitaire", path: "solitaire/index.html", title: /Solitaire/i }
 ];
 
 function attachErrorWatchers(page) {
@@ -24,25 +25,27 @@ function attachErrorWatchers(page) {
 }
 
 test.describe("Homepage", () => {
-  test("loads all 7 games with zero 404s, zero JS errors, and working search/filter/recent", async ({ page }) => {
+  test("loads all 8 games with zero 404s, zero JS errors, and working search/filter/recent", async ({ page }) => {
     const { pageErrors, failedRequests } = attachErrorWatchers(page);
     await page.goto("index.html", { waitUntil: "networkidle" });
 
     await expect(page).toHaveTitle(/Graph Paper Games/i);
-    await expect(page.locator(".game-card")).toHaveCount(7);
+    await expect(page.locator(".game-card")).toHaveCount(8);
 
     // Search filters games
     await page.fill("#game-search", "parking");
     await expect(page.locator(".game-card:visible")).toHaveCount(1);
-    await expect(page.locator('#results-count')).toContainText("Showing 1 of 7");
+    await expect(page.locator('#results-count')).toContainText("Showing 1 of 8");
     await page.click("#clear-search-btn");
-    await expect(page.locator(".game-card:visible")).toHaveCount(7);
+    await expect(page.locator(".game-card:visible")).toHaveCount(8);
 
     // Category filter works
     await page.click('.cat-pill[data-cat="arcade"]');
     await expect(page.locator(".game-card:visible")).toHaveCount(2);
+    await page.click('.cat-pill[data-cat="puzzle"]');
+    await expect(page.locator(".game-card:visible")).toHaveCount(2);
     await page.click('.cat-pill[data-cat="all"]');
-    await expect(page.locator(".game-card:visible")).toHaveCount(7);
+    await expect(page.locator(".game-card:visible")).toHaveCount(8);
 
     // No unintended horizontal scroll
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -68,12 +71,12 @@ test.describe("Homepage", () => {
       localStorage.setItem("gpg-recent-games-v1", "{not-valid-json");
     });
     await page.goto("index.html", { waitUntil: "networkidle" });
-    await expect(page.locator(".game-card")).toHaveCount(7);
+    await expect(page.locator(".game-card")).toHaveCount(8);
     expect(pageErrors).toEqual([]);
   });
 });
 
-test.describe("All seven games smoke, refresh & corruption resilience", () => {
+test.describe("All eight games smoke, refresh & corruption resilience", () => {
   for (const game of GAMES) {
     test(`${game.id}: loads cleanly without 404s, JS errors, or horizontal scroll`, async ({ page }) => {
       const { pageErrors, failedRequests } = attachErrorWatchers(page);
@@ -102,7 +105,9 @@ test.describe("All seven games smoke, refresh & corruption resilience", () => {
           ["paper_plane_adventure_v1", '{"bestScores":[]}'],
           ["dots_and_boxes_v1", '{"settings":{"boardSize":"4"},"stats":"bad"}'],
           ["gpg_vehicle_parking_v1", '{"unlockedLevel":"abc","levelRecords":{"1":null},"stats":{"totalPlayed":"x"}}'],
-          ["typing_master_v1", '{"stars":"NaN","alphabet":"bad","history":null,"settings":[]}']
+          ["typing_master_v1", '{"stars":"NaN","alphabet":"bad","history":null,"settings":[]}'],
+          ["gpg_solitaire_settings_v1", '{"drawCount":"bad","sound":123}'],
+          ["gpg_solitaire_stats_v1", '{"draw1":{"played":"x","won":99,"bestScore":-5}}']
         ];
         for (const [k, v] of badValues) localStorage.setItem(k, v);
       });
@@ -427,7 +432,7 @@ test.describe("PWA & Offline Launch", () => {
 
     await context.setOffline(true);
     await page.reload({ waitUntil: "domcontentloaded" });
-    await expect(page.locator(".game-card")).toHaveCount(7);
+    await expect(page.locator(".game-card")).toHaveCount(8);
     await context.setOffline(false);
   });
 
