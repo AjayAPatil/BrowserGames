@@ -1,5 +1,5 @@
 /* ============================================================================
-   Graph Paper Solitaire — UI Renderer, Input Controller & Persistence
+   Solitaire — Relaxing Easy Mode UI Renderer, Input Controller & Persistence
    Uses window.SolitaireEngine for rules/state and optional window.GPG helpers.
    ============================================================================ */
 (function () {
@@ -20,7 +20,8 @@
     drawCount: 1,
     sound: true,
     animations: true,
-    autoFoundation: false,
+    autoFoundation: true,
+    highlightMoves: true,
     showTimer: true
   };
 
@@ -81,10 +82,11 @@
   function sanitizeSettings(raw) {
     const obj = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
     return {
-      drawCount: Number(obj.drawCount) === 3 ? 3 : 1,
+      drawCount: 1, // Relaxing Easy Mode always draws 1 card at a time
       sound: typeof obj.sound === "boolean" ? obj.sound : DEFAULT_SETTINGS.sound,
       animations: typeof obj.animations === "boolean" ? obj.animations : DEFAULT_SETTINGS.animations,
       autoFoundation: typeof obj.autoFoundation === "boolean" ? obj.autoFoundation : DEFAULT_SETTINGS.autoFoundation,
+      highlightMoves: typeof obj.highlightMoves === "boolean" ? obj.highlightMoves : DEFAULT_SETTINGS.highlightMoves,
       showTimer: typeof obj.showTimer === "boolean" ? obj.showTimer : DEFAULT_SETTINGS.showTimer
     };
   }
@@ -131,22 +133,25 @@
     if (audio.isMuted()) audio.setMuted(false);
 
     if (kind === "select") {
-      audio.playTone({ freq: 520, slideTo: 620, duration: 0.045, volume: 0.04, type: "triangle", throttleId: "sol-sel", minIntervalMs: 35 });
+      audio.playTone({ freq: 520, slideTo: 620, duration: 0.045, volume: 0.035, type: "triangle", throttleId: "sol-sel", minIntervalMs: 35 });
     } else if (kind === "move") {
-      audio.playTone({ freq: 340, slideTo: 480, duration: 0.075, volume: 0.055, type: "triangle", throttleId: "sol-mv", minIntervalMs: 40 });
+      audio.playTone({ freq: 340, slideTo: 480, duration: 0.075, volume: 0.05, type: "triangle", throttleId: "sol-mv", minIntervalMs: 40 });
     } else if (kind === "foundation") {
-      audio.playTone({ freq: 523, duration: 0.08, volume: 0.06, type: "sine", throttleId: "sol-fd", minIntervalMs: 40 });
-      audio.playTone({ freq: 659, delay: 0.055, duration: 0.11, volume: 0.055, type: "sine" });
+      audio.playTone({ freq: 523, duration: 0.08, volume: 0.055, type: "sine", throttleId: "sol-fd", minIntervalMs: 40 });
+      audio.playTone({ freq: 659, delay: 0.055, duration: 0.11, volume: 0.05, type: "sine" });
     } else if (kind === "stock") {
-      audio.playTone({ freq: 260, slideTo: 180, duration: 0.055, volume: 0.045, type: "square", throttleId: "sol-stk", minIntervalMs: 35 });
+      audio.playTone({ freq: 260, slideTo: 200, duration: 0.05, volume: 0.04, type: "triangle", throttleId: "sol-stk", minIntervalMs: 35 });
     } else if (kind === "flip") {
       audio.playTone({ freq: 410, slideTo: 580, duration: 0.06, volume: 0.04, type: "sine", throttleId: "sol-flp", minIntervalMs: 35 });
-    } else if (kind === "invalid") {
-      audio.playTone({ freq: 185, slideTo: 130, duration: 0.12, volume: 0.055, type: "sawtooth", throttleId: "sol-inv", minIntervalMs: 90 });
+    } else if (kind === "shuffle") {
+      audio.playTone({ freq: 320, slideTo: 440, duration: 0.07, volume: 0.045, type: "triangle" });
+      audio.playTone({ freq: 440, delay: 0.07, slideTo: 580, duration: 0.08, volume: 0.045, type: "triangle" });
+    } else if (kind === "soft") {
+      audio.playTone({ freq: 280, slideTo: 240, duration: 0.07, volume: 0.035, type: "sine", throttleId: "sol-soft", minIntervalMs: 100 });
     } else if (kind === "victory") {
       const notes = [523.25, 659.25, 783.99, 1046.5];
       notes.forEach((f, idx) => {
-        audio.playTone({ freq: f, delay: idx * 0.09, duration: 0.28, volume: 0.07, type: "triangle" });
+        audio.playTone({ freq: f, delay: idx * 0.09, duration: 0.28, volume: 0.065, type: "triangle" });
       });
     }
   }
@@ -167,6 +172,9 @@
     stockCount: document.getElementById("stock-count"),
     wastePile: document.getElementById("waste-pile"),
     wasteCards: document.getElementById("waste-cards"),
+    recoveryBanner: document.getElementById("recovery-banner"),
+    btnRecoverShuffle: document.getElementById("btn-recover-shuffle"),
+    btnRecoverNew: document.getElementById("btn-recover-new"),
     dragLayer: document.getElementById("drag-layer"),
     toast: document.getElementById("toast"),
     srAnnouncer: document.getElementById("sr-announcer"),
@@ -186,11 +194,11 @@
     btnSettings: document.getElementById("btn-settings"),
 
     btnNewGame: document.getElementById("btn-new-game"),
-    btnRestart: document.getElementById("btn-restart"),
     btnUndo: document.getElementById("btn-undo"),
     btnHint: document.getElementById("btn-hint"),
+    btnAutoMove: document.getElementById("btn-auto-move"),
     btnAutoComplete: document.getElementById("btn-autocomplete"),
-    modeChips: Array.prototype.slice.call(document.querySelectorAll(".mode-chip")),
+    btnRestart: document.getElementById("btn-restart"),
 
     pauseOverlay: document.getElementById("pause-overlay"),
     pauseScore: document.getElementById("pause-score"),
@@ -200,29 +208,23 @@
     btnPauseRestart: document.getElementById("btn-pause-restart"),
     btnPauseNew: document.getElementById("btn-pause-new"),
 
-    newGameModal: document.getElementById("newgame-modal"),
-    newModeGroup: document.getElementById("newgame-mode-group"),
-    btnConfirmDeal: document.getElementById("btn-confirm-deal"),
-
     settingsModal: document.getElementById("settings-modal"),
-    settingsDrawGroup: document.getElementById("settings-draw-group"),
-    optSound: document.getElementById("opt-sound"),
-    optAnimations: document.getElementById("opt-animations"),
+    optHighlightMoves: document.getElementById("opt-highlight-moves"),
     optAutoFoundation: document.getElementById("opt-auto-foundation"),
+    optAnimations: document.getElementById("opt-animations"),
+    optSound: document.getElementById("opt-sound"),
     optShowTimer: document.getElementById("opt-show-timer"),
+    btnSettingsShuffle: document.getElementById("btn-settings-shuffle"),
     btnSettingsRestart: document.getElementById("btn-settings-restart"),
     btnSettingsNew: document.getElementById("btn-settings-new"),
 
     statsModal: document.getElementById("stats-modal"),
-    statsTabs: Array.prototype.slice.call(document.querySelectorAll(".stats-tab")),
     stPlayed: document.getElementById("st-played"),
     stWon: document.getElementById("st-won"),
     stWinRate: document.getElementById("st-winrate"),
     stBestScore: document.getElementById("st-best-score"),
     stBestTime: document.getElementById("st-best-time"),
     stTotalMoves: document.getElementById("st-total-moves"),
-    stCmpDraw1: document.getElementById("st-cmp-draw1"),
-    stCmpDraw3: document.getElementById("st-cmp-draw3"),
     btnResetStats: document.getElementById("btn-reset-stats"),
 
     helpModal: document.getElementById("help-modal"),
@@ -263,7 +265,9 @@
   let hintTimer = null;
   let toastTimer = null;
   let autoCompleteTimer = null;
-  let isAutoCompleting = false;
+  let autoMoveTimer = null;
+  let autoFoundationTimer = null;
+  let isAutoRunning = false;
   let lastRevealedCardId = null;
   let lastPlacedCardIds = new Set();
   let gameCountedAsPlayed = false;
@@ -274,12 +278,10 @@
   let elapsedSec = 0;
   let timerInterval = null;
   let activeModalId = null;
-  let pendingNewDrawMode = settings.drawCount;
   let pendingConfirmAction = null;
-  let activeStatsTab = "all";
   let lastTapInfo = { time: 0, cardId: null };
+  let lastDoubleMoveTime = 0;
 
-  // Dynamic layout metrics cached for drag & stacking math
   let layout = {
     cardW: 96,
     cardH: 134,
@@ -289,7 +291,6 @@
     faceUpOffset: 28
   };
 
-  // Drag state
   let drag = null;
 
   /* ======================== HELPERS ======================== */
@@ -336,11 +337,19 @@
     });
   }
 
-  function stopAutoComplete() {
-    isAutoCompleting = false;
+  function stopAllTimers() {
+    isAutoRunning = false;
     if (autoCompleteTimer) {
       clearTimeout(autoCompleteTimer);
       autoCompleteTimer = null;
+    }
+    if (autoMoveTimer) {
+      clearTimeout(autoMoveTimer);
+      autoMoveTimer = null;
+    }
+    if (autoFoundationTimer) {
+      clearTimeout(autoFoundationTimer);
+      autoFoundationTimer = null;
     }
   }
 
@@ -355,7 +364,7 @@
   function applySettingsToDOM() {
     document.body.classList.toggle("no-animations", !animationsEnabled());
     if (el.hudTimerPill) el.hudTimerPill.classList.toggle("hidden", !settings.showTimer);
-    if (el.hudModeBadge) el.hudModeBadge.textContent = "Draw " + settings.drawCount;
+    if (el.hudModeBadge) el.hudModeBadge.textContent = "Easy Mode";
 
     if (el.btnSound) {
       el.btnSound.setAttribute("aria-pressed", settings.sound ? "true" : "false");
@@ -366,21 +375,10 @@
       if (offIcon) offIcon.classList.toggle("hidden", settings.sound);
     }
 
-    el.modeChips.forEach((chip) => {
-      const m = Number(chip.getAttribute("data-draw-mode"));
-      chip.setAttribute("aria-checked", m === settings.drawCount ? "true" : "false");
-    });
-
-    if (el.settingsDrawGroup) {
-      el.settingsDrawGroup.querySelectorAll(".seg-btn").forEach((btn) => {
-        const m = Number(btn.getAttribute("data-set-draw"));
-        btn.setAttribute("aria-checked", m === settings.drawCount ? "true" : "false");
-      });
-    }
-
-    if (el.optSound) el.optSound.checked = settings.sound;
-    if (el.optAnimations) el.optAnimations.checked = settings.animations;
+    if (el.optHighlightMoves) el.optHighlightMoves.checked = settings.highlightMoves;
     if (el.optAutoFoundation) el.optAutoFoundation.checked = settings.autoFoundation;
+    if (el.optAnimations) el.optAnimations.checked = settings.animations;
+    if (el.optSound) el.optSound.checked = settings.sound;
     if (el.optShowTimer) el.optShowTimer.checked = settings.showTimer;
   }
 
@@ -419,16 +417,12 @@
   }
 
   /* ======================== STATS ======================== */
-  function getModeBucket(drawCount) {
-    return drawCount === 3 ? stats.draw3 : stats.draw1;
-  }
-
   function markGamePlayedOnce() {
     if (gameCountedAsPlayed) return;
     const state = engine.getState();
     if (!state) return;
     gameCountedAsPlayed = true;
-    getModeBucket(state.drawCount).played += 1;
+    stats.draw1.played += 1;
     saveStats();
   }
 
@@ -438,7 +432,7 @@
     if (!state) return false;
     markGamePlayedOnce();
     gameCountedAsWon = true;
-    const bucket = getModeBucket(state.drawCount);
+    const bucket = stats.draw1;
     let isRecord = false;
     bucket.won += 1;
     bucket.totalMoves += state.moves;
@@ -458,37 +452,22 @@
   function renderStatsModal() {
     const d1 = stats.draw1;
     const d3 = stats.draw3;
-    let bucket;
-    if (activeStatsTab === "draw1") {
-      bucket = d1;
-    } else if (activeStatsTab === "draw3") {
-      bucket = d3;
-    } else {
-      const bestTime =
-        d1.bestTimeSec === null ? d3.bestTimeSec
-          : d3.bestTimeSec === null ? d1.bestTimeSec
-            : Math.min(d1.bestTimeSec, d3.bestTimeSec);
-      bucket = {
-        played: d1.played + d3.played,
-        won: d1.won + d3.won,
-        bestScore: Math.max(d1.bestScore, d3.bestScore),
-        bestTimeSec: bestTime,
-        totalMoves: d1.totalMoves + d3.totalMoves
-      };
-    }
+    const bestTime =
+      d1.bestTimeSec === null ? d3.bestTimeSec
+        : d3.bestTimeSec === null ? d1.bestTimeSec
+          : Math.min(d1.bestTimeSec, d3.bestTimeSec);
+    const played = d1.played + d3.played;
+    const won = d1.won + d3.won;
+    const bestScore = Math.max(d1.bestScore, d3.bestScore);
+    const totalMoves = d1.totalMoves + d3.totalMoves;
+    const winRate = played > 0 ? Math.round((won / played) * 100) : 0;
 
-    const winRate = bucket.played > 0 ? Math.round((bucket.won / bucket.played) * 100) : 0;
-    if (el.stPlayed) el.stPlayed.textContent = String(bucket.played);
-    if (el.stWon) el.stWon.textContent = String(bucket.won);
+    if (el.stPlayed) el.stPlayed.textContent = String(played);
+    if (el.stWon) el.stWon.textContent = String(won);
     if (el.stWinRate) el.stWinRate.textContent = winRate + "%";
-    if (el.stBestScore) el.stBestScore.textContent = String(bucket.bestScore);
-    if (el.stBestTime) el.stBestTime.textContent = bucket.bestTimeSec !== null ? formatTime(bucket.bestTimeSec) : "--:--";
-    if (el.stTotalMoves) el.stTotalMoves.textContent = String(bucket.totalMoves);
-
-    const d1Pct = d1.played > 0 ? Math.round((d1.won / d1.played) * 100) : 0;
-    const d3Pct = d3.played > 0 ? Math.round((d3.won / d3.played) * 100) : 0;
-    if (el.stCmpDraw1) el.stCmpDraw1.textContent = d1.won + "W / " + d1.played + "P (" + d1Pct + "%) \u00b7 Best " + d1.bestScore;
-    if (el.stCmpDraw3) el.stCmpDraw3.textContent = d3.won + "W / " + d3.played + "P (" + d3Pct + "%) \u00b7 Best " + d3.bestScore;
+    if (el.stBestScore) el.stBestScore.textContent = String(bestScore);
+    if (el.stBestTime) el.stBestTime.textContent = bestTime !== null ? formatTime(bestTime) : "--:--";
+    if (el.stTotalMoves) el.stTotalMoves.textContent = String(totalMoves);
   }
 
   /* ======================== RESPONSIVE CARD SIZING ======================== */
@@ -598,7 +577,6 @@
     let y = 0;
     const faceDownCount = colPile.filter((c) => !c.faceUp).length;
     const faceUpCount = colPile.length - faceDownCount;
-    // Compress slightly if a column grows very tall so cards stay accessible
     const downStep = layout.faceDownOffset;
     const upStep = faceUpCount > 9 ? Math.max(15, layout.faceUpOffset - Math.floor((faceUpCount - 8) * 1.4)) : layout.faceUpOffset;
     for (let i = 0; i < index; i++) {
@@ -607,18 +585,59 @@
     return y;
   }
 
+  function clearValidDestinationHighlights() {
+    document.querySelectorAll(".valid-dest, .valid-dest-card").forEach((n) => {
+      n.classList.remove("valid-dest", "valid-dest-card");
+    });
+  }
+
+  function highlightValidDestinationsForSource(source) {
+    clearValidDestinationHighlights();
+    if (!source) return;
+    const targets = engine.getValidTargets(source);
+    targets.forEach((t) => {
+      if (t.type === "foundation") {
+        const slot = foundationSlots[t.suit];
+        if (slot) slot.classList.add("valid-dest");
+      } else if (t.type === "tableau") {
+        const colEl = tableauCols[t.col];
+        if (!colEl) return;
+        const cards = colEl.querySelectorAll(".card");
+        if (cards.length > 0) cards[cards.length - 1].classList.add("valid-dest-card");
+        else colEl.classList.add("valid-dest");
+      }
+    });
+  }
+
   function render() {
     const state = engine.getState();
     if (!state) return;
+
+    const analysis = engine.analyzeMoves();
+
+    // Build lookup sets for subtle available-move glow
+    const movableKeys = new Set();
+    const foundationReadyKeys = new Set();
+    if (settings.highlightMoves && state.status === "playing") {
+      analysis.foundationMoves.forEach((m) => {
+        if (m.source.type === "waste") foundationReadyKeys.add("waste");
+        else if (m.source.type === "tableau") foundationReadyKeys.add("t-" + m.source.col + "-" + m.source.index);
+      });
+      const playableSources = engine.getPlayableSources();
+      playableSources.forEach((s) => {
+        if (s.type === "waste") movableKeys.add("waste");
+        else if (s.type === "tableau") movableKeys.add("t-" + s.col + "-" + s.index);
+      });
+    }
 
     // HUD updates
     if (el.hudScore) el.hudScore.textContent = String(state.score);
     if (el.hudMoves) el.hudMoves.textContent = String(state.moves);
     if (el.hudTimer) el.hudTimer.textContent = formatTime(elapsedSec);
-    if (el.hudModeBadge) el.hudModeBadge.textContent = "Draw " + state.drawCount;
-    if (el.btnUndo) el.btnUndo.disabled = !engine.canUndo() || isAutoCompleting || state.status === "won";
+    if (el.hudModeBadge) el.hudModeBadge.textContent = "Easy Mode";
+    if (el.btnUndo) el.btnUndo.disabled = !engine.canUndo() || isAutoRunning || state.status === "won";
 
-    // Stock pile
+    // Stock pile (Draw 1, unlimited passes)
     if (el.stockStack) {
       el.stockStack.innerHTML = "";
       const layers = Math.min(3, state.stock.length);
@@ -640,7 +659,7 @@
         el.stockPile.setAttribute(
           "aria-label",
           state.stock.length > 0
-            ? "Stock pile, " + state.stock.length + " cards remaining. Click to draw."
+            ? "Stock pile, " + state.stock.length + " cards remaining. Click to draw 1 card."
             : state.waste.length > 0
               ? "Stock empty. Click to recycle waste pile."
               : "Stock empty"
@@ -648,28 +667,22 @@
       }
     }
 
-    // Waste pile (Draw 1 shows top 1; Draw 3 shows up to top 3 fanned, only top playable)
+    // Waste pile (always shows top 1 card in Draw 1 mode)
     if (el.wasteCards) {
       el.wasteCards.innerHTML = "";
-      const maxVisible = state.drawCount === 3 ? 3 : 1;
-      const startIdx = Math.max(0, state.waste.length - maxVisible);
-      for (let i = startIdx; i < state.waste.length; i++) {
-        const card = state.waste[i];
-        const isTop = i === state.waste.length - 1;
-        const pos = i - startIdx;
+      if (state.waste.length > 0) {
+        const idx = state.waste.length - 1;
+        const card = state.waste[idx];
         const cardEl = createCardElement(card, {
           sourceType: "waste",
-          index: i,
-          playable: isTop
+          index: idx,
+          playable: true
         });
-        cardEl.style.left = (state.drawCount === 3 ? pos * layout.wasteFan : 0) + "px";
-        cardEl.style.zIndex = String(pos + 1);
-        if (isTop && isCardSelected("waste")) {
-          cardEl.classList.add("selected");
-        }
-        if (!isTop) {
-          cardEl.dataset.playable = "false";
-        }
+        cardEl.style.left = "0px";
+        cardEl.style.zIndex = "2";
+        if (isCardSelected("waste")) cardEl.classList.add("selected");
+        if (foundationReadyKeys.has("waste")) cardEl.classList.add("has-foundation-move");
+        else if (movableKeys.has("waste")) cardEl.classList.add("has-move");
         el.wasteCards.appendChild(cardEl);
       }
     }
@@ -711,7 +724,7 @@
       const placeholder = document.createElement("div");
       placeholder.className = "col-placeholder";
       placeholder.setAttribute("aria-hidden", "true");
-      placeholder.textContent = "K";
+      placeholder.textContent = "ANY";
       colEl.appendChild(placeholder);
 
       let colHeight = layout.cardH;
@@ -726,8 +739,16 @@
         });
         cardEl.style.top = y + "px";
         cardEl.style.zIndex = String(i + 2);
-        if (card.faceUp && isCardSelected("tableau", colIdx, i)) {
-          cardEl.classList.add("selected");
+        if (card.faceUp) {
+          if (isCardSelected("tableau", colIdx, i)) {
+            cardEl.classList.add("selected");
+          }
+          const key = "t-" + colIdx + "-" + i;
+          if (foundationReadyKeys.has(key)) {
+            cardEl.classList.add("has-foundation-move");
+          } else if (movableKeys.has(key)) {
+            cardEl.classList.add("has-move");
+          }
         }
         colEl.appendChild(cardEl);
         colHeight = Math.max(colHeight, y + layout.cardH);
@@ -736,15 +757,32 @@
       colEl.setAttribute(
         "aria-label",
         pile.length === 0
-          ? "Tableau column " + (colIdx + 1) + ", empty"
+          ? "Tableau column " + (colIdx + 1) + ", empty, accepts any card"
           : "Tableau column " + (colIdx + 1) + ", " + pile.length + " cards"
       );
     }
 
-    // Auto Complete button visibility
+    // Highlight valid destinations if a card/sequence is selected
+    if (selection) {
+      highlightValidDestinationsForSource(selection);
+    } else {
+      clearValidDestinationHighlights();
+    }
+
+    // Auto Complete button glow state
     if (el.btnAutoComplete) {
-      const showAuto = !isAutoCompleting && engine.canAutoComplete();
-      el.btnAutoComplete.classList.toggle("hidden", !showAuto);
+      const ready = !isAutoRunning && engine.canAutoComplete();
+      el.btnAutoComplete.classList.toggle("ready-glow", ready);
+      el.btnAutoComplete.setAttribute(
+        "aria-label",
+        ready ? "Auto Complete — finish the game automatically" : "Auto Complete — available once all cards are face-up"
+      );
+    }
+
+    // Gentle recovery banner when no useful moves remain (never Game Over!)
+    if (el.recoveryBanner) {
+      const showRecovery = !isAutoRunning && !paused && state.status === "playing" && analysis.isStalled;
+      el.recoveryBanner.classList.toggle("hidden", !showRecovery);
     }
 
     // Re-apply active hint visuals if any
@@ -758,9 +796,43 @@
   }
 
   /* ======================== ACTIONS & MOVES ======================== */
-  function handleMoveResult(res) {
+  function scheduleSafeAutoFoundation() {
+    if (!settings.autoFoundation || paused || isAutoRunning) return;
+    if (autoFoundationTimer) {
+      clearTimeout(autoFoundationTimer);
+      autoFoundationTimer = null;
+    }
+    const state = engine.getState();
+    if (!state || state.status !== "playing") return;
+    const nextSafe = engine.getNextEasyFoundationMove(true);
+    if (!nextSafe) return;
+
+    autoFoundationTimer = setTimeout(() => {
+      autoFoundationTimer = null;
+      if (!settings.autoFoundation || paused || isAutoRunning || activeModalId) return;
+      const st = engine.getState();
+      if (!st || st.status !== "playing") return;
+      const mv = engine.getNextEasyFoundationMove(true);
+      if (!mv) return;
+      const res = engine.move(mv.source, mv.target);
+      if (res.ok) {
+        if (res.revealedCard) lastRevealedCardId = res.revealedCard.id;
+        if (res.movedCards) res.movedCards.forEach((c) => lastPlacedCardIds.add(c.id));
+        playSfx("foundation");
+        render();
+        if (res.won) {
+          onGameWon();
+        } else {
+          scheduleSafeAutoFoundation();
+        }
+      }
+    }, animationsEnabled() ? 190 : 40);
+  }
+
+  function handleMoveResult(res, options) {
+    const opts = options || {};
     if (!res || !res.ok) {
-      playSfx("invalid");
+      playSfx("soft");
       return false;
     }
     startTimerIfNeeded();
@@ -785,22 +857,24 @@
 
     if (res.won) {
       onGameWon();
+    } else if (!opts.skipAutoFoundation && !(res.source && res.source.type === "foundation")) {
+      scheduleSafeAutoFoundation();
     }
     return true;
   }
 
   function tryMove(source, target) {
-    if (paused || isAutoCompleting) return false;
+    if (paused || isAutoRunning) return false;
     const res = engine.move(source, target);
     if (!res.ok) {
-      playSfx("invalid");
+      playSfx("soft");
       return false;
     }
     return handleMoveResult(res);
   }
 
   function tryAutoFoundationFromSource(source) {
-    if (paused || isAutoCompleting) return false;
+    if (paused || isAutoRunning) return false;
     const cards = engine.getMovableCards(source);
     if (!cards || cards.length !== 1) return false;
     const suit = engine.findBestFoundation(cards[0]);
@@ -809,7 +883,7 @@
   }
 
   function handleStockClick() {
-    if (paused || isAutoCompleting) return;
+    if (paused || isAutoRunning) return;
     const state = engine.getState();
     if (!state || state.status !== "playing") return;
     unlockAudio();
@@ -824,19 +898,27 @@
         announce("Drew " + res.drawn.map(Engine.formatCardAria).join(", "));
       } else if (res.action === "recycle") {
         announce("Waste pile recycled back to stock");
+        showToast("Stock refreshed — unlimited passes!", 1600);
       }
       playSfx("stock");
       render();
+      if (res.action === "draw") {
+        scheduleSafeAutoFoundation();
+      }
     } else {
-      playSfx("invalid");
-      showToast("Stock and waste piles are empty.");
+      playSfx("soft");
+      showToast("Stock pile is empty.");
     }
   }
 
   function handleUndo() {
-    if (paused || isAutoCompleting) return;
+    if (paused || isAutoRunning) return;
     const state = engine.getState();
     if (!state || state.status === "won") return;
+    if (autoFoundationTimer) {
+      clearTimeout(autoFoundationTimer);
+      autoFoundationTimer = null;
+    }
     clearHint();
     selection = null;
     const res = engine.undo();
@@ -845,18 +927,17 @@
       render();
       announce("Move undone");
     } else {
-      showToast("Nothing to undo.");
+      showToast("Nothing to undo yet.");
     }
   }
 
   function applyHintVisuals(hint) {
-    if (!hint) return;
+    if (!hint || hint.type === "stalled") return;
     if (hint.type === "stock" || hint.type === "recycle") {
       if (el.stockPile) el.stockPile.classList.add("hint-source");
       return;
     }
 
-    // Highlight source card(s)
     if (hint.source.type === "waste") {
       const wasteNodes = el.wasteCards ? el.wasteCards.querySelectorAll(".card") : [];
       if (wasteNodes.length > 0) wasteNodes[wasteNodes.length - 1].classList.add("hint-source");
@@ -868,7 +949,6 @@
       }
     }
 
-    // Highlight destination
     if (hint.target.type === "foundation") {
       const slot = foundationSlots[hint.target.suit];
       if (slot) slot.classList.add("hint-target");
@@ -883,15 +963,16 @@
   }
 
   function handleHint() {
-    if (paused || isAutoCompleting) return;
+    if (paused || isAutoRunning) return;
     const state = engine.getState();
     if (!state || state.status !== "playing") return;
     clearHint();
     const hint = engine.findHint();
-    if (!hint) {
-      playSfx("invalid");
-      showToast("No legal moves found — try Undo or start a New Game.", 3200);
-      announce("No legal moves available");
+    if (!hint || hint.type === "stalled") {
+      playSfx("soft");
+      showToast("No easy moves left — tap Shuffle Help to refresh!", 3200);
+      announce("No useful moves remain. Shuffle Help is available.");
+      render();
       return;
     }
     activeHint = hint;
@@ -899,73 +980,217 @@
     playSfx("select");
     showToast("Hint: " + hint.reason, 2800);
     announce("Hint: " + hint.reason);
-    hintTimer = setTimeout(clearHint, 2400);
+    hintTimer = setTimeout(clearHint, 2600);
   }
 
-  function startAutoComplete() {
-    if (paused || isAutoCompleting) return;
-    if (!engine.canAutoComplete()) return;
+  function handleAutoMove() {
+    if (paused || isAutoRunning) return;
+    const state = engine.getState();
+    if (!state || state.status !== "playing") return;
+    stopAllTimers();
     clearHint();
     selection = null;
-    isAutoCompleting = true;
+    unlockAudio();
     startTimerIfNeeded();
-    if (el.btnAutoComplete) el.btnAutoComplete.classList.add("hidden");
 
-    function step() {
-      if (!isAutoCompleting || paused) {
-        stopAutoComplete();
+    const firstFound = engine.getNextEasyFoundationMove(false);
+    if (!firstFound) {
+      // No foundation card available right now — try one helpful easy move (flip card / waste to tableau)
+      const hint = engine.findHint();
+      if (hint && hint.type === "move") {
+        const res = engine.move(hint.source, hint.target);
+        if (res.ok) {
+          handleMoveResult(res);
+          showToast("Auto Move: " + hint.reason, 2000);
+          return;
+        }
+      }
+      if (hint && (hint.type === "stock" || hint.type === "recycle")) {
+        handleStockClick();
         return;
       }
-      const next = engine.getNextAutoCompleteMove();
+      showToast("No eligible auto moves — try Shuffle Help!", 2600);
+      render();
+      return;
+    }
+
+    isAutoRunning = true;
+    let movedCount = 0;
+
+    function stepFoundation() {
+      if (!isAutoRunning || paused) {
+        stopAllTimers();
+        render();
+        return;
+      }
+      const next = engine.getNextEasyFoundationMove(false);
       if (!next) {
-        stopAutoComplete();
+        isAutoRunning = false;
+        if (movedCount > 0) {
+          showToast("Moved " + movedCount + " card" + (movedCount === 1 ? "" : "s") + " to foundation!", 1800);
+        }
         render();
         return;
       }
       const res = engine.move(next.source, next.target);
       if (!res.ok) {
-        stopAutoComplete();
+        isAutoRunning = false;
         render();
         return;
       }
+      movedCount += 1;
+      if (res.revealedCard) lastRevealedCardId = res.revealedCard.id;
       if (res.movedCards) res.movedCards.forEach((c) => lastPlacedCardIds.add(c.id));
       playSfx("foundation");
       render();
       if (res.won) {
-        stopAutoComplete();
+        stopAllTimers();
         onGameWon();
         return;
       }
-      autoCompleteTimer = setTimeout(step, animationsEnabled() ? 85 : 25);
+      autoMoveTimer = setTimeout(stepFoundation, animationsEnabled() ? 130 : 30);
+    }
+
+    stepFoundation();
+  }
+
+  function stateSignature(state) {
+    return (
+      state.stock.map((c) => c.id).join(",") + "|" +
+      state.waste.map((c) => c.id).join(",") + "|" +
+      Engine.SUITS.map((s) => state.foundations[s].length).join(",") + "|" +
+      state.tableau.map((col) => col.map((c) => c.id).join(".")).join(";")
+    );
+  }
+
+  function startAutoComplete() {
+    if (paused || isAutoRunning) return;
+    const state = engine.getState();
+    if (!state || state.status !== "playing") return;
+    if (!engine.canAutoComplete()) {
+      showToast("Flip all face-down cards first, or tap Auto Move!", 2600);
+      announce("Auto Complete is available once all face-down cards are turned over.");
+      return;
+    }
+
+    stopAllTimers();
+    clearHint();
+    selection = null;
+    isAutoRunning = true;
+    startTimerIfNeeded();
+
+    const visited = new Set();
+    let safetySteps = 0;
+
+    function step() {
+      if (!isAutoRunning || paused) {
+        stopAllTimers();
+        render();
+        return;
+      }
+      const current = engine.getState();
+      if (!current || current.status === "won") {
+        stopAllTimers();
+        render();
+        return;
+      }
+      const sig = stateSignature(current);
+      if (visited.has(sig) || safetySteps > 260) {
+        stopAllTimers();
+        showToast("Paused Auto Complete — tap Shuffle Help to unlock the last cards!", 2800);
+        render();
+        return;
+      }
+      visited.add(sig);
+      safetySteps += 1;
+
+      const next = engine.getNextAutoCompleteMove();
+      if (!next) {
+        stopAllTimers();
+        showToast("Tap Shuffle Help to finish the last cards!", 2600);
+        render();
+        return;
+      }
+
+      if (next.type === "draw" || next.type === "recycle") {
+        const res = engine.draw();
+        if (!res.ok) {
+          stopAllTimers();
+          render();
+          return;
+        }
+        if (res.drawn) res.drawn.forEach((c) => lastPlacedCardIds.add(c.id));
+        playSfx("stock");
+        render();
+      } else {
+        const res = engine.move(next.source, next.target);
+        if (!res.ok) {
+          stopAllTimers();
+          render();
+          return;
+        }
+        if (res.movedCards) res.movedCards.forEach((c) => lastPlacedCardIds.add(c.id));
+        playSfx("foundation");
+        render();
+        if (res.won) {
+          stopAllTimers();
+          onGameWon();
+          return;
+        }
+      }
+
+      autoCompleteTimer = setTimeout(step, animationsEnabled() ? 80 : 20);
     }
 
     step();
   }
 
-  function startNewGame(drawCount) {
-    stopAutoComplete();
+  function handleRecoveryShuffle() {
+    if (paused || isAutoRunning) return;
+    const state = engine.getState();
+    if (!state || state.status !== "playing") return;
+    stopAllTimers();
+    clearHint();
+    selection = null;
+    closeAllModals();
+    startTimerIfNeeded();
+
+    const res = engine.recover();
+    if (res.ok) {
+      playSfx("shuffle");
+      render();
+      showToast("Shuffled remaining cards — fresh moves are ready!", 2400);
+      announce("Remaining cards shuffled. New moves available.");
+      scheduleSafeAutoFoundation();
+    } else {
+      showToast("Try starting a fresh New Game!", 2200);
+    }
+  }
+
+  function startNewGame() {
+    stopAllTimers();
     clearHint();
     selection = null;
     paused = false;
     updatePauseUI();
     closeAllModals();
 
-    const mode = drawCount === 3 ? 3 : 1;
-    settings.drawCount = mode;
+    settings.drawCount = 1;
     saveSettings();
     applySettingsToDOM();
 
     gameCountedAsPlayed = false;
     gameCountedAsWon = false;
-    engine.newGame({ drawCount: mode });
+    engine.newGame({ drawCount: 1, ensurePlayable: true });
     resetTimer();
     updateLayoutMetrics();
     render();
-    announce("New Draw " + mode + " Solitaire game dealt");
+    showToast("New relaxing game dealt!", 1600);
+    announce("New easy Solitaire game dealt");
   }
 
   function restartCurrentGame() {
-    stopAutoComplete();
+    stopAllTimers();
     clearHint();
     selection = null;
     paused = false;
@@ -977,28 +1202,12 @@
     engine.restart();
     resetTimer();
     render();
-    showToast("Deal restarted.");
+    showToast("Deal restarted.", 1600);
     announce("Current deal restarted");
   }
 
-  function setDrawModeImmediate(drawCount) {
-    const mode = drawCount === 3 ? 3 : 1;
-    if (settings.drawCount === mode) return;
-    const state = engine.getState();
-    const hasProgress = state && state.moves > 0 && state.status === "playing";
-    if (hasProgress) {
-      openConfirm(
-        "Switch to Draw " + mode + "?",
-        "Starting Draw " + mode + " mode will deal a fresh shuffled game.",
-        () => startNewGame(mode)
-      );
-    } else {
-      startNewGame(mode);
-    }
-  }
-
   function onGameWon() {
-    stopAutoComplete();
+    stopAllTimers();
     stopTimer();
     clearHint();
     selection = null;
@@ -1013,7 +1222,7 @@
     playSfx("victory");
     if (animationsEnabled()) launchConfetti();
     openModal("win-modal");
-    announce("Congratulations! You won Graph Paper Solitaire with a score of " + state.score);
+    announce("Nicely done! You won Solitaire.");
   }
 
   /* ======================== PAUSE ======================== */
@@ -1046,7 +1255,6 @@
 
   /* ======================== MODALS ======================== */
   const MODALS = {
-    "newgame-modal": el.newGameModal,
     "settings-modal": el.settingsModal,
     "stats-modal": el.statsModal,
     "help-modal": el.helpModal,
@@ -1059,14 +1267,7 @@
     if (!modal) return;
     closeAllModals();
     activeModalId = id;
-    if (id === "newgame-modal") {
-      pendingNewDrawMode = settings.drawCount;
-      if (el.newModeGroup) {
-        el.newModeGroup.querySelectorAll(".mode-card").forEach((card) => {
-          card.setAttribute("aria-checked", Number(card.getAttribute("data-new-draw")) === pendingNewDrawMode ? "true" : "false");
-        });
-      }
-    } else if (id === "stats-modal") {
+    if (id === "stats-modal") {
       renderStatsModal();
     } else if (id === "settings-modal") {
       applySettingsToDOM();
@@ -1128,14 +1329,13 @@
     let best = null;
     let bestScore = Infinity;
 
-    // Check foundations first (only valid for single card)
     const moving = engine.getMovableCards(source);
     if (moving && moving.length === 1) {
       Engine.SUITS.forEach((suit) => {
         const slot = foundationSlots[suit];
         if (!slot) return;
         const rect = slot.getBoundingClientRect();
-        const pad = 12;
+        const pad = 14;
         if (
           clientX >= rect.left - pad &&
           clientX <= rect.right + pad &&
@@ -1156,15 +1356,14 @@
       });
     }
 
-    // Check tableau columns
     for (let colIdx = 0; colIdx < 7; colIdx++) {
       if (source.type === "tableau" && source.col === colIdx) continue;
       const colEl = tableauCols[colIdx];
       if (!colEl) continue;
       const rect = colEl.getBoundingClientRect();
-      const padX = Math.max(6, layout.colGap * 0.6);
-      const padTop = 10;
-      const padBottom = 36;
+      const padX = Math.max(8, layout.colGap * 0.7);
+      const padTop = 12;
+      const padBottom = 44;
       if (
         clientX >= rect.left - padX &&
         clientX <= rect.right + padX &&
@@ -1174,7 +1373,7 @@
         const target = { type: "tableau", col: colIdx };
         if (engine.canMove(source, target)) {
           const cx = rect.left + rect.width / 2;
-          const dist = Math.abs(clientX - cx) + 20; // slight preference for foundation if overlapping
+          const dist = Math.abs(clientX - cx) + 20;
           if (dist < bestScore) {
             bestScore = dist;
             best = { target, el: colEl };
@@ -1207,6 +1406,7 @@
     });
 
     drag.originEls.forEach((node) => node.classList.add("dragging-origin"));
+    highlightValidDestinationsForSource(drag.source);
     updateDragPosition(drag.lastX, drag.lastY);
   }
 
@@ -1240,12 +1440,12 @@
       if (hit) {
         tryMove(d.source, hit.target);
       } else {
-        playSfx("invalid");
+        clearValidDestinationHighlights();
+        playSfx("soft");
       }
       return;
     }
 
-    // Was a clean tap / click (no drag movement)
     handleCardTap(d.source, d.cardEl, d.cards[0]);
   }
 
@@ -1254,9 +1454,10 @@
     const isDoubleTap = lastTapInfo.cardId === card.id && now - lastTapInfo.time < 340;
     lastTapInfo = { time: now, cardId: card.id };
 
-    // Double-click/tap always tries foundation move
+    // Double-tap always sends a single card straight to its foundation
     if (isDoubleTap && tryAutoFoundationFromSource(source)) {
       lastTapInfo = { time: 0, cardId: null };
+      lastDoubleMoveTime = now;
       return;
     }
 
@@ -1268,8 +1469,7 @@
         (source.type !== "foundation" || selection.suit === source.suit);
 
       if (sameSource) {
-        // Clicking the already selected card: if auto-foundation possible try it, else deselect
-        if (settings.autoFoundation && tryAutoFoundationFromSource(source)) return;
+        if (source.type !== "foundation" && tryAutoFoundationFromSource(source)) return;
         selection = null;
         render();
         return;
@@ -1288,12 +1488,12 @@
       }
     }
 
-    // If Auto Foundation Move setting is ON, single tap sends top card to foundation if valid
-    if (settings.autoFoundation && tryAutoFoundationFromSource(source)) {
+    // Auto foundation on single tap only when setting is ON and card is not from foundation
+    if (settings.autoFoundation && source.type !== "foundation" && tryAutoFoundationFromSource(source)) {
       return;
     }
 
-    // Otherwise select this card/stack
+    // Select this card/stack and highlight all valid destinations
     selection = source;
     playSfx("select");
     render();
@@ -1301,14 +1501,13 @@
   }
 
   function onBoardPointerDown(e) {
-    if (paused || activeModalId || isAutoCompleting) return;
+    if (paused || activeModalId || isAutoRunning) return;
     if (e.button !== undefined && e.button !== 0) return;
     unlockAudio();
 
     const targetEl = e.target;
     if (!targetEl || !targetEl.closest) return;
 
-    // Stock pile interaction
     if (targetEl.closest("#stock-pile")) {
       e.preventDefault();
       handleStockClick();
@@ -1317,7 +1516,6 @@
 
     const cardEl = targetEl.closest(".card");
     if (!cardEl) {
-      // Clicking empty foundation slot or empty tableau column with active selection
       if (selection) {
         const foundationEl = targetEl.closest("[data-foundation]");
         if (foundationEl) {
@@ -1346,16 +1544,11 @@
     }
 
     const source = parseSourceFromCardEl(cardEl);
-    if (!source) {
-      return;
-    }
+    if (!source) return;
 
     const cards = engine.getMovableCards(source);
-    if (!cards || cards.length === 0) {
-      return;
-    }
+    if (!cards || cards.length === 0) return;
 
-    // Prevent browser scrolling/selection while dragging cards on touchscreens
     e.preventDefault();
 
     const rect = cardEl.getBoundingClientRect();
@@ -1406,7 +1599,9 @@
   }
 
   function onBoardDoubleClick(e) {
-    if (paused || activeModalId || isAutoCompleting) return;
+    if (paused || activeModalId || isAutoRunning) return;
+    // Prevent double-firing if pointerup double-tap already moved the card
+    if (performance.now() - lastDoubleMoveTime < 420) return;
     const cardEl = e.target && e.target.closest ? e.target.closest(".card") : null;
     if (!cardEl) return;
     const source = parseSourceFromCardEl(cardEl);
@@ -1440,13 +1635,16 @@
     const key = e.key.toLowerCase();
     if (key === "n") {
       e.preventDefault();
-      openModal("newgame-modal");
+      startNewGame();
     } else if (key === "u") {
       e.preventDefault();
       handleUndo();
     } else if (key === "h") {
       e.preventDefault();
       handleHint();
+    } else if (key === "a") {
+      e.preventDefault();
+      handleAutoMove();
     } else if (key === "p") {
       e.preventDefault();
       togglePause();
@@ -1460,7 +1658,6 @@
       applySettingsToDOM();
       if (settings.sound) unlockAudio();
     } else if (e.code === "Space" || e.key === " ") {
-      // Allow Space to activate focused buttons naturally
       if (tag === "button" || tag === "a") return;
       e.preventDefault();
       handleStockClick();
@@ -1482,12 +1679,12 @@
 
     const colors = ["#e4572e", "#2f80ed", "#f4b400", "#1e8a58", "#c92a2a", "#1d2b53"];
     const pieces = [];
-    for (let i = 0; i < 95; i++) {
+    for (let i = 0; i < 90; i++) {
       pieces.push({
         x: Math.random() * w,
         y: -20 - Math.random() * 140,
-        vx: (Math.random() - 0.5) * 3.8,
-        vy: 2.2 + Math.random() * 3.8,
+        vx: (Math.random() - 0.5) * 3.6,
+        vy: 2.2 + Math.random() * 3.6,
         size: 6 + Math.random() * 6,
         rot: Math.random() * Math.PI * 2,
         vrot: (Math.random() - 0.5) * 0.2,
@@ -1513,7 +1710,7 @@
         ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size * 0.55);
         ctx.restore();
       });
-      if (alive && frames < 240) {
+      if (alive && frames < 230) {
         requestAnimationFrame(tick);
       } else {
         ctx.clearRect(0, 0, w, h);
@@ -1537,7 +1734,6 @@
     listen(window, "pointercancel", onGlobalPointerUp);
     listen(window, "keydown", onKeyDown);
 
-    // Keyboard activation on Stock pile slot
     listen(el.stockPile, "keydown", (e) => {
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
@@ -1545,7 +1741,6 @@
       }
     });
 
-    // Resize & orientation changes
     const onResize = window.GPG && window.GPG.debounce
       ? window.GPG.debounce(() => {
           updateLayoutMetrics();
@@ -1583,91 +1778,58 @@
       if (cleanup) cleanup.add(unbindFs);
     }
 
-    // Bottom action bar
-    listen(el.btnNewGame, "click", () => openModal("newgame-modal"));
-    listen(el.btnRestart, "click", restartCurrentGame);
+    // Bottom action bar (all 6 core buttons)
+    listen(el.btnNewGame, "click", startNewGame);
     listen(el.btnUndo, "click", handleUndo);
     listen(el.btnHint, "click", handleHint);
+    listen(el.btnAutoMove, "click", handleAutoMove);
     listen(el.btnAutoComplete, "click", startAutoComplete);
+    listen(el.btnRestart, "click", restartCurrentGame);
 
-    el.modeChips.forEach((chip) => {
-      listen(chip, "click", () => {
-        const mode = Number(chip.getAttribute("data-draw-mode"));
-        setDrawModeImmediate(mode);
-      });
-    });
+    // Recovery banner buttons
+    listen(el.btnRecoverShuffle, "click", handleRecoveryShuffle);
+    listen(el.btnRecoverNew, "click", startNewGame);
 
     // Pause overlay buttons
     listen(el.btnResume, "click", () => togglePause(false));
     listen(el.btnPauseRestart, "click", restartCurrentGame);
-    listen(el.btnPauseNew, "click", () => {
-      paused = false;
-      updatePauseUI();
-      openModal("newgame-modal");
-    });
-
-    // New Game modal
-    if (el.newModeGroup) {
-      el.newModeGroup.querySelectorAll(".mode-card").forEach((card) => {
-        listen(card, "click", () => {
-          pendingNewDrawMode = Number(card.getAttribute("data-new-draw")) === 3 ? 3 : 1;
-          el.newModeGroup.querySelectorAll(".mode-card").forEach((c) => {
-            c.setAttribute("aria-checked", c === card ? "true" : "false");
-          });
-        });
-      });
-    }
-    listen(el.btnConfirmDeal, "click", () => startNewGame(pendingNewDrawMode));
+    listen(el.btnPauseNew, "click", startNewGame);
 
     // Settings modal
-    if (el.settingsDrawGroup) {
-      el.settingsDrawGroup.querySelectorAll(".seg-btn").forEach((btn) => {
-        listen(btn, "click", () => {
-          const mode = Number(btn.getAttribute("data-set-draw")) === 3 ? 3 : 1;
-          closeModal("settings-modal");
-          setDrawModeImmediate(mode);
-        });
-      });
-    }
-    listen(el.optSound, "change", () => {
-      settings.sound = Boolean(el.optSound.checked);
+    listen(el.optHighlightMoves, "change", () => {
+      settings.highlightMoves = Boolean(el.optHighlightMoves.checked);
       saveSettings();
-      applySettingsToDOM();
-      if (settings.sound) unlockAudio();
+      render();
+    });
+    listen(el.optAutoFoundation, "change", () => {
+      settings.autoFoundation = Boolean(el.optAutoFoundation.checked);
+      saveSettings();
     });
     listen(el.optAnimations, "change", () => {
       settings.animations = Boolean(el.optAnimations.checked);
       saveSettings();
       applySettingsToDOM();
     });
-    listen(el.optAutoFoundation, "change", () => {
-      settings.autoFoundation = Boolean(el.optAutoFoundation.checked);
+    listen(el.optSound, "change", () => {
+      settings.sound = Boolean(el.optSound.checked);
       saveSettings();
+      applySettingsToDOM();
+      if (settings.sound) unlockAudio();
     });
     listen(el.optShowTimer, "change", () => {
       settings.showTimer = Boolean(el.optShowTimer.checked);
       saveSettings();
       applySettingsToDOM();
     });
+    listen(el.btnSettingsShuffle, "click", handleRecoveryShuffle);
     listen(el.btnSettingsRestart, "click", restartCurrentGame);
-    listen(el.btnSettingsNew, "click", () => openModal("newgame-modal"));
+    listen(el.btnSettingsNew, "click", startNewGame);
 
     // Statistics modal
-    el.statsTabs.forEach((tab) => {
-      listen(tab, "click", () => {
-        activeStatsTab = tab.getAttribute("data-stats-tab") || "all";
-        el.statsTabs.forEach((t) => {
-          const isActive = t === tab;
-          t.classList.toggle("active", isActive);
-          t.setAttribute("aria-selected", isActive ? "true" : "false");
-        });
-        renderStatsModal();
-      });
-    });
     listen(el.btnResetStats, "click", () => {
       openConfirm(
         "Reset Statistics?",
-        "This will permanently clear your local Draw 1 and Draw 3 Solitaire records.",
+        "This will permanently clear your local Solitaire records.",
         () => {
           stats = createDefaultStats();
           saveStats();
@@ -1678,8 +1840,8 @@
     });
 
     // Victory modal
-    listen(el.btnWinPlayAgain, "click", () => startNewGame(settings.drawCount));
-    listen(el.btnWinNewGame, "click", () => openModal("newgame-modal"));
+    listen(el.btnWinPlayAgain, "click", startNewGame);
+    listen(el.btnWinNewGame, "click", () => closeModal("win-modal"));
 
     // Confirm modal
     listen(el.btnConfirmCancel, "click", () => {
@@ -1693,7 +1855,6 @@
       if (typeof fn === "function") fn();
     });
 
-    // Generic close buttons & backdrop click
     document.querySelectorAll("[data-close-modal]").forEach((btn) => {
       listen(btn, "click", () => {
         closeModal(btn.getAttribute("data-close-modal"));
@@ -1706,10 +1867,9 @@
       });
     });
 
-    // Cleanup on unload
     listen(window, "pagehide", () => {
       stopTimer();
-      stopAutoComplete();
+      stopAllTimers();
       if (hintTimer) clearTimeout(hintTimer);
       if (toastTimer) clearTimeout(toastTimer);
     });
@@ -1723,11 +1883,14 @@
     isPaused: () => paused,
     getElapsedSec: () => elapsedSec,
     canUndo: () => engine.canUndo(),
+    getUndoCount: () => engine.getUndoCount(),
     canAutoComplete: () => engine.canAutoComplete(),
     findHint: () => engine.findHint(),
+    analyzeMoves: () => engine.analyzeMoves(),
     countAllCards: () => engine.countAllCards(),
-    dealSeeded: (seed, drawCount) => {
-      stopAutoComplete();
+    verifyIntegrity: () => engine.verifyIntegrity(),
+    dealSeeded: (seed) => {
+      stopAllTimers();
       clearHint();
       selection = null;
       paused = false;
@@ -1735,15 +1898,15 @@
       closeAllModals();
       gameCountedAsPlayed = false;
       gameCountedAsWon = false;
-      engine.newGame({ seed, drawCount: drawCount === 3 ? 3 : 1 });
-      settings.drawCount = drawCount === 3 ? 3 : 1;
+      engine.newGame({ seed, drawCount: 1 });
+      settings.drawCount = 1;
       applySettingsToDOM();
       resetTimer();
       render();
       return engine.getSnapshot();
     },
     loadTestState: (customState) => {
-      stopAutoComplete();
+      stopAllTimers();
       clearHint();
       selection = null;
       paused = false;
@@ -1752,7 +1915,7 @@
       gameCountedAsPlayed = false;
       gameCountedAsWon = false;
       engine.loadState(customState);
-      settings.drawCount = customState.drawCount === 3 ? 3 : 1;
+      settings.drawCount = 1;
       applySettingsToDOM();
       resetTimer();
       render();
@@ -1760,11 +1923,15 @@
     },
     move: (source, target) => {
       const res = engine.move(source, target);
-      if (res.ok) handleMoveResult(res);
+      if (res.ok) handleMoveResult(res, { skipAutoFoundation: true });
       return res;
     },
     draw: () => {
       handleStockClick();
+      return engine.getSnapshot();
+    },
+    recover: () => {
+      handleRecoveryShuffle();
       return engine.getSnapshot();
     }
   };
@@ -1772,7 +1939,7 @@
   /* ======================== BOOTSTRAP ======================== */
   applySettingsToDOM();
   wireEvents();
-  engine.newGame({ drawCount: settings.drawCount });
+  engine.newGame({ drawCount: 1, ensurePlayable: true });
   updateLayoutMetrics();
   render();
 })();

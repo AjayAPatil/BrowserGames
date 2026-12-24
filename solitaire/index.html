@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="Graph Paper Solitaire — Classic Klondike Solitaire with Draw 1 &amp; Draw 3, Undo, Hints, Auto Complete, Statistics, and offline PWA support.">
+  <meta name="description" content="Solitaire — Relaxing, forgiving Klondike Solitaire with Draw 1, unlimited stock passes, unlimited Undo, Hint, Auto Move, Auto Complete, and offline PWA support.">
   <meta name="theme-color" content="#1d2b53">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Solitaire">
-  <title>Graph Paper Solitaire</title>
+  <title>Solitaire</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
@@ -31,14 +31,14 @@
       <div class="brand">
         <img class="brand-icon" src="./icons/icon.svg" alt="" width="28" height="28">
         <div class="brand-text">
-          <h1 class="brand-title">Graph Paper Solitaire</h1>
-          <span class="brand-mode" id="hud-mode-badge">Draw 1</span>
+          <h1 class="brand-title">Solitaire</h1>
+          <span class="brand-mode" id="hud-mode-badge">Easy Mode</span>
         </div>
       </div>
     </div>
 
     <div class="hud-stats" role="region" aria-label="Game statistics">
-      <div class="stat-pill" title="Current score">
+      <div class="stat-pill" title="Friendly score (no penalties)">
         <span class="stat-lbl">Score</span>
         <strong class="stat-val" id="hud-score">0</strong>
       </div>
@@ -108,7 +108,7 @@
       <!-- Top Row: Stock, Waste, Spacer, 4 Foundations -->
       <section class="top-row" aria-label="Stock, waste, and foundation piles">
         <div class="stock-waste-group">
-          <div class="pile-slot stock-slot" id="stock-pile" role="button" tabindex="0" aria-label="Stock pile, draw cards">
+          <div class="pile-slot stock-slot" id="stock-pile" role="button" tabindex="0" aria-label="Stock pile, draw a card">
             <div class="slot-outline stock-empty-mark" aria-hidden="true">
               <span class="recycle-glyph">&#8635;</span>
               <span class="slot-sub">Recycle</span>
@@ -145,6 +145,15 @@
         </div>
       </section>
 
+      <!-- Gentle Recovery Helper Bar (shown only when no useful moves remain) -->
+      <div id="recovery-banner" class="recovery-banner hidden" role="status" aria-live="polite">
+        <span class="recovery-text">No easy moves left right now. Want a fresh shuffle?</span>
+        <div class="recovery-actions">
+          <button type="button" id="btn-recover-shuffle" class="recovery-btn recovery-primary">Shuffle Help</button>
+          <button type="button" id="btn-recover-new" class="recovery-btn">New Game</button>
+        </div>
+      </div>
+
       <!-- Bottom Row: 7 Tableau Columns -->
       <section class="tableau-row" id="tableau-row" aria-label="Tableau columns">
         <div class="tableau-col" id="tableau-col-0" data-col="0" aria-label="Tableau column 1"></div>
@@ -160,8 +169,8 @@
       <div id="pause-overlay" class="pause-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
         <div class="notebook-modal pause-card">
           <div class="binder-holes" aria-hidden="true"><span></span><span></span></div>
-          <h2 id="pause-title" class="modal-title">Game Paused</h2>
-          <p class="modal-subtitle">Your cards are tucked away while you take a break.</p>
+          <h2 id="pause-title" class="modal-title">Take a Breather</h2>
+          <p class="modal-subtitle">Your cards are right here waiting whenever you are ready.</p>
           <div class="mini-stats-row">
             <div class="mini-stat"><span>Score</span><strong id="pause-score">0</strong></div>
             <div class="mini-stat"><span>Moves</span><strong id="pause-moves">0</strong></div>
@@ -179,12 +188,6 @@
     <!-- Floating Hint / Status Toast -->
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-    <!-- Floating Auto Complete Banner -->
-    <button type="button" id="btn-autocomplete" class="autocomplete-btn hidden">
-      <span aria-hidden="true">&#10024;</span>
-      <span>Auto Complete</span>
-    </button>
-
     <!-- Drag Layer (portal for lifted cards during drag & drop) -->
     <div id="drag-layer" class="drag-layer" aria-hidden="true"></div>
   </main>
@@ -192,68 +195,51 @@
   <!-- Bottom Action Bar -->
   <footer class="action-bar" aria-label="Game actions">
     <div class="action-group">
-      <button type="button" id="btn-new-game" class="action-btn action-primary" title="New Game (N)">
+      <button type="button" id="btn-new-game" class="action-btn action-primary" title="Start a fresh game (N)">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M12 5v14M5 12h14"></path>
         </svg>
         <span>New Game</span>
       </button>
-      <button type="button" id="btn-restart" class="action-btn" title="Restart current deal (R)">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
-          <path d="M3 3v5h5"></path>
-        </svg>
-        <span>Restart</span>
-      </button>
-      <button type="button" id="btn-undo" class="action-btn" disabled title="Undo move (U)">
+      <button type="button" id="btn-undo" class="action-btn" disabled title="Undo previous move (U)">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M9 14L4 9l5-5"></path>
           <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"></path>
         </svg>
         <span>Undo</span>
       </button>
-      <button type="button" id="btn-hint" class="action-btn" title="Show a hint (H)">
+      <button type="button" id="btn-hint" class="action-btn" title="Highlight an easy move (H)">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"></path>
         </svg>
         <span>Hint</span>
       </button>
+      <button type="button" id="btn-auto-move" class="action-btn action-easy" title="Move eligible cards to foundation (A)">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="17 11 12 6 7 11"></polyline>
+          <polyline points="17 18 12 13 7 18"></polyline>
+        </svg>
+        <span>Auto Move</span>
+      </button>
+      <button type="button" id="btn-autocomplete" class="action-btn action-complete" title="Finish the game automatically when possible">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+        </svg>
+        <span>Auto Complete</span>
+      </button>
+      <button type="button" id="btn-restart" class="action-btn" title="Restart the current deal (R)">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+          <path d="M3 3v5h5"></path>
+        </svg>
+        <span>Restart</span>
+      </button>
     </div>
 
     <div class="action-right">
-      <div class="mode-switch" role="radiogroup" aria-label="Stock draw mode">
-        <button type="button" class="mode-chip" role="radio" aria-checked="true" data-draw-mode="1">Draw 1</button>
-        <button type="button" class="mode-chip" role="radio" aria-checked="false" data-draw-mode="3">Draw 3</button>
-      </div>
-      <span class="shortcut-hint" aria-hidden="true">N New &middot; U Undo &middot; H Hint &middot; Space Draw</span>
+      <span class="shortcut-hint" aria-hidden="true">N New &middot; U Undo &middot; H Hint &middot; A Auto Move &middot; Space Draw</span>
     </div>
   </footer>
-
-  <!-- ======================== NEW GAME MODAL ======================== -->
-  <div id="newgame-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="newgame-title">
-    <div class="notebook-modal info-modal compact-modal">
-      <div class="binder-holes" aria-hidden="true"><span></span><span></span></div>
-      <div class="modal-head">
-        <h2 id="newgame-title" class="modal-title">New Game</h2>
-        <button type="button" class="close-btn" data-close-modal="newgame-modal" aria-label="Close New Game dialog">&times;</button>
-      </div>
-      <p class="modal-subtitle">Choose your draw mode and deal a freshly shuffled 52-card deck.</p>
-      <div class="mode-card-grid" role="radiogroup" aria-label="Choose draw mode" id="newgame-mode-group">
-        <button type="button" class="mode-card" role="radio" aria-checked="true" data-new-draw="1">
-          <strong>Draw 1</strong>
-          <span>Easier &amp; relaxing. Flip 1 card from the stock at a time.</span>
-        </button>
-        <button type="button" class="mode-card" role="radio" aria-checked="false" data-new-draw="3">
-          <strong>Draw 3</strong>
-          <span>Classic challenge. Draw 3 cards; only the top card is playable.</span>
-        </button>
-      </div>
-      <div class="modal-footer-pair">
-        <button type="button" class="btn btn-outline" data-close-modal="newgame-modal">Cancel</button>
-        <button type="button" id="btn-confirm-deal" class="btn btn-primary">Deal Cards</button>
-      </div>
-    </div>
-  </div>
 
   <!-- ======================== SETTINGS MODAL ======================== -->
   <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
@@ -267,21 +253,18 @@
       <div class="settings-list">
         <div class="setting-row">
           <div class="setting-info">
-            <span class="setting-label" id="set-draw-label">Stock Draw Mode</span>
-            <small>Applies when starting a new game (or switch immediately).</small>
+            <label class="setting-label" for="opt-highlight-moves">Highlight Available Moves</label>
+            <small>Subtle glow on cards that have an easy move ready.</small>
           </div>
-          <div class="segmented" role="radiogroup" aria-labelledby="set-draw-label" id="settings-draw-group">
-            <button type="button" class="seg-btn" role="radio" aria-checked="true" data-set-draw="1">Draw 1</button>
-            <button type="button" class="seg-btn" role="radio" aria-checked="false" data-set-draw="3">Draw 3</button>
-          </div>
+          <label class="switch"><input type="checkbox" id="opt-highlight-moves" checked><span class="slider"></span></label>
         </div>
 
         <div class="setting-row">
           <div class="setting-info">
-            <label class="setting-label" for="opt-sound">Sound Effects</label>
-            <small>Subtle card clicks, flips, draws, and victory chimes.</small>
+            <label class="setting-label" for="opt-auto-foundation">Auto Foundation Move</label>
+            <small>Automatically send safe eligible cards up to foundations.</small>
           </div>
-          <label class="switch"><input type="checkbox" id="opt-sound" checked><span class="slider"></span></label>
+          <label class="switch"><input type="checkbox" id="opt-auto-foundation" checked><span class="slider"></span></label>
         </div>
 
         <div class="setting-row">
@@ -294,23 +277,24 @@
 
         <div class="setting-row">
           <div class="setting-info">
-            <label class="setting-label" for="opt-auto-foundation">Auto Foundation Move</label>
-            <small>Single tap/click sends a valid top card to its foundation.</small>
+            <label class="setting-label" for="opt-sound">Sound Effects</label>
+            <small>Gentle card clicks, flips, draws, and victory chimes.</small>
           </div>
-          <label class="switch"><input type="checkbox" id="opt-auto-foundation"><span class="slider"></span></label>
+          <label class="switch"><input type="checkbox" id="opt-sound" checked><span class="slider"></span></label>
         </div>
 
         <div class="setting-row">
           <div class="setting-info">
             <label class="setting-label" for="opt-show-timer">Show Timer</label>
-            <small>Display the elapsed clock in the top HUD bar.</small>
+            <small>Turn off for a completely timeless, calm game.</small>
           </div>
           <label class="switch"><input type="checkbox" id="opt-show-timer" checked><span class="slider"></span></label>
         </div>
       </div>
 
       <div class="modal-footer-row settings-actions">
-        <button type="button" id="btn-settings-restart" class="btn btn-secondary btn-sm">Restart Game</button>
+        <button type="button" id="btn-settings-shuffle" class="btn btn-secondary btn-sm">Shuffle Help</button>
+        <button type="button" id="btn-settings-restart" class="btn btn-secondary btn-sm">Restart</button>
         <button type="button" id="btn-settings-new" class="btn btn-secondary btn-sm">New Game</button>
         <button type="button" id="pwa-install-btn" class="btn btn-secondary btn-sm" hidden>&#8681; Install App</button>
         <button type="button" class="btn btn-primary btn-sm" data-close-modal="settings-modal">Done</button>
@@ -327,13 +311,7 @@
         <h2 id="stats-title" class="modal-title">Statistics</h2>
         <button type="button" class="close-btn" data-close-modal="stats-modal" aria-label="Close statistics">&times;</button>
       </div>
-      <p class="modal-subtitle">Stored locally in your browser. Nothing is sent anywhere.</p>
-
-      <div class="stats-tabs" role="tablist" aria-label="Statistics mode filter">
-        <button type="button" class="stats-tab active" role="tab" aria-selected="true" data-stats-tab="all">Overall</button>
-        <button type="button" class="stats-tab" role="tab" aria-selected="false" data-stats-tab="draw1">Draw 1</button>
-        <button type="button" class="stats-tab" role="tab" aria-selected="false" data-stats-tab="draw3">Draw 3</button>
-      </div>
+      <p class="modal-subtitle">Stored locally in your browser. Just for fun — no pressure.</p>
 
       <div class="stats-grid" id="stats-cards-grid">
         <div class="stat-tile"><span>Games Played</span><strong id="st-played">0</strong></div>
@@ -342,11 +320,6 @@
         <div class="stat-tile"><span>Best Score</span><strong id="st-best-score">0</strong></div>
         <div class="stat-tile"><span>Best Time</span><strong id="st-best-time" class="stat-mono">--:--</strong></div>
         <div class="stat-tile"><span>Total Moves</span><strong id="st-total-moves">0</strong></div>
-      </div>
-
-      <div class="stats-compare" id="stats-compare">
-        <div class="compare-row"><strong>Draw 1</strong><span id="st-cmp-draw1">0W / 0P (0%) &middot; Best 0</span></div>
-        <div class="compare-row"><strong>Draw 3</strong><span id="st-cmp-draw3">0W / 0P (0%) &middot; Best 0</span></div>
       </div>
 
       <div class="modal-footer-row">
@@ -361,21 +334,21 @@
     <div class="notebook-modal info-modal">
       <div class="binder-holes" aria-hidden="true"><span></span><span></span><span></span></div>
       <div class="modal-head">
-        <h2 id="help-title" class="modal-title">How to Play</h2>
+        <h2 id="help-title" class="modal-title">How to Play (Easy Mode)</h2>
         <button type="button" class="close-btn" data-close-modal="help-modal" aria-label="Close instructions">&times;</button>
       </div>
 
       <ol class="help-list">
-        <li><strong>Goal:</strong> Build all four foundation piles (&#9829; &#9830; &#9827; &#9824;) by suit in ascending order from <strong>A &rarr; 2 &rarr; ... &rarr; Q &rarr; K</strong>.</li>
-        <li><strong>Tableau:</strong> Stack cards in <strong>descending order</strong> with <strong>alternating colors</strong> (e.g., Red 8 on Black 9). Move face-up sequences together.</li>
-        <li><strong>Empty Columns:</strong> Only a <strong>King</strong> (or a sequence starting with a King) can fill an empty tableau column.</li>
-        <li><strong>Stock &amp; Waste:</strong> Click or tap the stock pile to draw 1 or 3 cards. When empty, click it again to recycle the waste pile.</li>
-        <li><strong>Scoring:</strong> To Foundation <strong>+10</strong> &middot; Waste to Tableau <strong>+5</strong> &middot; Reveal Card <strong>+5</strong> &middot; Foundation to Tableau <strong>-15</strong>.</li>
+        <li><strong>Goal:</strong> Build all four foundation piles (&#9829; &#9830; &#9827; &#9824;) by suit from <strong>A &rarr; 2 &rarr; ... &rarr; K</strong>.</li>
+        <li><strong>Relaxed Columns:</strong> Stack cards descending in <strong>alternating colors</strong> (e.g., Red 8 on Black 9). Move <strong>any card or valid sequence</strong> into an empty column!</li>
+        <li><strong>One Card at a Time:</strong> Tap the stock pile to draw 1 card. Recycle it as many times as you like — no penalties.</li>
+        <li><strong>No Mistakes:</strong> Move cards back from foundations anytime, and use <strong>unlimited Undo</strong> whenever you want.</li>
+        <li><strong>Helpful Tools:</strong> Use <strong>Hint</strong> to spot a move, <strong>Auto Move</strong> to send eligible cards up, <strong>Auto Complete</strong> to finish smoothly, or <strong>Shuffle Help</strong> if things slow down.</li>
       </ol>
 
       <div class="tip-box">
-        <strong>Controls:</strong> Drag &amp; drop, or tap to select and tap a destination. Double-click a card to send it to its foundation.
-        <br><strong>Shortcuts:</strong> <kbd>N</kbd> New Game &middot; <kbd>U</kbd> Undo &middot; <kbd>H</kbd> Hint &middot; <kbd>Space</kbd> Draw &middot; <kbd>P</kbd> Pause &middot; <kbd>R</kbd> Restart &middot; <kbd>M</kbd> Mute &middot; <kbd>Esc</kbd> Close
+        <strong>Controls:</strong> Drag &amp; drop, or tap a card to see highlighted destinations and tap where it should go. Double-tap a card to send it to its foundation.
+        <br><strong>Shortcuts:</strong> <kbd>N</kbd> New &middot; <kbd>U</kbd> Undo &middot; <kbd>H</kbd> Hint &middot; <kbd>A</kbd> Auto Move &middot; <kbd>Space</kbd> Draw &middot; <kbd>R</kbd> Restart &middot; <kbd>P</kbd> Pause &middot; <kbd>M</kbd> Mute
       </div>
 
       <div class="modal-footer-row">
@@ -388,14 +361,14 @@
   <!-- ======================== VICTORY MODAL ======================== -->
   <div id="win-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="win-title">
     <div class="notebook-modal win-card">
-      <div class="binder-holes" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="binder-holes" aria-hidden="true"><span></span><span></span></div>
       <div class="win-suits" aria-hidden="true">
         <span class="suit-red">&#9829;</span>
         <span class="suit-black">&#9824;</span>
         <span class="suit-red">&#9830;</span>
         <span class="suit-black">&#9827;</span>
       </div>
-      <h2 id="win-title" class="modal-title">Victory!</h2>
+      <h2 id="win-title" class="modal-title">Nicely Done!</h2>
       <p class="modal-subtitle" id="win-message">All 52 cards neatly stacked on the foundations.</p>
       <div class="record-badge hidden" id="win-record-badge">New Personal Best!</div>
 
@@ -407,7 +380,7 @@
 
       <div class="modal-stack">
         <button type="button" id="btn-win-play-again" class="btn btn-primary">Play Again</button>
-        <button type="button" id="btn-win-new-game" class="btn btn-secondary">New Game</button>
+        <button type="button" id="btn-win-new-game" class="btn btn-secondary">Close</button>
       </div>
     </div>
   </div>

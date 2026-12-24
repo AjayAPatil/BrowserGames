@@ -1,5 +1,5 @@
 /* ============================================================================
-   Graph Paper Solitaire — Theme, Playing Cards & Responsive Layout
+   Solitaire — Relaxing Easy Mode Theme, Playing Cards & Responsive Layout
    Zero external dependencies · Notebook frame + calm green graph-paper table
    ============================================================================ */
 
@@ -208,9 +208,9 @@ button:disabled {
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--accent-dark);
-  background: #ffeae4;
-  border: 1.5px solid var(--margin-line);
+  color: #145a3a;
+  background: #e3f7ec;
+  border: 1.5px solid #88cca8;
   border-radius: 999px;
   padding: 1px 7px;
   white-space: nowrap;
@@ -442,12 +442,88 @@ button:disabled {
   height: 100%;
 }
 
-/* Drop target highlights */
+/* Drop target highlights & selectable/destination Easy Mode hints */
 .drop-valid > .slot-outline,
 .tableau-col.drop-valid > .col-placeholder {
   border-color: var(--gold) !important;
-  background: rgba(244, 180, 0, 0.22) !important;
-  box-shadow: 0 0 0 3px rgba(244, 180, 0, 0.4);
+  background: rgba(244, 180, 0, 0.28) !important;
+  box-shadow: 0 0 0 3px rgba(244, 180, 0, 0.45);
+}
+
+.valid-dest > .slot-outline,
+.tableau-col.valid-dest > .col-placeholder {
+  border-color: #6ee7b7 !important;
+  border-style: solid !important;
+  background: rgba(110, 231, 183, 0.2) !important;
+  box-shadow: 0 0 0 3px rgba(110, 231, 183, 0.45) !important;
+}
+
+.card.valid-dest-card {
+  border-color: #10b981 !important;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.5), 0 6px 14px rgba(13, 27, 42, 0.3) !important;
+}
+
+.card.has-move:not(.selected):not(.hint-source) {
+  box-shadow:
+    0 0 0 1.5px rgba(255, 255, 255, 0.85),
+    0 0 0 3px rgba(110, 231, 183, 0.38),
+    0 3px 8px rgba(13, 27, 42, 0.28);
+}
+
+.card.has-foundation-move:not(.selected):not(.hint-source) {
+  box-shadow:
+    0 0 0 2px rgba(244, 180, 0, 0.72),
+    0 4px 10px rgba(13, 27, 42, 0.32);
+}
+
+/* Gentle recovery banner (never a frustrating Game Over screen) */
+.recovery-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 8px 14px;
+  margin: 0 auto;
+  max-width: 720px;
+  border-radius: 12px;
+  border: 2px solid #f4b400;
+  background: rgba(255, 251, 235, 0.96);
+  color: var(--ink);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+  z-index: 20;
+}
+
+.recovery-text {
+  font-size: 0.86rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.recovery-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.recovery-btn {
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 2px solid var(--ink);
+  background: #ffffff;
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 800;
+  box-shadow: 0 2px 0 rgba(29, 43, 83, 0.15);
+}
+
+.recovery-btn.recovery-primary {
+  background: var(--gold);
+  color: var(--ink);
+}
+
+.recovery-btn:hover {
+  filter: brightness(0.97);
 }
 
 .stock-slot:hover .slot-outline,
@@ -480,14 +556,15 @@ button:disabled {
   width: var(--card-w);
   height: var(--card-h);
   border-radius: var(--card-radius);
-  border: 2px dashed rgba(255, 255, 255, 0.24);
+  border: 2px dashed rgba(255, 255, 255, 0.26);
   background: rgba(14, 42, 29, 0.16);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: rgba(255, 255, 255, 0.34);
-  font-size: calc(var(--card-w) * 0.28);
+  color: rgba(255, 255, 255, 0.42);
+  font-size: calc(var(--card-w) * 0.2);
   font-weight: 800;
+  letter-spacing: 0.05em;
   pointer-events: none;
 }
 
@@ -879,6 +956,35 @@ button:disabled {
 
 .action-btn.action-primary:hover:not(:disabled) {
   background: #1f6ed9;
+}
+
+.action-btn.action-easy {
+  background: #eaf8f0;
+  border-color: #1e8a58;
+  color: #145a3a;
+  box-shadow: 0 2px 0 rgba(30, 138, 88, 0.25);
+}
+
+.action-btn.action-easy:hover:not(:disabled) {
+  background: #d6f3e3;
+}
+
+.action-btn.action-complete {
+  background: var(--paper-card);
+  color: var(--ink-soft);
+}
+
+.action-btn.action-complete.ready-glow {
+  background: var(--gold);
+  border-color: var(--ink);
+  color: var(--ink);
+  box-shadow: 0 2px 0 rgba(29, 43, 83, 0.26), 0 0 0 3px rgba(244, 180, 0, 0.35);
+  animation: autoCompletePulse 1.4s ease-in-out infinite;
+}
+
+@keyframes autoCompletePulse {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
 }
 
 .mode-switch {
@@ -1522,9 +1628,14 @@ kbd {
     gap: 5px;
     width: 100%;
   }
+  .action-right {
+    display: none;
+  }
   .action-btn {
-    padding: 6px 8px;
-    font-size: 0.76rem;
+    flex: 1 1 calc(33.33% - 6px);
+    min-width: 0;
+    padding: 7px 6px;
+    font-size: 0.75rem;
     gap: 4px;
   }
   .action-btn svg {
@@ -1579,16 +1690,13 @@ kbd {
 
 @media (max-width: 360px) {
   .action-btn {
-    padding: 5px 6px;
-    font-size: 0.71rem;
-    gap: 3px;
+    flex: 1 1 calc(33.33% - 5px);
+    padding: 6px 4px;
+    font-size: 0.69rem;
+    gap: 2px;
   }
   .action-btn svg {
     display: none;
-  }
-  .mode-chip {
-    padding: 5px 8px;
-    font-size: 0.72rem;
   }
 }
 

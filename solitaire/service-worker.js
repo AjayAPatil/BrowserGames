@@ -1,9 +1,9 @@
 /* ============================================================================
-   Graph Paper Solitaire — Offline Service Worker (subpath-safe)
+   Solitaire — Offline Service Worker (subpath-safe)
    Unique cache prefix: gpg-solitaire-
    ============================================================================ */
 
-const CACHE_VERSION = "v1.0.0";
+const CACHE_VERSION = "v2.0.0";
 const CACHE_PREFIX = "gpg-solitaire-";
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -36,7 +36,7 @@ function createOfflineResponse() {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Offline — Graph Paper Solitaire</title>
+<title>Offline — Solitaire</title>
 <style>
   body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;font-family:"Trebuchet MS",system-ui,sans-serif;background:#f4f8fc;color:#1d2b53;text-align:center}
   .card{max-width:400px;background:#fff;border:2.5px solid #1d2b53;border-radius:14px;padding:24px;box-shadow:0 6px 0 rgba(29,43,83,.12)}
@@ -47,7 +47,7 @@ function createOfflineResponse() {
 </head>
 <body>
   <div class="card">
-    <h1>Graph Paper Solitaire is offline</h1>
+    <h1>Solitaire is offline</h1>
     <p>Reconnect once to finish caching the game files for offline play.</p>
     <button type="button" onclick="location.reload()">Try Again</button>
   </div>

@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Graph Paper Solitaire",
+  "name": "Solitaire",
   "short_name": "Solitaire",
-  "description": "Classic Klondike Solitaire on graph paper. Arrange all 52 cards by suit, build foundations, and play offline.",
+  "description": "Relaxing, easy Klondike Solitaire. Draw 1 card, unlimited stock passes, unlimited Undo, Hint, Auto Move, Auto Complete, and offline play.",
   "lang": "en",
   "start_url": "./index.html",
   "scope": "./",

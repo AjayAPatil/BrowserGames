@@ -1,58 +1,55 @@
-# Graph Paper Solitaire
+# Solitaire (Relaxing Easy Mode)
 
-A polished, zero-dependency **Classic Klondike Solitaire** game built with pure HTML5, CSS3, and Vanilla JavaScript for the **Graph Paper Games** collection.
+A calm, forgiving, zero-dependency **Solitaire** game built with pure HTML5, CSS3, and Vanilla JavaScript.
 
 - **URL:** `./solitaire/index.html`
-- **PWA:** Standalone installable web app with offline service worker (`gpg-solitaire-v1.0.0`)
+- **PWA:** Standalone installable web app with offline service worker (`gpg-solitaire-v2.0.0`)
 - **Platforms:** Windows Desktop, Android, iOS Safari, Tablets, and GitHub Pages
 
 ## Features
 
-- **Classic 52-card Klondike Solitaire** with authentic rules (alternating-color descending tableau stacks, King-only empty columns, suit-ascending foundations `A → K`, sequence moves, auto-reveal of face-down cards).
-- **Draw 1 & Draw 3 modes** with waste recycling in exact order and Fisher-Yates shuffling.
-- **Smooth Controls:** Drag & drop (mouse + touch), tap-to-select & tap-to-move, double-click/double-tap auto-foundation, optional single-tap auto-foundation setting, and keyboard shortcuts.
-- **Full Utility Suite:** Multi-level deep-snapshot Undo, smart Hint highlighting (never auto-executes), Auto Complete when all cards are uncovered, Pause/Resume veil, Timer, Score tracking (with anti-duplicate point protection), and local Statistics (Overall, Draw 1, Draw 3).
-- **Graph Paper + Green Table Theme:** Crisp CSS-rendered playing cards with notebook-patterned backs, flip/settle animations, optional Web Audio sound effects (`shared/audio-manager.js`), fullscreen support (`shared/fullscreen.js`), and accessible modals (`shared/accessibility.js`).
+- **Relaxing Easy Mode:** Standard 52-card Solitaire designed for stress-free casual play.
+- **Draw 1 with Unlimited Passes:** Always draw 1 card at a time from the stock pile and recycle as many times as needed with zero penalties.
+- **Forgiving Rules:**
+  - Move **any valid card or sequence** into an empty tableau column.
+  - Move cards **back from foundation to tableau** anytime with no penalty.
+  - Optional positive-only friendly scoring.
+- **Helpful Controls:**
+  - **New Game** — Start a fresh playable deal immediately.
+  - **Undo** — Unlimited undo (including undoing recovery shuffles).
+  - **Hint** — Highlights an easy available move.
+  - **Auto Move** — Automatically moves eligible cards up to foundations (or suggests/makes an easy move).
+  - **Auto Complete** — Finishes the game smoothly once all tableau cards are face-up.
+  - **Restart** — Restart the current deal from the beginning.
+- **Never Get Stuck:** Built-in move analyzer detects when no useful moves remain and offers a gentle **Shuffle Help** recovery option without a frustrating Game Over screen.
+- **Smart Highlights:** Subtle highlights show selectable cards with moves ready and valid destination columns/foundations when dragging or tapping.
+- **Offline & Mobile Ready:** Smooth mouse, touch, drag-and-drop, and responsive layout across desktop, tablet, and Android mobile.
 
 ## Keyboard Shortcuts
 
 | Key | Action |
 | --- | --- |
-| `N` | Open New Game dialog |
+| `N` | Start a New Game |
 | `U` | Undo last move |
-| `H` | Show a hint |
-| `Space` | Draw card(s) from stock / recycle waste |
-| `P` | Pause / Resume |
+| `H` | Show a Hint |
+| `A` | Auto Move eligible cards |
+| `Space` | Draw 1 card from stock / recycle waste |
 | `R` | Restart current deal |
+| `P` | Pause / Resume |
 | `M` | Mute / Unmute sound |
 | `Escape` | Close open dialog / cancel selection |
-
-## Scoring
-
-- Tableau to Foundation: **+10**
-- Waste to Foundation: **+10**
-- Waste to Tableau: **+5**
-- Reveal face-down tableau card: **+5**
-- Foundation to Tableau: **-15** (minimum 0)
-- Stock draw / recycle: **0**
-
-Unique rewarded card IDs are tracked inside undo snapshots so repeating or undoing moves never farms duplicate points.
 
 ## Structure
 
 ```text
 solitaire/
 ├── index.html            # Game layout, modals, PWA install & SW registration
-├── style.css             # Graph-paper theme, card styling & responsive rules
+├── style.css             # Theme, card styling, highlights & responsive rules
 ├── script.js             # Renderer, drag/tap/keyboard controller, stats & settings
 ├── js/
-│   └── engine.js         # Pure DOM-free Klondike rules, undo, hint & auto-complete
+│   └── engine.js         # Pure DOM-free Easy Mode rules, undo, hints, auto-move & recovery
 ├── manifest.webmanifest  # Standalone PWA manifest
-├── service-worker.js     # Subpath-safe offline caching (gpg-solitaire-v1.0.0)
+├── service-worker.js     # Subpath-safe offline caching (gpg-solitaire-v2.0.0)
 ├── icons/                # SVG & PNG app icons (192, 512, maskable, Apple touch)
 └── README.md             # This documentation
 ```
-
-## Offline & PWA
-
-All asset paths are relative (`./` and `../shared/`), compatible with both `/` and GitHub Pages subpaths like `/BrowserGames/`.
