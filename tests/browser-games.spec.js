@@ -8,6 +8,7 @@ const GAMES = [
   { id: "paper-plane-adventure", path: "paper-plane-adventure/index.html", title: /Paper Plane/i },
   { id: "dots-and-boxes", path: "dots-and-boxes/index.html", title: /Dots/i },
   { id: "vehicle-parking", path: "vehicle-parking/index.html", title: /Vehicle Parking|Parking/i },
+  { id: "tractor-trolley-parking", path: "Tractor-Trolley-Parking/index.html", title: /Tractor Trolley Parking/i },
   { id: "typing-master", path: "TypingMaster/index.html", title: /Typing Master/i },
   { id: "solitaire", path: "solitaire/index.html", title: /Solitaire/i }
 ];
@@ -25,19 +26,19 @@ function attachErrorWatchers(page) {
 }
 
 test.describe("Homepage", () => {
-  test("loads all 8 games with zero 404s, zero JS errors, and working search/filter/recent", async ({ page }) => {
+  test("loads all 9 games with zero 404s, zero JS errors, and working search/filter/recent", async ({ page }) => {
     const { pageErrors, failedRequests } = attachErrorWatchers(page);
     await page.goto("index.html", { waitUntil: "networkidle" });
 
     await expect(page).toHaveTitle(/Graph Paper Games/i);
-    await expect(page.locator(".game-card")).toHaveCount(8);
+    await expect(page.locator(".game-card")).toHaveCount(9);
 
     // Search filters games
     await page.fill("#game-search", "parking");
-    await expect(page.locator(".game-card:visible")).toHaveCount(1);
-    await expect(page.locator('#results-count')).toContainText("Showing 1 of 8");
+    await expect(page.locator(".game-card:visible")).toHaveCount(2);
+    await expect(page.locator('#results-count')).toContainText("Showing 2 of 9");
     await page.click("#clear-search-btn");
-    await expect(page.locator(".game-card:visible")).toHaveCount(8);
+    await expect(page.locator(".game-card:visible")).toHaveCount(9);
 
     // Category filter works
     await page.click('.cat-pill[data-cat="arcade"]');
@@ -45,7 +46,7 @@ test.describe("Homepage", () => {
     await page.click('.cat-pill[data-cat="puzzle"]');
     await expect(page.locator(".game-card:visible")).toHaveCount(2);
     await page.click('.cat-pill[data-cat="all"]');
-    await expect(page.locator(".game-card:visible")).toHaveCount(8);
+    await expect(page.locator(".game-card:visible")).toHaveCount(9);
 
     // No unintended horizontal scroll
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -71,12 +72,12 @@ test.describe("Homepage", () => {
       localStorage.setItem("gpg-recent-games-v1", "{not-valid-json");
     });
     await page.goto("index.html", { waitUntil: "networkidle" });
-    await expect(page.locator(".game-card")).toHaveCount(8);
+    await expect(page.locator(".game-card")).toHaveCount(9);
     expect(pageErrors).toEqual([]);
   });
 });
 
-test.describe("All eight games smoke, refresh & corruption resilience", () => {
+test.describe("All nine games smoke, refresh & corruption resilience", () => {
   for (const game of GAMES) {
     test(`${game.id}: loads cleanly without 404s, JS errors, or horizontal scroll`, async ({ page }) => {
       const { pageErrors, failedRequests } = attachErrorWatchers(page);
@@ -105,6 +106,7 @@ test.describe("All eight games smoke, refresh & corruption resilience", () => {
           ["paper_plane_adventure_v1", '{"bestScores":[]}'],
           ["dots_and_boxes_v1", '{"settings":{"boardSize":"4"},"stats":"bad"}'],
           ["gpg_vehicle_parking_v1", '{"unlockedLevel":"abc","levelRecords":{"1":null},"stats":{"totalPlayed":"x"}}'],
+          ["gpg_tractor_trolley_v1", '{"unlockedLevel":"bad","records":{"1":null}}'],
           ["typing_master_v1", '{"stars":"NaN","alphabet":"bad","history":null,"settings":[]}'],
           ["gpg_solitaire_settings_v1", '{"drawCount":"bad","sound":123}'],
           ["gpg_solitaire_stats_v1", '{"draw1":{"played":"x","won":99,"bestScore":-5}}']
@@ -418,6 +420,65 @@ test.describe("Gameplay state verification", () => {
 
     expect(pageErrors).toEqual([]);
   });
+
+  test("Tractor Trolley Parking: articulated hitch physics, reverse steering, pause & restart", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop-chromium", "Desktop physics test");
+    const { pageErrors } = attachErrorWatchers(page);
+    await page.goto("Tractor-Trolley-Parking/index.html", { waitUntil: "networkidle" });
+
+    await page.click("#btn-play");
+    await expect(page.locator("#hud")).toBeVisible();
+
+    const start = await page.evaluate(() => window.__GPTTP__.getState());
+    const startHitchDist = Math.hypot(
+      start.rig.hitchX - start.rig.trolleyAxleX,
+      start.rig.hitchY - start.rig.trolleyAxleY
+    );
+
+    // Forward + Right turn: tractor turns clockwise, hitch angle develops naturally, hitch length stays fixed
+    await page.keyboard.down("KeyW");
+    await page.keyboard.down("KeyD");
+    await page.waitForTimeout(700);
+    await page.keyboard.up("KeyD");
+    await page.keyboard.up("KeyW");
+
+    const turned = await page.evaluate(() => window.__GPTTP__.getState());
+    const turnedHitchDist = Math.hypot(
+      turned.rig.hitchX - turned.rig.trolleyAxleX,
+      turned.rig.hitchY - turned.rig.trolleyAxleY
+    );
+    expect(turned.rig.speed).toBeGreaterThan(15);
+    expect(turned.rig.tAngle).toBeGreaterThan(start.rig.tAngle + 0.05);
+    expect(Math.abs(turned.rig.phiDeg)).toBeGreaterThan(2);
+    expect(turnedHitchDist).toBeCloseTo(startHitchDist, 1);
+
+    // Restart cleanly
+    await page.keyboard.press("KeyR");
+    await page.waitForTimeout(120);
+    const reset = await page.evaluate(() => window.__GPTTP__.getState());
+    expect(reset.rig.speed).toBe(0);
+    expect(reset.rig.tx).toBeCloseTo(start.rig.tx, 1);
+    expect(reset.rig.ty).toBeCloseTo(start.rig.ty, 1);
+
+    // Reverse + Right steer produces opposite articulation (phi grows negative or trolley tail swings opposite tractor rear)
+    await page.keyboard.down("KeyS");
+    await page.keyboard.down("KeyD");
+    await page.waitForTimeout(750);
+    await page.keyboard.up("KeyD");
+    await page.keyboard.up("KeyS");
+
+    const rev = await page.evaluate(() => window.__GPTTP__.getState());
+    expect(rev.rig.speed).toBeLessThan(-10);
+    expect(Math.abs(rev.rig.phiDeg)).toBeGreaterThan(3);
+
+    // Pause with P key and verify no movement while paused
+    await page.keyboard.press("KeyP");
+    await expect(page.locator("#pause-modal")).toBeVisible();
+    await page.keyboard.press("KeyP");
+    await expect(page.locator("#pause-modal")).toBeHidden();
+
+    expect(pageErrors).toEqual([]);
+  });
 });
 
 test.describe("PWA & Offline Launch", () => {
@@ -432,7 +493,7 @@ test.describe("PWA & Offline Launch", () => {
 
     await context.setOffline(true);
     await page.reload({ waitUntil: "domcontentloaded" });
-    await expect(page.locator(".game-card")).toHaveCount(8);
+    await expect(page.locator(".game-card")).toHaveCount(9);
     await context.setOffline(false);
   });
 

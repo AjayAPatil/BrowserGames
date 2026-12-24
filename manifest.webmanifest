@@ -58,6 +58,12 @@
       "icons": [{ "src": "./vehicle-parking/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
+      "name": "Tractor Trolley Parking",
+      "short_name": "Tractor Park",
+      "url": "./Tractor-Trolley-Parking/index.html",
+      "icons": [{ "src": "./Tractor-Trolley-Parking/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
       "name": "Graph Paper Solitaire",
       "short_name": "Solitaire",
       "url": "./solitaire/index.html",

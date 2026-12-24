@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Tractor Trolley Parking — Drive and reverse an articulated tractor with a single-hitch trolley into tight farmyard parking bays. Zero-dependency offline browser game.">
+  <meta name="theme-color" content="#1d2b53">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Tractor Trolley">
+  <title>Tractor Trolley Parking</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon-180.png">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="../shared/common.css">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div id="sr-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Attractive Rotate-Device Overlay (shown automatically in mobile portrait mode) -->
+  <div id="rotate-overlay" class="rotate-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="rotate-title" aria-hidden="true">
+    <div class="rotate-card">
+      <div class="rotate-art">
+        <img src="./assets/images/rotate-device.svg" alt="Rotate phone to landscape" width="150" height="150" class="rotate-svg">
+      </div>
+      <h2 id="rotate-title" class="rotate-title">Rotate to Landscape</h2>
+      <p class="rotate-message">Turn your device 90° sideways for the best tractor &amp; trolley view.</p>
+      <p class="rotate-sub">Gameplay pauses automatically in portrait and resumes as soon as you rotate.</p>
+      <div class="rotate-actions">
+        <button type="button" id="btn-try-landscape" class="btn btn-primary btn-sm">Fullscreen Landscape</button>
+        <button type="button" id="btn-dismiss-rotate" class="btn btn-secondary btn-sm">Continue Anyway</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-Viewport Live Game Shell -->
+  <div id="game-shell" class="game-shell">
+    <canvas id="game-canvas" aria-label="Tractor Trolley Parking game canvas" tabindex="0"></canvas>
+
+    <!-- ======================== GAMEPLAY HUD ======================== -->
+    <div id="hud" class="hud hidden" aria-label="Gameplay HUD">
+      <!-- Top Bar -->
+      <div class="hud-top">
+        <div class="hud-group hud-left">
+          <button type="button" id="hud-home-btn" class="hud-icon-btn" title="Main Menu" aria-label="Main Menu">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 10v10h14V10"/></svg>
+          </button>
+          <button type="button" id="hud-pause-btn" class="hud-icon-btn" title="Pause (P / Esc)" aria-label="Pause game">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><rect x="6" y="4" width="4.5" height="16" rx="1.2"/><rect x="13.5" y="4" width="4.5" height="16" rx="1.2"/></svg>
+          </button>
+          <button type="button" id="hud-restart-btn" class="hud-icon-btn" title="Restart Level (R)" aria-label="Restart level">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+          </button>
+          <div class="hud-pill hud-level-pill">
+            <span class="pill-kicker" id="hud-level-label">Lv 1 / 10</span>
+            <strong class="pill-val" id="hud-level-name">Basic Parking</strong>
+          </div>
+        </div>
+
+        <div class="hud-group hud-center-stats">
+          <div class="hud-pill">
+            <span class="pill-kicker">Speed</span>
+            <strong class="pill-val mono" id="hud-speed">0 km/h</strong>
+          </div>
+          <div class="hud-pill">
+            <span class="pill-kicker">Time</span>
+            <strong class="pill-val mono" id="hud-timer">00:00</strong>
+          </div>
+          <div class="hud-pill" id="hud-hits-pill">
+            <span class="pill-kicker">Hits</span>
+            <strong class="pill-val mono" id="hud-hits">0</strong>
+          </div>
+          <div class="hud-pill" id="hud-hitch-pill">
+            <span class="pill-kicker">Hitch</span>
+            <strong class="pill-val mono" id="hud-hitch">0°</strong>
+          </div>
+        </div>
+
+        <div class="hud-group hud-right">
+          <button type="button" id="hud-guide-btn" class="hud-icon-btn active" title="Toggle Reverse Guide" aria-label="Toggle driving guide" aria-pressed="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="16.2,7.8 14,14 7.8,16.2 10,10"/></svg>
+          </button>
+          <button type="button" id="hud-sound-btn" class="hud-icon-btn" title="Toggle Sound" aria-label="Toggle sound" aria-pressed="true">
+            <svg class="icon-sound-on" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9.5 9.5 0 0 1 0 14"/></svg>
+            <svg class="icon-sound-off hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
+          </button>
+          <button type="button" id="hud-fs-btn" class="hud-icon-btn" title="Fullscreen" aria-label="Toggle fullscreen">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5"/><path d="M20 9V4h-5"/><path d="M4 15v5h5"/><path d="M20 15v5h-5"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Compact Parking Feedback & Status Strip -->
+      <div class="hud-feedback-strip">
+        <div class="fb-chip">
+          <span class="fb-label">Dist</span>
+          <strong class="mono" id="hud-dist">-- m</strong>
+        </div>
+        <div class="fb-chip" id="hud-t-align-chip">
+          <span class="fb-label">Tractor</span>
+          <strong class="mono" id="hud-t-align">--%</strong>
+        </div>
+        <div class="fb-chip" id="hud-tr-align-chip">
+          <span class="fb-label">Trolley</span>
+          <strong class="mono" id="hud-tr-align">--%</strong>
+        </div>
+        <div class="fb-status" id="hud-status">Drive to bay</div>
+        <div class="fb-progress-wrap" aria-label="Parking progress">
+          <div class="fb-progress-fill" id="hud-progress-fill"></div>
+        </div>
+      </div>
+
+      <!-- Transient Collision / Jackknife Alert Banner -->
+      <div id="hud-alert" class="hud-alert hidden" role="status"></div>
+
+      <!-- Ergonomic Touch & Desktop Controls -->
+      <div class="controls-bar" id="controls-bar">
+        <!-- Left Cluster: Steering Left / Right -->
+        <div class="ctrl-cluster ctrl-left">
+          <button type="button" class="ctrl-btn steer-btn" data-ctrl="left" id="btn-left" aria-label="Steer Left">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            <span>LEFT</span>
+          </button>
+          <button type="button" class="ctrl-btn steer-btn" data-ctrl="right" id="btn-right" aria-label="Steer Right">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            <span>RIGHT</span>
+          </button>
+        </div>
+
+        <!-- Desktop Keyboard Hint (hidden on touch/compact) -->
+        <div class="kb-hint" aria-hidden="true">
+          <kbd>W</kbd>/<kbd>↑</kbd> Fwd · <kbd>S</kbd>/<kbd>↓</kbd> Rev · <kbd>A</kbd><kbd>D</kbd>/<kbd>←</kbd><kbd>→</kbd> Steer · <kbd>Space</kbd> Brake · <kbd>R</kbd> Restart · <kbd>P</kbd> Pause
+        </div>
+
+        <!-- Right Cluster: Restart / Brake / Reverse / Forward -->
+        <div class="ctrl-cluster ctrl-right">
+          <button type="button" class="ctrl-btn mini-ctrl-btn" id="btn-touch-restart" aria-label="Restart level">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+            <span>RST</span>
+          </button>
+          <button type="button" class="ctrl-btn brake-btn" data-ctrl="brake" id="btn-brake" aria-label="Brake">
+            <span>BRAKE</span>
+          </button>
+          <button type="button" class="ctrl-btn rev-btn" data-ctrl="reverse" id="btn-reverse" aria-label="Reverse">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            <span>REV</span>
+          </button>
+          <button type="button" class="ctrl-btn fwd-btn" data-ctrl="forward" id="btn-forward" aria-label="Accelerate Forward">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+            <span>FWD</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================== MAIN MENU SCREEN ======================== -->
+    <section id="menu-screen" class="screen menu-screen" aria-labelledby="game-title">
+      <div class="notebook-sheet menu-sheet">
+        <div class="binder-holes" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+
+        <div class="menu-top-bar">
+          <span class="logo-kicker">Graph Paper Games</span>
+          <div class="menu-top-actions">
+            <span class="star-total-pill" title="Total stars earned">
+              <span aria-hidden="true">⭐</span>
+              <strong id="menu-total-stars">0</strong>/<span id="menu-max-stars">30</span>
+            </span>
+            <button type="button" id="menu-sound-btn" class="mini-icon-btn" title="Toggle Sound" aria-label="Toggle sound" aria-pressed="true">
+              <svg class="icon-sound-on" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>
+              <svg class="icon-sound-off hidden" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
+            </button>
+            <button type="button" id="menu-fs-btn" class="mini-icon-btn" title="Fullscreen" aria-label="Toggle fullscreen">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5"/><path d="M20 9V4h-5"/><path d="M4 15v5h5"/><path d="M20 15v5h-5"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="menu-hero-row">
+          <div class="menu-title-col">
+            <h1 id="game-title" class="logo-title">Tractor Trolley Parking</h1>
+            <p class="menu-tagline">Master real single-hitch articulated steering! Park both the tractor and cargo trolley cleanly inside the marked bay.</p>
+          </div>
+          <div class="hero-art-wrap" aria-hidden="true">
+            <img src="./assets/images/hero.svg" alt="" width="240" height="105" class="hero-img">
+          </div>
+        </div>
+
+        <div class="menu-highlights">
+          <span><strong>10</strong> Levels</span>
+          <span><strong>Real</strong> Hitch Physics</span>
+          <span><strong>Reverse</strong> Articulation</span>
+          <span><strong>Offline</strong> Ready</span>
+        </div>
+
+        <div class="menu-actions-row">
+          <button type="button" id="btn-play" class="btn btn-primary btn-play">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg>
+            <span id="btn-play-label">Play Level 1</span>
+          </button>
+          <button type="button" id="btn-open-levels" class="btn btn-secondary">Select Level</button>
+          <button type="button" id="btn-open-howto" class="btn btn-secondary">Instructions</button>
+        </div>
+
+        <div class="menu-footer-row">
+          <button type="button" id="btn-menu-sound-toggle" class="link-btn">Sound: <strong id="menu-sound-val">ON</strong></button>
+          <button type="button" id="btn-menu-guide-toggle" class="link-btn">Reverse Guide: <strong id="menu-guide-val">ON</strong></button>
+          <button type="button" id="pwa-install-btn" class="link-btn" hidden>⬇ Install App</button>
+          <a href="../index.html" class="link-btn home-link">← Graph Paper Games</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================== LEVEL SELECT MODAL ======================== -->
+    <div id="levels-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="levels-title">
+      <div class="notebook-sheet modal-sheet modal-wide">
+        <div class="modal-header">
+          <h2 id="levels-title">Select Level</h2>
+          <button type="button" class="close-btn" data-close-modal="levels-modal" aria-label="Close">×</button>
+        </div>
+        <div class="levels-grid" id="levels-grid"></div>
+        <div class="modal-actions">
+          <button type="button" id="btn-reset-progress" class="btn btn-danger-outline btn-sm">Reset Progress</button>
+          <button type="button" class="btn btn-secondary" data-close-modal="levels-modal">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================== INSTRUCTIONS MODAL ======================== -->
+    <div id="howto-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="howto-title">
+      <div class="notebook-sheet modal-sheet modal-wide">
+        <div class="modal-header">
+          <h2 id="howto-title">How to Drive &amp; Park</h2>
+          <button type="button" class="close-btn" data-close-modal="howto-modal" aria-label="Close">×</button>
+        </div>
+        <div class="howto-grid">
+          <div class="howto-card"><strong>Single-Hitch Physics</strong><span>The trolley pivots freely around the yellow rear hitch pin. It follows your tractor on turns forward and swings <b>opposite</b> when reversing!</span></div>
+          <div class="howto-card"><strong>Reverse Tip</strong><span>When backing up: steer <b>LEFT</b> to swing the trolley tail <b>RIGHT</b>, and steer <b>RIGHT</b> to swing the trolley tail <b>LEFT</b>. Watch the dashed yellow guide!</span></div>
+          <div class="howto-card"><strong>Avoid Jackknifing</strong><span>Don't let the hitch angle exceed 76° (turns red). Pull forward slightly to straighten out before continuing to reverse.</span></div>
+          <div class="howto-card"><strong>Full Combination Parking</strong><span>Both the <b>tractor</b> and <b>trolley</b> must fit inside the marked bay, aligned straight, and held stationary until the progress bar fills.</span></div>
+          <div class="howto-card"><strong>Desktop Controls</strong><span><kbd>W</kbd>/<kbd>↑</kbd> Forward · <kbd>S</kbd>/<kbd>↓</kbd> Reverse · <kbd>A</kbd><kbd>D</kbd>/<kbd>←</kbd><kbd>→</kbd> Steer · <kbd>Space</kbd> Brake · <kbd>R</kbd> Restart · <kbd>P</kbd>/<kbd>Esc</kbd> Pause</span></div>
+          <div class="howto-card"><strong>Mobile Touch</strong><span>Hold multiple buttons at once! Play in landscape for the widest view of both tractor and trolley.</span></div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-primary" data-close-modal="howto-modal">Got It!</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================== PAUSE MODAL ======================== -->
+    <div id="pause-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <div class="notebook-sheet modal-sheet modal-compact">
+        <h2 id="pause-title" class="center-title">Paused</h2>
+        <p class="center-sub" id="pause-subtitle">Level 1 · Basic Parking</p>
+        <div class="pause-stack">
+          <button type="button" id="btn-resume" class="btn btn-primary">Resume</button>
+          <button type="button" id="btn-pause-restart" class="btn btn-secondary">Restart Level</button>
+          <div class="pause-toggle-row">
+            <button type="button" id="btn-pause-sound" class="btn btn-secondary btn-sm">Sound: <strong id="pause-sound-val">ON</strong></button>
+            <button type="button" id="btn-pause-guide" class="btn btn-secondary btn-sm">Guide: <strong id="pause-guide-val">ON</strong></button>
+          </div>
+          <button type="button" id="btn-pause-levels" class="btn btn-secondary btn-sm">Level Select</button>
+          <button type="button" id="btn-pause-menu" class="btn btn-ghost btn-sm">Main Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================== LEVEL COMPLETE MODAL ======================== -->
+    <div id="result-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="result-title">
+      <div class="notebook-sheet modal-sheet modal-compact">
+        <h2 id="result-title" class="center-title">Level Completed!</h2>
+        <p class="center-sub" id="result-subtitle">Level 1 · Basic Parking</p>
+        <div class="stars-row" id="result-stars" aria-label="Stars earned"></div>
+        <div class="result-box">
+          <div class="result-grid">
+            <div><span>Time</span><strong class="mono" id="res-time">00:00</strong></div>
+            <div><span>Collisions</span><strong class="mono" id="res-hits">0</strong></div>
+            <div><span>Accuracy</span><strong class="mono" id="res-acc">0%</strong></div>
+            <div><span>Score</span><strong class="mono" id="res-score">0</strong></div>
+          </div>
+          <p class="result-note" id="res-note"></p>
+        </div>
+        <div class="modal-actions modal-actions-wrap">
+          <button type="button" id="btn-res-next" class="btn btn-primary">Next Level</button>
+          <button type="button" id="btn-res-replay" class="btn btn-secondary">Replay Level</button>
+          <button type="button" id="btn-res-menu" class="btn btn-ghost">Main Menu</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="../shared/common.js"></script>
+  <script src="../shared/storage-manager.js"></script>
+  <script src="../shared/fullscreen.js"></script>
+  <script src="../shared/orientation.js"></script>
+  <script src="../shared/accessibility.js"></script>
+  <script src="./js/physics.js"></script>
+  <script src="./js/levels.js"></script>
+  <script src="./js/audio.js"></script>
+  <script src="./js/renderer.js"></script>
+  <script src="./js/game.js"></script>
+  <script>
+    (function () {
+      var isStandalone = window.matchMedia && (window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true);
+      var btn = document.getElementById("pwa-install-btn");
+      var dp = null;
+      if (!isStandalone && btn) {
+        var ua = navigator.userAgent || "";
+        var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+        var isSafari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
+        window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); dp = e; btn.hidden = false; });
+        if (isIOS && isSafari) btn.hidden = false;
+        btn.addEventListener("click", function () {
+          if (dp) { dp.prompt(); dp.userChoice.finally(function () { dp = null; btn.hidden = true; }); }
+          else if (isIOS && isSafari) { alert("On iPhone/iPad: tap Share, then choose \"Add to Home Screen\"."); }
+        });
+        window.addEventListener("appinstalled", function () { dp = null; btn.hidden = true; });
+      }
+      if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+        window.addEventListener("load", function () {
+          navigator.serviceWorker.register("./service-worker.js", { scope: "./" }).catch(function (err) {
+            console.warn("[Tractor Trolley Parking] SW registration failed:", err);
+          });
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
