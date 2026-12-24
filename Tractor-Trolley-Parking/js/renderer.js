@@ -6,7 +6,7 @@
 (function (root) {
   "use strict";
 
-  const { RIG, DEG } = root.TTPPhysics;
+  const { DEG } = root.TTPPhysics;
   const { THEMES } = root.TTPLevels;
 
   function roundRectPath(ctx, x, y, w, h, r) {
@@ -145,11 +145,12 @@
         const ct = Math.cos(rig.tAngle), st = Math.sin(rig.tAngle);
         const ctr = Math.cos(rig.trAngle), str = Math.sin(rig.trAngle);
         if (this.lastTrackPos) {
+          const halfTrW = Math.max(16, (rig.cfg ? rig.cfg.trolleyWidth : 42) * 0.45);
           this.tireTracks.push({
             x1: rig.tx - st * 18, y1: rig.ty + ct * 18,
             x2: rig.tx + st * 18, y2: rig.ty - ct * 18,
-            tx1: rig.trolleyAxleX - str * 19, ty1: rig.trolleyAxleY + ctr * 19,
-            tx2: rig.trolleyAxleX + str * 19, ty2: rig.trolleyAxleY - ctr * 19,
+            tx1: rig.trolleyAxleX - str * halfTrW, ty1: rig.trolleyAxleY + ctr * halfTrW,
+            tx2: rig.trolleyAxleX + str * halfTrW, ty2: rig.trolleyAxleY - ctr * halfTrW,
             alpha: Math.abs(rig.phi) > 0.28 || rig.braking ? 0.28 : 0.14
           });
           if (this.tireTracks.length > 180) {
@@ -388,10 +389,11 @@
       const fitAllZoom = Math.min(fitWorldZoomX, fitWorldZoomY) * 0.96;
 
       // Calculate zoom that cleanly shows rig AND target bay together if practical
-      const minX = Math.min(rig.tractorCX, rig.trolleyCX, bay.x) - 145;
-      const maxX = Math.max(rig.tractorCX, rig.trolleyCX, bay.x) + 145;
-      const minY = Math.min(rig.tractorCY, rig.trolleyCY, bay.y) - 145;
-      const maxY = Math.max(rig.tractorCY, rig.trolleyCY, bay.y) + 145;
+      const pad = rig.cfg && rig.cfg.totalLen > 195 ? 165 : 145;
+      const minX = Math.min(rig.tractorCX, rig.trolleyCX, bay.x) - pad;
+      const maxX = Math.max(rig.tractorCX, rig.trolleyCX, bay.x) + pad;
+      const minY = Math.min(rig.tractorCY, rig.trolleyCY, bay.y) - pad;
+      const maxY = Math.max(rig.tractorCY, rig.trolleyCY, bay.y) + pad;
       const spanW = Math.max(460, maxX - minX);
       const spanH = Math.max(300, maxY - minY);
 
@@ -684,13 +686,22 @@
       // 4. Draw prominent mechanical HITCH PIVOT PIN on top so joint is unmistakably clear!
       ctx.save();
       ctx.translate(rig.hitchX, rig.hitchY);
+      // Jackknife pressure progress ring when forcing against the hard lock
+      if (rig.jackknifePressure > 0.02 && rig.cfg) {
+        const p = Math.min(1, rig.jackknifePressure / rig.cfg.jackknifeFailSec);
+        ctx.strokeStyle = "rgba(239, 68, 68, 0.95)";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(0, 0, 13, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p);
+        ctx.stroke();
+      }
       // Shadow
       ctx.fillStyle = "rgba(15,23,42,0.35)";
       ctx.beginPath();
       ctx.arc(1.5, 2.5, 7.5, 0, Math.PI * 2);
       ctx.fill();
       // Outer metallic collar
-      ctx.fillStyle = rig.jackknifeLocked ? "#ef4444" : (rig.jackknifeWarn ? "#f59e0b" : "#facc15");
+      ctx.fillStyle = rig.jackknifeLocked ? "#ef4444" : (rig.jackknifeCritical ? "#f97316" : (rig.jackknifeWarn ? "#f59e0b" : "#facc15"));
       ctx.strokeStyle = "#1d2b53";
       ctx.lineWidth = 2.4;
       ctx.beginPath();
@@ -737,19 +748,20 @@
     }
 
     drawTrolley(ctx, rig, cargoType, isHit) {
+      const cfg = rig.cfg;
       ctx.save();
       ctx.translate(rig.hitchX, rig.hitchY);
       ctx.rotate(rig.trAngle);
 
-      const bedFront = -RIG.tongueLen; // -22
-      const bedRear = -(RIG.tongueLen + RIG.trolleyLen); // -104
-      const bedW = RIG.trolleyWidth; // 42
+      const bedFront = -cfg.tongueLen;
+      const bedRear = -(cfg.tongueLen + cfg.trolleyLen);
+      const bedW = cfg.trolleyWidth;
       const hw = bedW / 2;
 
       // Ground shadow
       ctx.save();
       ctx.translate(4, 6);
-      roundRectPath(ctx, bedRear, -hw, RIG.trolleyLen, bedW, 5);
+      roundRectPath(ctx, bedRear, -hw, cfg.trolleyLen, bedW, 5);
       ctx.fillStyle = "rgba(15, 23, 42, 0.30)";
       ctx.fill();
       ctx.restore();
@@ -765,14 +777,12 @@
       ctx.moveTo(0, 0);
       ctx.lineTo(bedFront - 2, 12);
       ctx.stroke();
-      // Center tongue bar
       ctx.strokeStyle = "#1d2b53";
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(0, 0);
       ctx.lineTo(bedFront - 2, 0);
       ctx.stroke();
-      // Small safety brace across A-frame
       ctx.strokeStyle = "#64748b";
       ctx.lineWidth = 3;
       ctx.beginPath();
@@ -780,13 +790,20 @@
       ctx.lineTo(bedFront + 9, 7);
       ctx.stroke();
 
-      // Trolley rear axle tires (dual heavy farm trailer tires)
-      const axleX = -RIG.drawbarLen; // -68
-      drawTire(ctx, axleX, -hw - 2.5, 24, 8, 0, 5);
-      drawTire(ctx, axleX, hw + 2.5, 24, 8, 0, 5);
+      // Trolley rear axle tires (dual axles visually on long/extra-long trolleys!)
+      const axleX = -cfg.drawbarLen;
+      if (cfg.trolleyLen >= 100) {
+        drawTire(ctx, axleX - 11, -hw - 2.5, 19, 8, 0, 4);
+        drawTire(ctx, axleX - 11, hw + 2.5, 19, 8, 0, 4);
+        drawTire(ctx, axleX + 12, -hw - 2.5, 19, 8, 0, 4);
+        drawTire(ctx, axleX + 12, hw + 2.5, 19, 8, 0, 4);
+      } else {
+        drawTire(ctx, axleX, -hw - 2.5, 24, 8, 0, 5);
+        drawTire(ctx, axleX, hw + 2.5, 24, 8, 0, 5);
+      }
 
       // Cargo bed outer frame
-      roundRectPath(ctx, bedRear, -hw, RIG.trolleyLen, bedW, 5);
+      roundRectPath(ctx, bedRear, -hw, cfg.trolleyLen, bedW, 5);
       ctx.fillStyle = isHit ? "#ef4444" : "#b45309";
       ctx.fill();
       ctx.strokeStyle = "#1d2b53";
@@ -794,19 +811,23 @@
       ctx.stroke();
 
       // Slatted wooden side rails
-      roundRectPath(ctx, bedRear + 4, -hw + 4, RIG.trolleyLen - 8, bedW - 8, 3);
+      roundRectPath(ctx, bedRear + 4, -hw + 4, cfg.trolleyLen - 8, bedW - 8, 3);
       ctx.fillStyle = "#92400e";
       ctx.fill();
 
-      // Cargo load details
+      // Cargo load details scaled dynamically to trolley length
+      const innerLen = cfg.trolleyLen - 14;
+      const rowH = (bedW - 14) / 2;
       if (cargoType === "crates") {
+        const cols = Math.max(3, Math.floor(innerLen / 22));
+        const cw = (innerLen - (cols - 1) * 3) / cols;
         const colors = ["#d97706", "#ca8a04", "#b45309", "#f59e0b"];
         let idx = 0;
         for (let row = 0; row < 2; row++) {
-          for (let col = 0; col < 3; col++) {
-            const cx = bedRear + 8 + col * 23;
-            const cy = -hw + 6 + row * 15.5;
-            roundRectPath(ctx, cx, cy, 20, 13.5, 2);
+          for (let col = 0; col < cols; col++) {
+            const cx = bedRear + 7 + col * (cw + 3);
+            const cy = -hw + 6 + row * (rowH + 2);
+            roundRectPath(ctx, cx, cy, cw, rowH, 2);
             ctx.fillStyle = colors[idx++ % colors.length];
             ctx.fill();
             ctx.strokeStyle = "#451a03";
@@ -814,37 +835,37 @@
             ctx.stroke();
             ctx.beginPath();
             ctx.moveTo(cx + 2, cy + 2);
-            ctx.lineTo(cx + 18, cy + 11.5);
+            ctx.lineTo(cx + cw - 2, cy + rowH - 2);
             ctx.stroke();
           }
         }
       } else if (cargoType === "grain") {
-        // Golden grain mound
-        const grad = ctx.createRadialGradient(bedRear + 41, -3, 4, bedRear + 41, 0, 38);
+        const center = bedRear + cfg.trolleyLen / 2;
+        const grad = ctx.createRadialGradient(center, -3, 4, center, 0, cfg.trolleyLen * 0.48);
         grad.addColorStop(0, "#fde047");
         grad.addColorStop(0.65, "#eab308");
         grad.addColorStop(1, "#a16207");
-        roundRectPath(ctx, bedRear + 5, -hw + 5, RIG.trolleyLen - 10, bedW - 10, 8);
+        roundRectPath(ctx, bedRear + 5, -hw + 5, cfg.trolleyLen - 10, bedW - 10, 8);
         ctx.fillStyle = grad;
         ctx.fill();
       } else {
-        // Classic stacked golden hay bales
-        for (let col = 0; col < 2; col++) {
+        const cols = Math.max(2, Math.floor(innerLen / 32));
+        const bw = (innerLen - (cols - 1) * 3) / cols;
+        for (let col = 0; col < cols; col++) {
           for (let row = 0; row < 2; row++) {
-            const bx = bedRear + 7 + col * 34;
-            const by = -hw + 6 + row * 15.5;
-            roundRectPath(ctx, bx, by, 31, 14, 3);
+            const bx = bedRear + 7 + col * (bw + 3);
+            const by = -hw + 6 + row * (rowH + 2);
+            roundRectPath(ctx, bx, by, bw, rowH, 3);
             ctx.fillStyle = "#f59e0b";
             ctx.fill();
             ctx.strokeStyle = "#92400e";
             ctx.lineWidth = 1.3;
             ctx.stroke();
-            // Twine ties
             ctx.strokeStyle = "#78350f";
             ctx.lineWidth = 1.2;
             ctx.beginPath();
-            ctx.moveTo(bx + 9, by); ctx.lineTo(bx + 9, by + 14);
-            ctx.moveTo(bx + 22, by); ctx.lineTo(bx + 22, by + 14);
+            ctx.moveTo(bx + bw * 0.28, by); ctx.lineTo(bx + bw * 0.28, by + rowH);
+            ctx.moveTo(bx + bw * 0.72, by); ctx.lineTo(bx + bw * 0.72, by + rowH);
             ctx.stroke();
           }
         }
@@ -875,19 +896,20 @@
     }
 
     drawTractor(ctx, rig, isHit) {
+      const cfg = rig.cfg;
       ctx.save();
       ctx.translate(rig.tx, rig.ty);
       ctx.rotate(rig.tAngle);
 
-      const xRear = -RIG.tractorRearOverhang; // -14
-      const xFront = RIG.tractorFrontOverhang; // +60
-      const len = RIG.tractorLen; // 74
-      const hw = RIG.tractorWidth / 2; // 19
+      const xRear = -cfg.tractorRearOverhang;
+      const xFront = cfg.tractorFrontOverhang;
+      const len = cfg.tractorLen;
+      const hw = cfg.tractorWidth / 2;
 
       // Ground shadow
       ctx.save();
       ctx.translate(4, 6);
-      roundRectPath(ctx, xRear, -hw - 2, len, RIG.tractorWidth + 4, 9);
+      roundRectPath(ctx, xRear, -hw - 2, len, cfg.tractorWidth + 4, 9);
       ctx.fillStyle = "rgba(15, 23, 42, 0.34)";
       ctx.fill();
       ctx.restore();
@@ -905,21 +927,42 @@
       ctx.closePath();
       ctx.fill();
 
-      // Heavy steel rear hitch bracket extending back to (-RIG.hitchOffset, 0)
+      // Heavy steel rear hitch bracket extending back to (-cfg.hitchOffset, 0)
       ctx.fillStyle = "#334155";
       ctx.strokeStyle = "#1d2b53";
       ctx.lineWidth = 2;
-      roundRectPath(ctx, -RIG.hitchOffset - 2, -5, 14, 10, 3);
+      roundRectPath(ctx, -cfg.hitchOffset - 2, -5, 14, 10, 3);
       ctx.fill();
       ctx.stroke();
 
-      // BIG REAR TRACTOR TIRES (iconic wide silhouette!)
+      // BIG REAR TRACTOR TIRES
       drawTire(ctx, 0, -hw - 4.5, 28, 12, 0, 6);
       drawTire(ctx, 0, hw + 4.5, 28, 12, 0, 6);
 
       // Front steering tires (visibly pivot with rig.steerAngle!)
-      drawTire(ctx, RIG.wheelbase, -hw + 0.5, 17, 7.5, rig.steerAngle, 4);
-      drawTire(ctx, RIG.wheelbase, hw - 0.5, 17, 7.5, rig.steerAngle, 4);
+      drawTire(ctx, cfg.wheelbase, -hw + 0.5, 17, 7.5, rig.steerAngle, 4);
+      drawTire(ctx, cfg.wheelbase, hw - 0.5, 17, 7.5, rig.steerAngle, 4);
+
+      // Subtle wheel-direction pointer ahead of tractor when steering
+      if (Math.abs(rig.steerAngle) > 0.05) {
+        ctx.save();
+        ctx.translate(cfg.wheelbase, 0);
+        ctx.rotate(rig.steerAngle);
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.72)";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(12, 0);
+        ctx.lineTo(26, 0);
+        ctx.stroke();
+        ctx.fillStyle = "rgba(56, 189, 248, 0.85)";
+        ctx.beginPath();
+        ctx.moveTo(30, 0);
+        ctx.lineTo(23, -4);
+        ctx.lineTo(23, 4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
 
       // Rear fenders wrapping large rear tires
       ctx.fillStyle = isHit ? "#dc2626" : "#15803d";

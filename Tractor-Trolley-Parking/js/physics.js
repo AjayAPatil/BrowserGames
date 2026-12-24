@@ -1,6 +1,9 @@
 /* ============================================================================
    Tractor Trolley Parking — Articulated Vehicle Physics & SAT Collision Engine
-   Zero dependencies · Exact single-hitch articulated kinematic bicycle model
+   Zero dependencies · Exact off-axle single-hitch articulated bicycle model
+   Supports per-level trolley lengths, fixed-timestep determinism, broad-phase
+   SAT collision, exact hitch-preserving trolley pushback, jackknife failure
+   & recovery, and strict full-rig parking validation.
    ============================================================================ */
 (function (root) {
   "use strict";
@@ -8,41 +11,49 @@
   const DEG = Math.PI / 180;
   const RAD = 180 / Math.PI;
 
-  const RIG = {
-    // Tractor geometry (referenced from tractor rear axle at (tx, ty))
-    wheelbase: 52,            // L1: rear axle -> front axle
-    tractorLen: 74,           // full body length
-    tractorWidth: 38,         // body collider width (tires drawn slightly wider)
-    tractorRearOverhang: 14,  // rear bumper behind rear axle
-    tractorFrontOverhang: 60, // front bumper ahead of rear axle
-    tractorBodyOffset: 23,    // body center ahead of rear axle = (60 - 14) / 2
-    hitchOffset: 19,          // d1: single pivot hitch behind tractor rear axle
+  const DEFAULT_RIG = {
+    wheelbase: 52,
+    tractorLen: 74,
+    tractorWidth: 38,
+    tractorRearOverhang: 14,
+    tractorFrontOverhang: 60,
+    tractorBodyOffset: 23,
+    hitchOffset: 19,
 
-    // Trolley geometry (referenced strictly from single hitch pivot)
-    drawbarLen: 68,           // L2: hitch pivot -> trolley axle
-    trolleyLen: 82,           // cargo bed length
-    trolleyWidth: 42,         // cargo bed width
-    tongueLen: 22,            // exposed A-frame drawbar ahead of trolley bed
-    trolleyCenterFromHitch: 63, // 22 + 82 / 2
+    drawbarLen: 68,
+    trolleyLen: 82,
+    trolleyWidth: 42,
+    tongueLen: 22,
+    trolleyCenterFromHitch: 63,
 
-    // Steering & handling dynamics
-    maxSteer: 0.64,           // ~36.7 deg front wheel lock (nimble farm tractor)
-    steerRate: 2.8,           // rad/s steering speed
-    steerReturnRate: 3.4,     // rad/s self-centering speed
-    maxSpeedFwd: 182,         // px/s forward top speed
-    maxSpeedRev: 96,          // px/s reverse top speed
-    accelFwd: 148,            // px/s^2 gradual diesel acceleration
-    accelRev: 108,            // px/s^2 reverse acceleration
-    brakeDecel: 280,          // px/s^2 hydraulic braking
-    rollingDrag: 82,          // px/s^2 natural coast deceleration
+    maxSteer: 0.64,
+    steerRate: 2.8,
+    steerReturnRate: 3.4,
+    maxSpeedFwd: 182,
+    maxSpeedRev: 96,
+    accelFwd: 148,
+    accelRev: 108,
+    brakeDecel: 285,
+    rollingDrag: 82,
 
-    // Articulation joint limits
-    warnHitchAngle: 56 * DEG, // yellow/red warning threshold
-    maxHitchAngle: 76 * DEG,  // hard physical stop to prevent jackknife clipping
+    warnHitchAngle: 54 * DEG,
+    criticalHitchAngle: 68 * DEG,
+    maxHitchAngle: 76 * DEG,
+    jackknifeFailSec: 1.65,
 
-    // Scale for telemetry
     pxPerMeter: 18
   };
+
+  function buildRigConfig(overrides) {
+    const cfg = Object.assign({}, DEFAULT_RIG, overrides || {});
+    cfg.tractorBodyOffset = (cfg.tractorFrontOverhang - cfg.tractorRearOverhang) / 2;
+    cfg.trolleyCenterFromHitch = cfg.tongueLen + cfg.trolleyLen / 2;
+    cfg.tractorRadius = Math.hypot(cfg.tractorLen / 2, cfg.tractorWidth / 2);
+    cfg.trolleyRadius = Math.hypot(cfg.trolleyLen / 2, cfg.trolleyWidth / 2);
+    cfg.totalLen = cfg.tractorFrontOverhang + cfg.hitchOffset + cfg.tongueLen + cfg.trolleyLen;
+    cfg.rigCenterOffset = cfg.tractorFrontOverhang - cfg.totalLen / 2;
+    return cfg;
+  }
 
   function normalizeAngle(a) {
     while (a > Math.PI) a -= Math.PI * 2;
@@ -54,16 +65,13 @@
     return v < min ? min : (v > max ? max : v);
   }
 
-  /**
-   * Create a fresh articulated rig state from a spawn descriptor.
-   * spawn: { x, y, angleDeg, hitchAngleDeg? }
-   * (x, y) is the tractor REAR AXLE position so the rig always starts cleanly.
-   */
-  function createRig(spawn) {
+  function createRig(spawn, customCfg) {
+    const cfg = buildRigConfig(customCfg);
     const tAngle = (spawn.angleDeg || 0) * DEG;
-    const initPhi = (spawn.hitchAngleDeg || 0) * DEG;
+    const initPhi = clamp((spawn.hitchAngleDeg || 0) * DEG, -cfg.maxHitchAngle, cfg.maxHitchAngle);
     const trAngle = normalizeAngle(tAngle - initPhi);
     const rig = {
+      cfg,
       tx: spawn.x,
       ty: spawn.y,
       tAngle,
@@ -85,36 +93,38 @@
       reversing: false,
       accelerating: false,
       jackknifeWarn: false,
+      jackknifeCritical: false,
       jackknifeLocked: false,
+      jackknifePressure: 0,
+      jackknifeFailed: false,
+      _prevLocked: false,
       throttleLoad: 0,
-      lastCollisionBody: null, // "tractor" | "trolley" | "both" | null
+      lastCollisionBody: null,
+      isColliding: false,
       totalDistance: 0
     };
     syncRigGeometry(rig);
     return rig;
   }
 
-  /**
-   * Derive hitch, trolley axle, and both body centers strictly from the
-   * single fixed pivot joint. Guarantees zero separation or snapping.
-   */
   function syncRigGeometry(rig) {
+    const cfg = rig.cfg;
     const ct = Math.cos(rig.tAngle);
     const st = Math.sin(rig.tAngle);
     const ctr = Math.cos(rig.trAngle);
     const str = Math.sin(rig.trAngle);
 
-    rig.hitchX = rig.tx - RIG.hitchOffset * ct;
-    rig.hitchY = rig.ty - RIG.hitchOffset * st;
+    rig.hitchX = rig.tx - cfg.hitchOffset * ct;
+    rig.hitchY = rig.ty - cfg.hitchOffset * st;
 
-    rig.tractorCX = rig.tx + RIG.tractorBodyOffset * ct;
-    rig.tractorCY = rig.ty + RIG.tractorBodyOffset * st;
+    rig.tractorCX = rig.tx + cfg.tractorBodyOffset * ct;
+    rig.tractorCY = rig.ty + cfg.tractorBodyOffset * st;
 
-    rig.trolleyAxleX = rig.hitchX - RIG.drawbarLen * ctr;
-    rig.trolleyAxleY = rig.hitchY - RIG.drawbarLen * str;
+    rig.trolleyAxleX = rig.hitchX - cfg.drawbarLen * ctr;
+    rig.trolleyAxleY = rig.hitchY - cfg.drawbarLen * str;
 
-    rig.trolleyCX = rig.hitchX - RIG.trolleyCenterFromHitch * ctr;
-    rig.trolleyCY = rig.hitchY - RIG.trolleyCenterFromHitch * str;
+    rig.trolleyCX = rig.hitchX - cfg.trolleyCenterFromHitch * ctr;
+    rig.trolleyCY = rig.hitchY - cfg.trolleyCenterFromHitch * str;
 
     rig.phi = normalizeAngle(rig.tAngle - rig.trAngle);
   }
@@ -124,11 +134,11 @@
   }
 
   function getTractorObb(rig) {
-    return getObb(rig.tractorCX, rig.tractorCY, RIG.tractorLen / 2, RIG.tractorWidth / 2, rig.tAngle);
+    return getObb(rig.tractorCX, rig.tractorCY, rig.cfg.tractorLen / 2, rig.cfg.tractorWidth / 2, rig.tAngle);
   }
 
   function getTrolleyObb(rig) {
-    return getObb(rig.trolleyCX, rig.trolleyCY, RIG.trolleyLen / 2, RIG.trolleyWidth / 2, rig.trAngle);
+    return getObb(rig.trolleyCX, rig.trolleyCY, rig.cfg.trolleyLen / 2, rig.cfg.trolleyWidth / 2, rig.trAngle);
   }
 
   function getObbCorners(cx, cy, hw, hh, angle) {
@@ -166,10 +176,15 @@
     return { min, max };
   }
 
-  /**
-   * Exact Separating Axis Theorem (OBB vs OBB).
-   * Returns minimum translation vector { nx, ny, depth } pushing A out of B, or null.
-   */
+  function isCircleObstacle(ob) {
+    return ob.type === "tree" || ob.type === "silo" || ob.type === "pillar" || ob.type === "cone" || ob.type === "roundBale";
+  }
+
+  function getObstacleRadius(ob) {
+    if (isCircleObstacle(ob)) return ob.r || 16;
+    return Math.hypot((ob.w || 0) / 2, (ob.h || 0) / 2);
+  }
+
   function collideObbObb(a, b) {
     const ca = getObbCorners(a.x, a.y, a.hw, a.hh, a.angle);
     const cb = getObbCorners(b.x, b.y, b.hw, b.hh, b.angle);
@@ -201,10 +216,6 @@
     return { nx, ny, depth: minOverlap };
   }
 
-  /**
-   * Exact OBB vs Circle collision.
-   * Returns minimum translation vector { nx, ny, depth } pushing OBB out of circle, or null.
-   */
   function collideObbCircle(obb, cx, cy, r) {
     const cosA = Math.cos(-obb.angle);
     const sinA = Math.sin(-obb.angle);
@@ -224,12 +235,10 @@
     const dist = Math.sqrt(distSq);
     let lnx, lny, depth;
     if (dist > 1e-5) {
-      // Push OBB away from circle center
       lnx = -dx / dist;
       lny = -dy / dist;
       depth = r - dist;
     } else {
-      // Circle center lies inside OBB
       const penX = obb.hw - Math.abs(localX);
       const penY = obb.hh - Math.abs(localY);
       if (penX < penY) {
@@ -252,6 +261,20 @@
     };
   }
 
+  function collideObbObstacle(obb, obbRadius, ob) {
+    const obRadius = getObstacleRadius(ob);
+    const dx = obb.x - ob.x;
+    const dy = obb.y - ob.y;
+    const sumR = obbRadius + obRadius + 2;
+    if (dx * dx + dy * dy > sumR * sumR) return null;
+
+    if (isCircleObstacle(ob)) {
+      return collideObbCircle(obb, ob.x, ob.y, ob.r);
+    }
+    const obbB = getObb(ob.x, ob.y, ob.w / 2, ob.h / 2, (ob.angleDeg || 0) * DEG);
+    return collideObbObb(obb, obbB);
+  }
+
   function wallPushForObb(obb, worldW, worldH, margin) {
     const corners = getObbCorners(obb.x, obb.y, obb.hw, obb.hh, obb.angle);
     let px = 0;
@@ -266,36 +289,87 @@
     return { px, py };
   }
 
-  /**
-   * Check whether a single obstacle overlaps an OBB. Returns MTV pushing OBB out or null.
-   */
-  function collideObbObstacle(obb, ob) {
-    if (ob.type === "tree" || ob.type === "silo" || ob.type === "pillar" || ob.type === "cone" || ob.type === "roundBale") {
-      return collideObbCircle(obb, ob.x, ob.y, ob.r);
+  function resolveTrolleyPushExact(rig, pushX, pushY) {
+    const cfg = rig.cfg;
+    const oldCX = rig.trolleyCX;
+    const oldCY = rig.trolleyCY;
+    const rx = oldCX - rig.hitchX;
+    const ry = oldCY - rig.hitchY;
+    const rLenSq = rx * rx + ry * ry;
+
+    if (rLenSq > 1) {
+      const cross = rx * pushY - ry * pushX;
+      const dTheta = clamp((cross / rLenSq) * 0.6, -0.055, 0.055);
+      const nextTrAngle = normalizeAngle(rig.trAngle + dTheta);
+      const nextPhi = normalizeAngle(rig.tAngle - nextTrAngle);
+
+      if (Math.abs(nextPhi) <= cfg.maxHitchAngle) {
+        rig.trAngle = nextTrAngle;
+        const newCX = rig.hitchX - cfg.trolleyCenterFromHitch * Math.cos(nextTrAngle);
+        const newCY = rig.hitchY - cfg.trolleyCenterFromHitch * Math.sin(nextTrAngle);
+        const remX = pushX - (newCX - oldCX);
+        const remY = pushY - (newCY - oldCY);
+        const pushLenSq = pushX * pushX + pushY * pushY;
+        if (pushLenSq > 1e-8) {
+          const proj = (remX * pushX + remY * pushY) / pushLenSq;
+          if (proj > 0) {
+            rig.tx += pushX * proj;
+            rig.ty += pushY * proj;
+          }
+        }
+      } else {
+        rig.tx += pushX;
+        rig.ty += pushY;
+      }
+    } else {
+      rig.tx += pushX;
+      rig.ty += pushY;
     }
-    const obbB = getObb(ob.x, ob.y, ob.w / 2, ob.h / 2, (ob.angleDeg || 0) * DEG);
-    return collideObbObb(obb, obbB);
+    syncRigGeometry(rig);
   }
 
-  /**
-   * Advance the articulated tractor-trolley physics by dt seconds.
-   * Controls: { forward, reverse, left, right, brake }
-   * Returns collision event summary for the frame.
-   */
+  function checkRigOverlaps(rig, level) {
+    const obstacles = level.obstacles || [];
+    const margin = level.wallMargin != null ? level.wallMargin : 24;
+    const tObb = getTractorObb(rig);
+    const trObb = getTrolleyObb(rig);
+
+    let tractorHit = false;
+    let trolleyHit = false;
+
+    const tw = wallPushForObb(tObb, level.worldW, level.worldH, margin);
+    if (tw.px !== 0 || tw.py !== 0) tractorHit = true;
+    const trw = wallPushForObb(trObb, level.worldW, level.worldH, margin);
+    if (trw.px !== 0 || trw.py !== 0) trolleyHit = true;
+
+    for (let i = 0; i < obstacles.length; i++) {
+      const ob = obstacles[i];
+      if (ob.collidable === false) continue;
+      if (!tractorHit && collideObbObstacle(tObb, rig.cfg.tractorRadius, ob)) tractorHit = true;
+      if (!trolleyHit && collideObbObstacle(trObb, rig.cfg.trolleyRadius, ob)) trolleyHit = true;
+      if (tractorHit && trolleyHit) break;
+    }
+    return { tractorHit, trolleyHit, anyHit: tractorHit || trolleyHit };
+  }
+
   function stepRig(rig, controls, level, dt) {
+    const cfg = rig.cfg;
     const worldW = level.worldW;
     const worldH = level.worldH;
     const margin = level.wallMargin != null ? level.wallMargin : 24;
     const obstacles = level.obstacles || [];
 
-    // 1. Speed-sensitive steering with smooth self-centering
-    const speedNorm = Math.min(1, Math.abs(rig.speed) / RIG.maxSpeedFwd);
-    const effectiveMaxSteer = RIG.maxSteer * (1 - speedNorm * 0.30);
-    const rawSteer = (controls.right ? 1 : 0) - (controls.left ? 1 : 0);
+    // 1. Speed-sensitive steering (supports analog wheel value OR digital left/right)
+    const speedNorm = Math.min(1, Math.abs(rig.speed) / cfg.maxSpeedFwd);
+    const effectiveMaxSteer = cfg.maxSteer * (1 - speedNorm * 0.30);
+    const hasAnalog = typeof controls.steer === "number" && Number.isFinite(controls.steer) && Math.abs(controls.steer) > 0.005;
+    const rawSteer = hasAnalog
+      ? clamp(controls.steer, -1, 1)
+      : (controls.right ? 1 : 0) - (controls.left ? 1 : 0);
     const targetSteer = rawSteer * effectiveMaxSteer;
-    const steerRate = rawSteer !== 0
-      ? RIG.steerRate * (1 - speedNorm * 0.15)
-      : RIG.steerReturnRate * (0.9 + speedNorm * 0.55);
+    const steerRate = Math.abs(rawSteer) > 0.01
+      ? cfg.steerRate * (hasAnalog ? 2.4 : (1 - speedNorm * 0.14))
+      : cfg.steerReturnRate * (0.9 + speedNorm * 0.55);
 
     if (rig.steerAngle < targetSteer) {
       rig.steerAngle = Math.min(targetSteer, rig.steerAngle + steerRate * dt);
@@ -310,35 +384,32 @@
 
     if (controls.brake) {
       braking = true;
-      if (Math.abs(rig.speed) <= RIG.brakeDecel * dt) {
+      if (Math.abs(rig.speed) <= cfg.brakeDecel * dt) {
         rig.speed = 0;
       } else {
-        rig.speed -= Math.sign(rig.speed) * RIG.brakeDecel * dt;
+        rig.speed -= Math.sign(rig.speed) * cfg.brakeDecel * dt;
       }
     } else if (controls.forward && !controls.reverse) {
       if (rig.speed < -2) {
-        // Braking out of reverse
-        rig.speed += RIG.brakeDecel * 0.92 * dt;
+        rig.speed += cfg.brakeDecel * 0.92 * dt;
         braking = true;
       } else {
         const taper = Math.max(0.28, 1 - 0.58 * speedNorm * speedNorm);
-        rig.speed += RIG.accelFwd * taper * dt;
+        rig.speed += cfg.accelFwd * taper * dt;
         accelerating = true;
       }
     } else if (controls.reverse && !controls.forward) {
       if (rig.speed > 2) {
-        // Braking out of forward before reversing
-        rig.speed = Math.max(0, rig.speed - RIG.brakeDecel * 0.92 * dt);
+        rig.speed = Math.max(0, rig.speed - cfg.brakeDecel * 0.92 * dt);
         braking = true;
       } else {
-        const revNorm = Math.min(1, Math.abs(Math.min(0, rig.speed)) / RIG.maxSpeedRev);
+        const revNorm = Math.min(1, Math.abs(Math.min(0, rig.speed)) / cfg.maxSpeedRev);
         const revTaper = Math.max(0.35, 1 - 0.45 * revNorm * revNorm);
-        rig.speed -= RIG.accelRev * revTaper * dt;
+        rig.speed -= cfg.accelRev * revTaper * dt;
         reversing = true;
       }
     } else {
-      // Rolling resistance + engine braking
-      const drag = RIG.rollingDrag + 0.0022 * rig.speed * rig.speed;
+      const drag = cfg.rollingDrag + 0.0022 * rig.speed * rig.speed;
       if (Math.abs(rig.speed) <= drag * dt) {
         rig.speed = 0;
       } else {
@@ -346,7 +417,7 @@
       }
     }
 
-    rig.speed = clamp(rig.speed, -RIG.maxSpeedRev, RIG.maxSpeedFwd);
+    rig.speed = clamp(rig.speed, -cfg.maxSpeedRev, cfg.maxSpeedFwd);
     rig.accelerating = accelerating;
     rig.braking = braking;
     rig.reversing = rig.speed < -2 || (reversing && rig.speed <= 0);
@@ -355,42 +426,41 @@
       0, 1
     );
 
-    // 3. Sub-stepped articulated vehicle integration & independent collision checks
+    // 3. Sub-stepped exact articulated vehicle integration
     const travel = Math.abs(rig.speed) * dt;
-    const steps = Math.max(1, Math.ceil(travel / 2.2));
+    const steps = Math.max(1, Math.ceil(travel / 2.0));
     const subDt = dt / steps;
 
     let hitTractor = false;
     let hitTrolley = false;
+    let hitWallTractor = false;
+    let hitWallTrolley = false;
     let jackknifeLocked = false;
+    let pushingIntoLock = false;
     let impactPoint = null;
-    let impactSpeed = Math.abs(rig.speed);
+    const impactSpeed = Math.abs(rig.speed);
     let lastTrolleyOmega = 0;
     let lastTractorOmega = 0;
 
     for (let s = 0; s < steps; s++) {
-      // Only rotate when physically moving (trolley cannot rotate independently while stopped!)
       if (Math.abs(rig.speed) > 0.08) {
-        const omega1 = (rig.speed / RIG.wheelbase) * Math.tan(rig.steerAngle);
+        const omega1 = (rig.speed / cfg.wheelbase) * Math.tan(rig.steerAngle);
         const phi = normalizeAngle(rig.tAngle - rig.trAngle);
 
         // Exact off-axle single-hitch articulated trailer kinematic equation:
         //   omega2 = (v1 * sin(phi) - d1 * omega1 * cos(phi)) / L2
-        let omega2 = (rig.speed * Math.sin(phi) - RIG.hitchOffset * omega1 * Math.cos(phi)) / RIG.drawbarLen;
+        let omega2 = (rig.speed * Math.sin(phi) - cfg.hitchOffset * omega1 * Math.cos(phi)) / cfg.drawbarLen;
 
-        // Predict next angles
-        let nextTAngle = normalizeAngle(rig.tAngle + omega1 * subDt);
+        const nextTAngle = normalizeAngle(rig.tAngle + omega1 * subDt);
         let nextTrAngle = normalizeAngle(rig.trAngle + omega2 * subDt);
-        let nextPhi = normalizeAngle(nextTAngle - nextTrAngle);
+        const nextPhi = normalizeAngle(nextTAngle - nextTrAngle);
 
-        // Enforce jackknife angle limit cleanly without breaking hitch
-        if (Math.abs(nextPhi) > RIG.maxHitchAngle) {
+        if (Math.abs(nextPhi) >= cfg.maxHitchAngle) {
           const sign = nextPhi > 0 ? 1 : -1;
-          // Dampen tractor rotation into the lock so rig pushes cleanly instead of snapping
-          nextTrAngle = normalizeAngle(nextTAngle - sign * RIG.maxHitchAngle);
-          // Slightly resist further folding while reversing into lock
+          nextTrAngle = normalizeAngle(nextTAngle - sign * cfg.maxHitchAngle);
           if (Math.abs(nextPhi) > Math.abs(phi) && rig.speed < 0) {
-            rig.speed *= 0.92;
+            rig.speed *= Math.exp(-3.6 * subDt);
+            pushingIntoLock = true;
           }
           omega2 = normalizeAngle(nextTrAngle - rig.trAngle) / subDt;
           jackknifeLocked = true;
@@ -401,7 +471,6 @@
         lastTractorOmega = omega1;
         lastTrolleyOmega = omega2;
 
-        // Advance tractor rear axle
         const dx = Math.cos(rig.tAngle) * rig.speed * subDt;
         const dy = Math.sin(rig.tAngle) * rig.speed * subDt;
         rig.tx += dx;
@@ -409,119 +478,102 @@
         rig.totalDistance += Math.hypot(dx, dy);
       }
 
-      // Derive hitch & trolley strictly from pivot joint
       syncRigGeometry(rig);
 
-      // --- Independent TRACTOR collisions ---
-      let tObb = getTractorObb(rig);
-      const tWall = wallPushForObb(tObb, worldW, worldH, margin);
-      if (tWall.px !== 0 || tWall.py !== 0) {
-        rig.tx += tWall.px;
-        rig.ty += tWall.py;
-        hitTractor = true;
-        impactPoint = { x: rig.tractorCX - tWall.px * 4, y: rig.tractorCY - tWall.py * 4 };
-        syncRigGeometry(rig);
-        tObb = getTractorObb(rig);
-      }
+      for (let pass = 0; pass < 2; pass++) {
+        let movedAny = false;
 
-      for (let i = 0; i < obstacles.length; i++) {
-        const ob = obstacles[i];
-        if (ob.collidable === false) continue;
-        const mtv = collideObbObstacle(tObb, ob);
-        if (mtv) {
-          rig.tx += mtv.nx * mtv.depth;
-          rig.ty += mtv.ny * mtv.depth;
+        let tObb = getTractorObb(rig);
+        const tWall = wallPushForObb(tObb, worldW, worldH, margin);
+        if (tWall.px !== 0 || tWall.py !== 0) {
+          rig.tx += tWall.px;
+          rig.ty += tWall.py;
           hitTractor = true;
-          impactPoint = {
-            x: rig.tractorCX - mtv.nx * (RIG.tractorWidth * 0.45),
-            y: rig.tractorCY - mtv.ny * (RIG.tractorWidth * 0.45)
-          };
+          hitWallTractor = true;
+          movedAny = true;
+          if (!impactPoint) impactPoint = { x: rig.tractorCX - tWall.px * 4, y: rig.tractorCY - tWall.py * 4 };
           syncRigGeometry(rig);
           tObb = getTractorObb(rig);
         }
-      }
 
-      // --- Independent TROLLEY collisions (keeps hitch intact!) ---
-      let trObb = getTrolleyObb(rig);
-      const resolveTrolleyPush = (pushX, pushY) => {
-        // Decompose trolley push into:
-        // (1) lateral torque around the hitch pivot (physically swings trolley slightly!)
-        // (2) residual translation through the hitch into the tractor (never breaks joint!)
-        const rx = rig.trolleyCX - rig.hitchX;
-        const ry = rig.trolleyCY - rig.hitchY;
-        const rLenSq = rx * rx + ry * ry;
-        if (rLenSq > 1) {
-          const cross = rx * pushY - ry * pushX; // z-component of torque
-          const dTheta = clamp((cross / rLenSq) * 0.65, -0.06, 0.06);
-          const candidatePhi = normalizeAngle(rig.tAngle - (rig.trAngle + dTheta));
-          if (Math.abs(candidatePhi) <= RIG.maxHitchAngle) {
-            rig.trAngle = normalizeAngle(rig.trAngle + dTheta);
-            // Subtract the displacement achieved by rotation
-            const rotDx = -dTheta * ry;
-            const rotDy = dTheta * rx;
-            const remX = pushX - rotDx;
-            const remY = pushY - rotDy;
-            rig.tx += remX * 0.72;
-            rig.ty += remY * 0.72;
-          } else {
-            // At hitch lock, push whole rig
-            rig.tx += pushX;
-            rig.ty += pushY;
+        for (let i = 0; i < obstacles.length; i++) {
+          const ob = obstacles[i];
+          if (ob.collidable === false) continue;
+          const mtv = collideObbObstacle(tObb, cfg.tractorRadius, ob);
+          if (mtv) {
+            rig.tx += mtv.nx * mtv.depth;
+            rig.ty += mtv.ny * mtv.depth;
+            hitTractor = true;
+            movedAny = true;
+            if (!impactPoint) {
+              impactPoint = {
+                x: rig.tractorCX - mtv.nx * (cfg.tractorWidth * 0.45),
+                y: rig.tractorCY - mtv.ny * (cfg.tractorWidth * 0.45)
+              };
+            }
+            syncRigGeometry(rig);
+            tObb = getTractorObb(rig);
           }
-        } else {
-          rig.tx += pushX;
-          rig.ty += pushY;
         }
-        syncRigGeometry(rig);
-      };
 
-      const trWall = wallPushForObb(trObb, worldW, worldH, margin);
-      if (trWall.px !== 0 || trWall.py !== 0) {
-        resolveTrolleyPush(trWall.px, trWall.py);
-        hitTrolley = true;
-        impactPoint = { x: rig.trolleyCX, y: rig.trolleyCY };
-        trObb = getTrolleyObb(rig);
-      }
-
-      for (let i = 0; i < obstacles.length; i++) {
-        const ob = obstacles[i];
-        if (ob.collidable === false) continue;
-        const mtv = collideObbObstacle(trObb, ob);
-        if (mtv) {
-          resolveTrolleyPush(mtv.nx * mtv.depth, mtv.ny * mtv.depth);
+        let trObb = getTrolleyObb(rig);
+        const trWall = wallPushForObb(trObb, worldW, worldH, margin);
+        if (trWall.px !== 0 || trWall.py !== 0) {
+          resolveTrolleyPushExact(rig, trWall.px, trWall.py);
           hitTrolley = true;
-          impactPoint = {
-            x: rig.trolleyCX - mtv.nx * (RIG.trolleyWidth * 0.45),
-            y: rig.trolleyCY - mtv.ny * (RIG.trolleyWidth * 0.45)
-          };
+          hitWallTrolley = true;
+          movedAny = true;
+          if (!impactPoint) impactPoint = { x: rig.trolleyCX, y: rig.trolleyCY };
           trObb = getTrolleyObb(rig);
         }
-      }
 
-      // Final safety clamp on tractor OBB inside world walls (after trolley pushback)
-      const finalTW = wallPushForObb(getTractorObb(rig), worldW, worldH, margin);
-      if (finalTW.px !== 0 || finalTW.py !== 0) {
-        rig.tx += finalTW.px;
-        rig.ty += finalTW.py;
-        syncRigGeometry(rig);
-      }
-      const finalTrW = wallPushForObb(getTrolleyObb(rig), worldW, worldH, margin);
-      if (finalTrW.px !== 0 || finalTrW.py !== 0) {
-        rig.tx += finalTrW.px;
-        rig.ty += finalTrW.py;
-        syncRigGeometry(rig);
+        for (let i = 0; i < obstacles.length; i++) {
+          const ob = obstacles[i];
+          if (ob.collidable === false) continue;
+          const mtv = collideObbObstacle(trObb, cfg.trolleyRadius, ob);
+          if (mtv) {
+            resolveTrolleyPushExact(rig, mtv.nx * mtv.depth, mtv.ny * mtv.depth);
+            hitTrolley = true;
+            movedAny = true;
+            if (!impactPoint) {
+              impactPoint = {
+                x: rig.trolleyCX - mtv.nx * (cfg.trolleyWidth * 0.45),
+                y: rig.trolleyCY - mtv.ny * (cfg.trolleyWidth * 0.45)
+              };
+            }
+            trObb = getTrolleyObb(rig);
+          }
+        }
+
+        if (!movedAny) break;
       }
     }
 
-    // Smooth angular velocities for HUD / visual feedback
+    const absPhi = Math.abs(rig.phi);
+    rig.jackknifeWarn = absPhi >= cfg.warnHitchAngle;
+    rig.jackknifeCritical = absPhi >= cfg.criticalHitchAngle;
+    rig.jackknifeLocked = jackknifeLocked || absPhi >= cfg.maxHitchAngle - 0.008;
+
+    const justLocked = rig.jackknifeLocked && !rig._prevLocked;
+    rig._prevLocked = rig.jackknifeLocked;
+
+    if (pushingIntoLock && controls.reverse && !controls.forward) {
+      rig.jackknifePressure = Math.min(cfg.jackknifeFailSec, rig.jackknifePressure + dt);
+      if (rig.jackknifePressure >= cfg.jackknifeFailSec) {
+        rig.jackknifeFailed = true;
+      }
+    } else if (rig.speed > 4 || !rig.jackknifeLocked) {
+      rig.jackknifePressure = Math.max(0, rig.jackknifePressure - dt * 2.2);
+    } else {
+      rig.jackknifePressure = Math.max(0, rig.jackknifePressure - dt * 0.4);
+    }
+
     rig.tAngularVel = lastTractorOmega;
     rig.trAngularVel = lastTrolleyOmega;
-    rig.jackknifeLocked = jackknifeLocked;
-    rig.jackknifeWarn = Math.abs(rig.phi) >= RIG.warnHitchAngle;
 
     const anyHit = hitTractor || hitTrolley;
+    rig.isColliding = anyHit;
     if (anyHit) {
-      // Gentle damped collision response without wild bouncing or spinning
       rig.speed *= -0.14;
       if (Math.abs(rig.speed) < 8) rig.speed = 0;
       rig.lastCollisionBody = hitTractor && hitTrolley ? "both" : (hitTractor ? "tractor" : "trolley");
@@ -533,16 +585,18 @@
       collided: anyHit,
       hitTractor,
       hitTrolley,
+      hitWall: hitWallTractor || hitWallTrolley,
+      hitWallTractor,
+      hitWallTrolley,
       body: rig.lastCollisionBody,
       impactSpeed,
       impactPoint,
-      jackknifeLocked
+      jackknifeLocked: rig.jackknifeLocked,
+      jackknifeJustLocked: justLocked,
+      jackknifeFailed: rig.jackknifeFailed
     };
   }
 
-  /**
-   * Check if all 4 corners of an OBB lie inside the rotated parking bay (with margin).
-   */
   function obbInsideBay(obb, bay, margin) {
     const bayAngle = (bay.angleDeg || 0) * DEG;
     const cosB = Math.cos(-bayAngle);
@@ -560,24 +614,14 @@
       const ly = dx * sinB + dy * cosB;
       const outX = Math.max(0, Math.abs(lx) - halfL);
       const outY = Math.max(0, Math.abs(ly) - halfW);
-      if (outX <= 0 && outY <= 0) {
-        insideCount++;
-      } else {
-        maxDistOut = Math.max(maxDistOut, Math.hypot(outX, outY));
-      }
+      if (outX <= 0 && outY <= 0) insideCount++;
+      else maxDistOut = Math.max(maxDistOut, Math.hypot(outX, outY));
     }
-    return {
-      inside: insideCount === 4,
-      insideCount,
-      maxDistOut
-    };
+    return { inside: insideCount === 4, insideCount, maxDistOut };
   }
 
-  /**
-   * Evaluate full tractor-trolley parking alignment & containment.
-   * Requires BOTH tractor AND trolley inside bay, aligned, straight hitch, and stationary.
-   */
-  function evaluateParking(rig, bay) {
+  function evaluateParking(rig, bay, options) {
+    const opts = options || {};
     const bayAngle = (bay.angleDeg || 0) * DEG;
     const bayMargin = bay.margin != null ? bay.margin : 8;
     const maxAngleErrDeg = bay.angleTolDeg != null ? bay.angleTolDeg : 14;
@@ -599,17 +643,22 @@
     const hitchAligned = hitchErrDeg <= maxHitchErrDeg;
     const stationary = Math.abs(rig.speed) <= maxParkSpeed;
 
-    // Distance from rig midpoint to bay center in meters
+    let colliding = Boolean(opts.colliding || rig.isColliding);
+    if (!colliding && opts.level) {
+      colliding = checkRigOverlaps(rig, opts.level).anyHit;
+    }
+
+    const reverseRequired = bay.mode === "reverse" && opts.requireReverse === true;
+    const reverseOk = !reverseRequired || Boolean(opts.enteredReversing);
+
     const midX = (rig.tractorCX + rig.trolleyCX) / 2;
     const midY = (rig.tractorCY + rig.trolleyCY) / 2;
     const distPx = Math.hypot(bay.x - midX, bay.y - midY);
-    const distMeters = distPx / RIG.pxPerMeter;
+    const distMeters = distPx / rig.cfg.pxPerMeter;
 
-    // Alignment accuracy percentages (0..100)
     const tAlignPct = Math.round(clamp(100 - (tAngleErrDeg / 45) * 100, 0, 100));
     const trAlignPct = Math.round(clamp(100 - (trAngleErrDeg / 45) * 100, 0, 100));
 
-    // Combined parking accuracy (computed from alignment + centering)
     const cosB = Math.cos(-bayAngle);
     const sinB = Math.sin(-bayAngle);
     const rdx = midX - bay.x;
@@ -620,30 +669,35 @@
     const trAngleScore = clamp(1 - trAngleErrDeg / 30, 0, 1);
     const hitchScore = clamp(1 - hitchErrDeg / 30, 0, 1);
     const accuracy = Math.round(
-      (centerScore * 0.30 + tAngleScore * 0.25 + trAngleScore * 0.30 + hitchScore * 0.15) * 100
+      (centerScore * 0.28 + tAngleScore * 0.24 + trAngleScore * 0.32 + hitchScore * 0.16) * 100
     );
 
-    const readyToHold = tCheck.inside && trCheck.inside && tAligned && trAligned && hitchAligned;
+    const readyToHold = tCheck.inside && trCheck.inside && tAligned && trAligned && hitchAligned && !colliding && reverseOk;
     const readyToComplete = readyToHold && stationary;
 
-    // Helpful live status message
     let status = "Drive to parking bay";
-    let statusKind = "idle"; // idle | partial | align | stop | hold | ok
-    if (tCheck.inside && !trCheck.inside) {
+    let statusKind = "idle";
+    if (colliding && (tCheck.inside || trCheck.inside)) {
+      status = "Clear obstacle!";
+      statusKind = "stop";
+    } else if (tCheck.inside && !trCheck.inside) {
       status = "Trolley outside bay!";
       statusKind = "partial";
     } else if (!tCheck.inside && trCheck.inside) {
       status = "Tractor outside bay!";
       statusKind = "partial";
     } else if (tCheck.inside && trCheck.inside) {
-      if (!tAligned) {
-        status = "Align tractor";
+      if (!reverseOk) {
+        status = "Reverse into bay!";
+        statusKind = "partial";
+      } else if (!tAligned) {
+        status = `Align tractor (${Math.round(tAngleErrDeg)}°)`;
         statusKind = "align";
       } else if (!trAligned) {
-        status = "Align trolley";
+        status = `Align trolley (${Math.round(trAngleErrDeg)}°)`;
         statusKind = "align";
       } else if (!hitchAligned) {
-        status = "Straighten hitch";
+        status = `Straighten hitch (${Math.round(hitchErrDeg)}°)`;
         statusKind = "align";
       } else if (!stationary) {
         status = "Hold brake to stop";
@@ -653,7 +707,7 @@
         statusKind = "hold";
       }
     } else if (distMeters < 6) {
-      status = "Entering bay...";
+      status = reverseRequired ? "Reverse into bay" : "Entering bay...";
       statusKind = "partial";
     }
 
@@ -663,6 +717,8 @@
       tractorAligned: tAligned,
       trolleyAligned: trAligned,
       hitchAligned,
+      colliding,
+      reverseOk,
       stationary,
       readyToHold,
       readyToComplete,
@@ -679,11 +735,8 @@
     };
   }
 
-  /**
-   * Simulate a short trajectory preview for the trolley (used by Guide overlay).
-   * Predicts where tractor & trolley will swing under the current steering angle!
-   */
   function predictTrajectory(rig, direction, durationSec) {
+    const cfg = rig.cfg;
     const ghost = {
       tx: rig.tx,
       ty: rig.ty,
@@ -692,21 +745,21 @@
       speed: direction * 55,
       steerAngle: rig.steerAngle
     };
-    const steps = 18;
+    const steps = 20;
     const subDt = durationSec / steps;
     const trolleyPts = [];
     const tractorPts = [];
 
     for (let i = 0; i < steps; i++) {
-      const omega1 = (ghost.speed / RIG.wheelbase) * Math.tan(ghost.steerAngle);
+      const omega1 = (ghost.speed / cfg.wheelbase) * Math.tan(ghost.steerAngle);
       const phi = normalizeAngle(ghost.tAngle - ghost.trAngle);
-      const omega2 = (ghost.speed * Math.sin(phi) - RIG.hitchOffset * omega1 * Math.cos(phi)) / RIG.drawbarLen;
+      const omega2 = (ghost.speed * Math.sin(phi) - cfg.hitchOffset * omega1 * Math.cos(phi)) / cfg.drawbarLen;
 
       const nextT = normalizeAngle(ghost.tAngle + omega1 * subDt);
       let nextTr = normalizeAngle(ghost.trAngle + omega2 * subDt);
       const nextPhi = normalizeAngle(nextT - nextTr);
-      if (Math.abs(nextPhi) > RIG.maxHitchAngle) {
-        nextTr = normalizeAngle(nextT - Math.sign(nextPhi) * RIG.maxHitchAngle);
+      if (Math.abs(nextPhi) > cfg.maxHitchAngle) {
+        nextTr = normalizeAngle(nextT - Math.sign(nextPhi) * cfg.maxHitchAngle);
       }
 
       ghost.tAngle = nextT;
@@ -714,22 +767,23 @@
       ghost.tx += Math.cos(ghost.tAngle) * ghost.speed * subDt;
       ghost.ty += Math.sin(ghost.tAngle) * ghost.speed * subDt;
 
-      const hx = ghost.tx - RIG.hitchOffset * Math.cos(ghost.tAngle);
-      const hy = ghost.ty - RIG.hitchOffset * Math.sin(ghost.tAngle);
+      const hx = ghost.tx - cfg.hitchOffset * Math.cos(ghost.tAngle);
+      const hy = ghost.ty - cfg.hitchOffset * Math.sin(ghost.tAngle);
       trolleyPts.push({
-        x: hx - (RIG.tongueLen + RIG.trolleyLen) * Math.cos(ghost.trAngle),
-        y: hy - (RIG.tongueLen + RIG.trolleyLen) * Math.sin(ghost.trAngle)
+        x: hx - (cfg.tongueLen + cfg.trolleyLen) * Math.cos(ghost.trAngle),
+        y: hy - (cfg.tongueLen + cfg.trolleyLen) * Math.sin(ghost.trAngle)
       });
       tractorPts.push({
-        x: ghost.tx + RIG.tractorFrontOverhang * Math.cos(ghost.tAngle),
-        y: ghost.ty + RIG.tractorFrontOverhang * Math.sin(ghost.tAngle)
+        x: ghost.tx + cfg.tractorFrontOverhang * Math.cos(ghost.tAngle),
+        y: ghost.ty + cfg.tractorFrontOverhang * Math.sin(ghost.tAngle)
       });
     }
     return { tractorPts, trolleyPts };
   }
 
   root.TTPPhysics = {
-    RIG,
+    RIG: DEFAULT_RIG,
+    buildRigConfig,
     DEG,
     RAD,
     normalizeAngle,
@@ -741,6 +795,7 @@
     getTrolleyObb,
     collideObbObb,
     collideObbCircle,
+    checkRigOverlaps,
     stepRig,
     evaluateParking,
     predictTrajectory

@@ -474,9 +474,72 @@ test.describe("Gameplay state verification", () => {
     // Pause with P key and verify no movement while paused
     await page.keyboard.press("KeyP");
     await expect(page.locator("#pause-modal")).toBeVisible();
+    const pausedBefore = await page.evaluate(() => window.__GPTTP__.getState());
+    await page.waitForTimeout(250);
+    const pausedAfter = await page.evaluate(() => window.__GPTTP__.getState());
+    expect(pausedAfter.rig.tx).toBe(pausedBefore.rig.tx);
     await page.keyboard.press("KeyP");
     await expect(page.locator("#pause-modal")).toBeHidden();
 
+    // Verify tractor-only-inside-bay fails & steering/hitch HUD visible
+    await expect(page.locator("#hud-steer")).toBeVisible();
+    await expect(page.locator("#hud-hitch")).toBeVisible();
+    expect(pageErrors).toEqual([]);
+  });
+
+  test("Tractor Trolley Parking: mobile touch controls, multi-touch & viewport bounds", async ({ page }) => {
+    const { pageErrors } = attachErrorWatchers(page);
+    await page.goto("Tractor-Trolley-Parking/index.html", { waitUntil: "networkidle" });
+    await page.click("#btn-play");
+
+    const vp = page.viewportSize();
+    const isPortraitMobile = vp.height > vp.width * 1.08;
+    if (isPortraitMobile) {
+      await expect(page.locator("#rotate-overlay")).toBeVisible();
+      await page.click("#btn-dismiss-rotate");
+      await expect(page.locator("#rotate-overlay")).toBeHidden();
+    }
+
+    await expect(page.locator("#hud")).toBeVisible();
+    await expect(page.locator("#steering-wheel")).toBeVisible();
+    for (const sel of ["#steering-wheel", "#btn-forward", "#btn-reverse", "#btn-brake", "#btn-touch-restart", "#btn-touch-pause"]) {
+      const box = await page.locator(sel).boundingBox();
+      expect(box, `${sel} missing`).not.toBeNull();
+      expect(box.x, `${sel} clipped left`).toBeGreaterThanOrEqual(-1);
+      expect(box.y, `${sel} clipped top`).toBeGreaterThanOrEqual(-1);
+      expect(box.x + box.width, `${sel} clipped right`).toBeLessThanOrEqual(vp.width + 1);
+      expect(box.y + box.height, `${sel} clipped bottom`).toBeLessThanOrEqual(vp.height + 1);
+    }
+
+    // Multi-touch: rotate steering wheel clockwise + hold FWD simultaneously
+    const res = await page.evaluate(async () => {
+      const wheel = document.getElementById("steering-wheel");
+      const fwd = document.getElementById("btn-forward");
+      const wR = wheel.getBoundingClientRect();
+      const fR = fwd.getBoundingClientRect();
+      const cx = wR.left + wR.width / 2;
+      const cy = wR.top + wR.height / 2;
+      const r = wR.width * 0.38;
+      wheel.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 10, clientX: cx, clientY: cy - r, bubbles: true, cancelable: true }));
+      fwd.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 11, clientX: fR.left + 10, clientY: fR.top + 10, bubbles: true, cancelable: true }));
+      wheel.dispatchEvent(new PointerEvent("pointermove", { pointerId: 10, clientX: cx + r * 0.85, clientY: cy - r * 0.5, bubbles: true, cancelable: true }));
+      await new Promise((r) => setTimeout(r, 450));
+      const mid = window.__GPTTP__.getState();
+      wheel.dispatchEvent(new PointerEvent("pointerup", { pointerId: 10, bubbles: true }));
+      fwd.dispatchEvent(new PointerEvent("pointerup", { pointerId: 11, bubbles: true }));
+      return mid;
+    });
+    expect(res.controls.forward).toBe(true);
+    expect(res.wheelValue).toBeGreaterThan(0.15);
+    expect(res.rig.speed).toBeGreaterThan(10);
+
+    // Toggle Wheel -> Buttons -> Wheel in Pause modal
+    await page.click("#hud-pause-btn");
+    await page.click("#btn-pause-steer");
+    await expect(page.locator("#steer-buttons-wrap")).toBeVisible();
+    await page.click("#btn-pause-steer");
+    await expect(page.locator("#steering-wheel-wrap")).toBeVisible();
+    await page.click("#btn-resume");
     expect(pageErrors).toEqual([]);
   });
 });

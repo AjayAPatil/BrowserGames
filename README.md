@@ -45,7 +45,7 @@ BrowserGames/
 ├── paper-plane-adventure/      # Side-scrolling paper plane arcade game
 ├── dots-and-boxes/             # Pen-and-paper strategy game (PvP & AI)
 ├── vehicle-parking/            # 30-level precision parking simulator (landscape)
-├── Tractor-Trolley-Parking/    # 10-level articulated tractor-trolley parking game
+├── Tractor-Trolley-Parking/    # 12-level articulated tractor-trolley parking game
 ├── solitaire/                  # Classic Klondike Solitaire (Draw 1 & Draw 3)
 ├── tests/                      # Dev-only Playwright tests & static test server
 │   ├── serve.js                # Serves "/" and "/BrowserGames/" subpath
@@ -66,7 +66,7 @@ BrowserGames/
 - **Paper Plane Adventure (`./paper-plane-adventure/`):** Dodge pencils, erasers, rulers, barriers, paper balls, and falling books while collecting stars and power-ups (`Shield`, `Slow-Mo`, `Magnet`, `Double`) across Endless and Challenge modes.
 - **Dots & Boxes (`./dots-and-boxes/`):** 2-player local or vs. AI (bounded alpha-beta + Zobrist TT) across `3×3`, `4×4`, `5×5`, `6×6`, and `8×8` boards with click/tap/drag and keyboard edge controls.
 - **Vehicle Parking (`./vehicle-parking/`):** 30 levels across 5 environments with multiple vehicles, enforced reverse-in bays, Career / Time Trial / Precision modes, multi-touch steering/pedals, fullscreen + landscape guidance, and SAT collision detection.
-- **Tractor Trolley Parking (`./Tractor-Trolley-Parking/`):** 10 progressive farmyard levels featuring an exact single-hitch articulated kinematic bicycle model, independent tractor & trolley SAT collision detection, live hitch angle arc & jackknife protection, reverse trajectory guide, smooth auto-zoom camera, procedural Web Audio tractor SFX, multi-touch controls, and mobile portrait-to-landscape rotate overlay.
+- **Tractor Trolley Parking (`./Tractor-Trolley-Parking/`):** 12 progressive farmyard levels (Standard, Long, and X-Long trolleys) featuring a fixed-timestep (120 Hz) single-hitch articulated kinematic bicycle model, exact hitch-preserving SAT collision detection, jackknife warnings/failure/recovery, strict 6-condition parking validation with reverse-entry enforcement, live steering & hitch angle HUD, reverse trajectory guide, smooth auto-zoom camera, procedural Web Audio tractor SFX, multi-touch controls (including Pause/Restart), and mobile portrait-to-landscape rotate overlay.
 - **Graph Paper Solitaire (`./solitaire/`):** Classic 52-card Klondike Solitaire on a calm green graph-paper table with Draw 1 & Draw 3 modes, drag-and-drop & tap-to-move, double-click auto-foundation, multi-level Undo, smart Hints, Auto Complete, Pause veil, Score/Timer, Statistics, and optional Web Audio SFX.
 
 ## How PWA & Offline Caching Work

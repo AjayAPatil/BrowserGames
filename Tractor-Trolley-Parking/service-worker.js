@@ -2,7 +2,7 @@
    Tractor Trolley Parking — Offline Service Worker (subpath-safe)
    ============================================================================ */
 
-const CACHE_VERSION = "v1.0.0";
+const CACHE_VERSION = "v1.2.0";
 const CACHE_PREFIX = "gpg-tractor-trolley-";
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 

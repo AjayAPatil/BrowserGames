@@ -55,12 +55,16 @@
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
           </button>
           <div class="hud-pill hud-level-pill">
-            <span class="pill-kicker" id="hud-level-label">Lv 1 / 10</span>
+            <span class="pill-kicker" id="hud-level-label">Lv 1 / 12</span>
             <strong class="pill-val" id="hud-level-name">Basic Parking</strong>
           </div>
         </div>
 
         <div class="hud-group hud-center-stats">
+          <div class="hud-pill hud-gear-pill">
+            <span class="pill-kicker">Gear</span>
+            <strong class="pill-val mono" id="hud-gear">N</strong>
+          </div>
           <div class="hud-pill">
             <span class="pill-kicker">Speed</span>
             <strong class="pill-val mono" id="hud-speed">0 km/h</strong>
@@ -73,9 +77,17 @@
             <span class="pill-kicker">Hits</span>
             <strong class="pill-val mono" id="hud-hits">0</strong>
           </div>
+          <div class="hud-pill" id="hud-steer-pill">
+            <span class="pill-kicker">Steer</span>
+            <strong class="pill-val mono" id="hud-steer">0°</strong>
+          </div>
           <div class="hud-pill" id="hud-hitch-pill">
             <span class="pill-kicker">Hitch</span>
             <strong class="pill-val mono" id="hud-hitch">0°</strong>
+          </div>
+          <div class="hud-pill hud-jk-pill hidden" id="hud-jk-pill">
+            <span class="pill-kicker">Warn</span>
+            <strong class="pill-val" id="hud-jk-text">JK</strong>
           </div>
         </div>
 
@@ -118,16 +130,47 @@
 
       <!-- Ergonomic Touch & Desktop Controls -->
       <div class="controls-bar" id="controls-bar">
-        <!-- Left Cluster: Steering Left / Right -->
+        <!-- Left Cluster: Rotary Steering Wheel (default) or Left/Right Buttons -->
         <div class="ctrl-cluster ctrl-left">
-          <button type="button" class="ctrl-btn steer-btn" data-ctrl="left" id="btn-left" aria-label="Steer Left">
-            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-            <span>LEFT</span>
-          </button>
-          <button type="button" class="ctrl-btn steer-btn" data-ctrl="right" id="btn-right" aria-label="Steer Right">
-            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-            <span>RIGHT</span>
-          </button>
+          <div class="wheel-wrap" id="steering-wheel-wrap">
+            <div class="wheel-arc" aria-hidden="true">
+              <span class="wheel-angle-badge mono" id="wheel-angle-badge">0°</span>
+            </div>
+            <div class="steering-wheel" id="steering-wheel" role="slider" tabindex="-1"
+                 aria-label="Steering wheel" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0">
+              <svg viewBox="0 0 120 120" class="wheel-svg" aria-hidden="true">
+                <!-- Outer tire rim -->
+                <circle cx="60" cy="60" r="49" fill="none" stroke="#1d2b53" stroke-width="15"/>
+                <circle cx="60" cy="60" r="49" fill="none" stroke="#334155" stroke-width="9"/>
+                <circle cx="60" cy="60" r="49" fill="none" stroke="#64748b" stroke-width="2" stroke-dasharray="6 8" opacity="0.5"/>
+                <!-- Grip ribs -->
+                <path d="M18 39 A49 49 0 0 0 18 81" fill="none" stroke="#1d2b53" stroke-width="16" stroke-linecap="round" opacity="0.45"/>
+                <path d="M102 39 A49 49 0 0 1 102 81" fill="none" stroke="#1d2b53" stroke-width="16" stroke-linecap="round" opacity="0.45"/>
+                <!-- Top-center marker stripe -->
+                <rect x="55" y="3" width="10" height="17" rx="3" fill="#facc15" stroke="#1d2b53" stroke-width="2.2"/>
+                <!-- 3 Spokes -->
+                <path d="M16 55 L46 55 L46 65 L16 65 Z" fill="#e2e8f0" stroke="#1d2b53" stroke-width="2.4" stroke-linejoin="round"/>
+                <path d="M74 55 L104 55 L104 65 L74 65 Z" fill="#e2e8f0" stroke="#1d2b53" stroke-width="2.4" stroke-linejoin="round"/>
+                <path d="M53 72 L67 72 L65 106 L55 106 Z" fill="#e2e8f0" stroke="#1d2b53" stroke-width="2.4" stroke-linejoin="round"/>
+                <!-- Tractor-themed center hub -->
+                <circle cx="60" cy="60" r="20" fill="#228b4e" stroke="#1d2b53" stroke-width="3.2"/>
+                <circle cx="60" cy="60" r="14" fill="#facc15" stroke="#1d2b53" stroke-width="2"/>
+                <text x="60" y="64" text-anchor="middle" font-size="9.5" font-weight="900" fill="#1d2b53" font-family="Trebuchet MS, sans-serif">TTP</text>
+              </svg>
+            </div>
+            <span class="wheel-caption">STEER</span>
+          </div>
+
+          <div class="steer-buttons-wrap hidden" id="steer-buttons-wrap">
+            <button type="button" class="ctrl-btn steer-btn" data-ctrl="left" id="btn-left" aria-label="Steer Left">
+              <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+              <span>LEFT</span>
+            </button>
+            <button type="button" class="ctrl-btn steer-btn" data-ctrl="right" id="btn-right" aria-label="Steer Right">
+              <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+              <span>RIGHT</span>
+            </button>
+          </div>
         </div>
 
         <!-- Desktop Keyboard Hint (hidden on touch/compact) -->
@@ -137,6 +180,10 @@
 
         <!-- Right Cluster: Restart / Brake / Reverse / Forward -->
         <div class="ctrl-cluster ctrl-right">
+          <button type="button" class="ctrl-btn mini-ctrl-btn" id="btn-touch-pause" aria-label="Pause game">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><rect x="6" y="4" width="4.5" height="16" rx="1.2"/><rect x="13.5" y="4" width="4.5" height="16" rx="1.2"/></svg>
+            <span>II</span>
+          </button>
           <button type="button" class="ctrl-btn mini-ctrl-btn" id="btn-touch-restart" aria-label="Restart level">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
             <span>RST</span>
@@ -166,7 +213,7 @@
           <div class="menu-top-actions">
             <span class="star-total-pill" title="Total stars earned">
               <span aria-hidden="true">⭐</span>
-              <strong id="menu-total-stars">0</strong>/<span id="menu-max-stars">30</span>
+              <strong id="menu-total-stars">0</strong>/<span id="menu-max-stars">36</span>
             </span>
             <button type="button" id="menu-sound-btn" class="mini-icon-btn" title="Toggle Sound" aria-label="Toggle sound" aria-pressed="true">
               <svg class="icon-sound-on" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>
@@ -189,9 +236,9 @@
         </div>
 
         <div class="menu-highlights">
-          <span><strong>10</strong> Levels</span>
-          <span><strong>Real</strong> Hitch Physics</span>
-          <span><strong>Reverse</strong> Articulation</span>
+          <span><strong>12</strong> Levels</span>
+          <span><strong>3</strong> Trolley Sizes</span>
+          <span><strong>Exact</strong> Hitch Physics</span>
           <span><strong>Offline</strong> Ready</span>
         </div>
 
@@ -205,6 +252,7 @@
         </div>
 
         <div class="menu-footer-row">
+          <button type="button" id="btn-menu-steer-toggle" class="link-btn">Steer: <strong id="menu-steer-val">Wheel</strong></button>
           <button type="button" id="btn-menu-sound-toggle" class="link-btn">Sound: <strong id="menu-sound-val">ON</strong></button>
           <button type="button" id="btn-menu-guide-toggle" class="link-btn">Reverse Guide: <strong id="menu-guide-val">ON</strong></button>
           <button type="button" id="pwa-install-btn" class="link-btn" hidden>⬇ Install App</button>
@@ -261,6 +309,7 @@
             <button type="button" id="btn-pause-sound" class="btn btn-secondary btn-sm">Sound: <strong id="pause-sound-val">ON</strong></button>
             <button type="button" id="btn-pause-guide" class="btn btn-secondary btn-sm">Guide: <strong id="pause-guide-val">ON</strong></button>
           </div>
+          <button type="button" id="btn-pause-steer" class="btn btn-secondary btn-sm">Steer: <strong id="pause-steer-val">Wheel</strong></button>
           <button type="button" id="btn-pause-levels" class="btn btn-secondary btn-sm">Level Select</button>
           <button type="button" id="btn-pause-menu" class="btn btn-ghost btn-sm">Main Menu</button>
         </div>
@@ -286,6 +335,21 @@
           <button type="button" id="btn-res-next" class="btn btn-primary">Next Level</button>
           <button type="button" id="btn-res-replay" class="btn btn-secondary">Replay Level</button>
           <button type="button" id="btn-res-menu" class="btn btn-ghost">Main Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================== JACKKNIFE FAIL MODAL ======================== -->
+    <div id="fail-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="fail-title">
+      <div class="notebook-sheet modal-sheet modal-compact">
+        <h2 id="fail-title" class="center-title">Jackknifed!</h2>
+        <p class="center-sub">The trolley hit its maximum articulation limit while reversing.</p>
+        <div class="result-box">
+          <p class="result-note">Tip: When the hitch angle turns amber/red, pull <b>forward</b> slightly or counter-steer before continuing to reverse.</p>
+        </div>
+        <div class="modal-actions modal-actions-wrap">
+          <button type="button" id="btn-fail-retry" class="btn btn-primary">Retry Level</button>
+          <button type="button" id="btn-fail-menu" class="btn btn-ghost">Main Menu</button>
         </div>
       </div>
     </div>
