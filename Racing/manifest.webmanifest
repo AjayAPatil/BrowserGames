@@ -1,0 +1,22 @@
+{
+  "id": "./",
+  "name": "Racing – Ultimate Vehicle Adventure",
+  "short_name": "Racing",
+  "description": "Choose from 12 unique vehicles, conquer 50 progressively challenging levels including mountains, highways, bridges, tunnels, weather, and 360-degree loops.",
+  "lang": "en",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#0f172a",
+  "theme_color": "#1d2b53",
+  "categories": ["games", "racing", "entertainment"],
+  "prefer_related_applications": false,
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "./icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

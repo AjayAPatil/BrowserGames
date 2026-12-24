@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1d4ed8"/>
+      <stop offset="55%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#bae6fd"/>
+    </linearGradient>
+    <linearGradient id="road" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#475569"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <linearGradient id="carBody" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ef4444"/>
+      <stop offset="100%" stop-color="#b91c1c"/>
+    </linearGradient>
+  </defs>
+  <!-- Background badge -->
+  <rect width="512" height="512" rx="96" fill="url(#sky)"/>
+  <!-- Sun -->
+  <circle cx="385" cy="112" r="46" fill="#fde047" opacity="0.95"/>
+  <!-- Mountains -->
+  <polygon points="0,275 110,165 220,275" fill="#15803d"/>
+  <polygon points="150,275 290,145 430,275" fill="#166534"/>
+  <polygon points="320,275 445,170 512,245 512,275" fill="#14532d"/>
+  <!-- Snow caps -->
+  <polygon points="290,145 256,177 278,172 290,185 304,173 324,177" fill="#f8fafc"/>
+  <!-- Grass ground -->
+  <rect x="0" y="268" width="512" height="244" fill="#22c55e"/>
+  <!-- Perspective road -->
+  <polygon points="216,268 296,268 470,512 42,512" fill="url(#road)"/>
+  <!-- Red & white curbs -->
+  <polygon points="204,268 216,268 42,512 20,512" fill="#ffffff"/>
+  <polygon points="296,268 308,268 492,512 470,512" fill="#ffffff"/>
+  <polygon points="196,292 204,292 140,382 126,382" fill="#ef4444"/>
+  <polygon points="104,414 118,414 48,512 26,512" fill="#ef4444"/>
+  <polygon points="308,292 316,292 386,382 372,382" fill="#ef4444"/>
+  <polygon points="394,414 408,414 486,512 464,512" fill="#ef4444"/>
+  <!-- Center dashes -->
+  <polygon points="251,278 261,278 263,310 249,310" fill="#fde047"/>
+  <polygon points="247,340 265,340 269,392 243,392" fill="#fde047"/>
+  <polygon points="241,430 271,430 277,502 235,502" fill="#fde047"/>
+  <!-- Checkered finish arch hint -->
+  <rect x="190" y="242" width="132" height="24" rx="4" fill="#ffffff" stroke="#1e293b" stroke-width="4"/>
+  <rect x="194" y="246" width="18" height="16" fill="#0f172a"/>
+  <rect x="230" y="246" width="18" height="16" fill="#0f172a"/>
+  <rect x="266" y="246" width="18" height="16" fill="#0f172a"/>
+  <rect x="302" y="246" width="16" height="16" fill="#0f172a"/>
+  <!-- Race car rear-3/4 silhouette -->
+  <g transform="translate(256, 405)">
+    <!-- Shadow -->
+    <ellipse cx="0" cy="48" rx="108" ry="18" fill="#0f172a" opacity="0.45"/>
+    <!-- Rear wheels -->
+    <rect x="-98" y="2" width="32" height="46" rx="8" fill="#0f172a"/>
+    <rect x="66" y="2" width="32" height="46" rx="8" fill="#0f172a"/>
+    <!-- Main body -->
+    <path d="M-86,10 L-76,-28 L76,-28 L86,10 L90,34 L-90,34 Z" fill="url(#carBody)" stroke="#7f1d1d" stroke-width="4"/>
+    <!-- Roof / rear window -->
+    <path d="M-60,-28 L-42,-66 L42,-66 L60,-28 Z" fill="#1e293b" stroke="#0f172a" stroke-width="4"/>
+    <path d="M-48,-32 L-34,-56 L34,-56 L48,-32 Z" fill="#38bdf8" opacity="0.7"/>
+    <!-- Racing stripe -->
+    <rect x="-14" y="-26" width="28" height="58" fill="#ffffff" opacity="0.92"/>
+    <!-- Rear spoiler -->
+    <rect x="-82" y="-36" width="164" height="10" rx="4" fill="#0f172a"/>
+    <rect x="-56" y="-28" width="10" height="12" fill="#0f172a"/>
+    <rect x="46" y="-28" width="10" height="12" fill="#0f172a"/>
+    <!-- Tail lights -->
+    <rect x="-78" y="-2" width="28" height="14" rx="4" fill="#fef08a" stroke="#991b1b" stroke-width="2"/>
+    <rect x="50" y="-2" width="28" height="14" rx="4" fill="#fef08a" stroke="#991b1b" stroke-width="2"/>
+    <!-- Diffuser & exhaust -->
+    <rect x="-46" y="22" width="92" height="14" rx="4" fill="#0f172a"/>
+    <circle cx="-26" cy="29" r="5" fill="#94a3b8"/>
+    <circle cx="26" cy="29" r="5" fill="#94a3b8"/>
+  </g>
+</svg>

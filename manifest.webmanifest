@@ -68,6 +68,12 @@
       "short_name": "Solitaire",
       "url": "./solitaire/index.html",
       "icons": [{ "src": "./solitaire/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Racing",
+      "short_name": "Racing",
+      "url": "./Racing/index.html",
+      "icons": [{ "src": "./Racing/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }

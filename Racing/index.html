@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="description" content="Racing – Ultimate Vehicle Adventure: Drive 12 unique vehicles across 50 progressively challenging levels with slopes, highways, mountains, weather, and 360-degree loops.">
+  <meta name="theme-color" content="#1d2b53">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Racing">
+  <title>Racing – Ultimate Vehicle Adventure</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon-180.png">
+  <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="./css/responsive.css">
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Full-Viewport Live 3D-Style Game Canvas -->
+    <canvas id="game-canvas" aria-label="Racing game road view"></canvas>
+
+    <!-- ======================== HOME SCREEN ======================== -->
+    <section id="screen-home" class="screen active" aria-label="Home Screen">
+      <div class="home-overlay">
+        <header class="home-topbar">
+          <a href="../index.html" class="icon-chip" title="Back to Graph Paper Games" aria-label="Back to Games Hub">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+            <span>Hub</span>
+          </a>
+          <button type="button" id="btn-home-sound" class="icon-chip sound-btn" aria-label="Toggle Sound" aria-pressed="true">
+            <svg class="ico-on" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9.5 9.5 0 0 1 0 14"/></svg>
+            <svg class="ico-off hidden" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
+          </button>
+        </header>
+
+        <div class="home-hero">
+          <span class="hero-kicker">50 Levels &bull; 12 Vehicles &bull; 360° Loops</span>
+          <h1 class="hero-title">Racing<br><span>Ultimate Vehicle Adventure</span></h1>
+          <div class="hero-status">
+            <span class="status-pill" id="home-vehicle-chip">Car</span>
+            <span class="status-pill alt" id="home-progress-text">0/50 Levels &bull; 0/150 ★</span>
+          </div>
+
+          <div class="home-actions">
+            <button type="button" id="btn-home-play" class="btn btn-play">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg>
+              <span>Play Now</span>
+            </button>
+            <div class="home-sub-actions">
+              <button type="button" id="btn-home-vehicles" class="btn btn-secondary">Vehicles (12)</button>
+              <button type="button" id="btn-home-levels" class="btn btn-secondary">Levels (50)</button>
+              <button type="button" id="btn-home-settings" class="btn btn-ghost">Settings</button>
+            </div>
+          </div>
+          <p class="home-tip">Desktop: Arrows / WASD + Space Handbrake &bull; Mobile: Touch Wheel or Tilt Sensor</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================== VEHICLE SELECTION ======================== -->
+    <section id="screen-vehicles" class="screen panel-screen" aria-label="Vehicle Selection">
+      <header class="panel-header">
+        <button type="button" id="btn-vehicles-back" class="icon-chip">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+          <span>Back</span>
+        </button>
+        <h2>Select Vehicle</h2>
+        <span class="panel-sub">12 Unique Rides</span>
+      </header>
+
+      <div class="vehicle-layout">
+        <div class="vehicle-showroom">
+          <canvas id="vehicle-preview-canvas" width="380" height="230" aria-label="Vehicle 3D preview"></canvas>
+          <div class="showroom-meta">
+            <div class="sm-head">
+              <div>
+                <h3 id="preview-name">Car</h3>
+                <span class="sm-cat" id="preview-category">Sedan</span>
+              </div>
+              <span class="diff-badge" id="preview-handling">Balanced</span>
+            </div>
+            <p id="preview-desc" class="sm-desc">Well-balanced touring sedan.</p>
+
+            <div class="stat-list">
+              <div class="stat-row">
+                <span class="stat-label">Max Speed</span>
+                <div class="stat-bar"><div id="stat-speed" style="width:68%"></div></div>
+                <span class="stat-num" id="val-speed">162 km/h</span>
+              </div>
+              <div class="stat-row">
+                <span class="stat-label">Acceleration</span>
+                <div class="stat-bar"><div id="stat-accel" style="width:66%"></div></div>
+              </div>
+              <div class="stat-row">
+                <span class="stat-label">Steering</span>
+                <div class="stat-bar"><div id="stat-steer" style="width:72%"></div></div>
+              </div>
+              <div class="stat-row">
+                <span class="stat-label">Weight</span>
+                <div class="stat-bar"><div id="stat-weight" style="width:42%"></div></div>
+                <span class="stat-num" id="val-weight">1,350 kg</span>
+              </div>
+              <div class="stat-row">
+                <span class="stat-label">Climbing</span>
+                <div class="stat-bar"><div id="stat-climb" style="width:70%"></div></div>
+              </div>
+            </div>
+
+            <button type="button" id="btn-select-vehicle" class="btn btn-play btn-full">Select Vehicle</button>
+          </div>
+        </div>
+
+        <div id="vehicle-grid" class="vehicle-grid" role="list" aria-label="Available vehicles"></div>
+      </div>
+    </section>
+
+    <!-- ======================== LEVEL SELECTION ======================== -->
+    <section id="screen-levels" class="screen panel-screen" aria-label="Level Selection">
+      <header class="panel-header">
+        <button type="button" id="btn-levels-back" class="icon-chip">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+          <span>Back</span>
+        </button>
+        <h2>50 Levels</h2>
+        <span class="panel-sub" id="levels-summary">0/50 Completed</span>
+      </header>
+      <div id="levels-container" class="levels-container"></div>
+    </section>
+
+    <!-- ======================== GAMEPLAY HUD ======================== -->
+    <section id="screen-hud" class="screen hud-screen" aria-label="Gameplay HUD">
+      <!-- Non-blocking portrait recommendation banner -->
+      <div id="portrait-hint" class="portrait-hint">
+        <span>Rotate sideways for the best racing view</span>
+        <button type="button" id="btn-dismiss-hint">Got it</button>
+      </div>
+
+      <!-- Top HUD Strip -->
+      <div class="hud-top">
+        <div class="hud-left">
+          <button type="button" id="btn-hud-pause" class="hud-icon-btn" title="Pause (P / Esc)" aria-label="Pause game">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><rect x="6" y="4" width="4.5" height="16" rx="1.2"/><rect x="13.5" y="4" width="4.5" height="16" rx="1.2"/></svg>
+          </button>
+          <div class="hud-pill level-pill">
+            <span class="pill-kicker" id="hud-level">LV 1/50</span>
+            <strong id="hud-level-name">Straight Road</strong>
+          </div>
+          <div class="hud-pill veh-pill">
+            <span class="pill-kicker">Vehicle</span>
+            <strong id="hud-vehicle">Car</strong>
+          </div>
+        </div>
+
+        <div class="hud-center">
+          <div class="hud-pill timer-pill">
+            <span class="pill-kicker">Time</span>
+            <strong class="mono" id="hud-timer">00:00.0</strong>
+          </div>
+          <div class="hud-pill dist-pill">
+            <span class="pill-kicker">Left</span>
+            <strong class="mono" id="hud-dist">420m</strong>
+          </div>
+          <div class="hud-pill hits-pill">
+            <span class="pill-kicker">Hits</span>
+            <strong class="mono" id="hud-hits">0</strong>
+          </div>
+        </div>
+
+        <div class="hud-right">
+          <button type="button" id="btn-hud-sound" class="hud-icon-btn sound-btn" title="Sound" aria-label="Toggle sound" aria-pressed="true">
+            <svg class="ico-on" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9.5 9.5 0 0 1 0 14"/></svg>
+            <svg class="ico-off hidden" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Thin top progress bar -->
+      <div class="hud-progress-track" aria-hidden="true">
+        <div id="hud-progress-fill" class="hud-progress-fill"></div>
+      </div>
+
+      <!-- 360° Loop thrill badge -->
+      <div id="hud-loop-badge" class="loop-badge">360° LOOP!</div>
+
+      <!-- Speedometer Gauge (bottom-center) -->
+      <div class="speedo-wrap" aria-label="Speedometer">
+        <svg class="speedo-svg" viewBox="0 0 120 72" width="114" height="68" aria-hidden="true">
+          <path d="M 15 62 A 45 45 0 0 1 105 62" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="9" stroke-linecap="round"/>
+          <path id="speed-arc-fill" d="M 15 62 A 45 45 0 0 1 105 62" fill="none" stroke="#38bdf8" stroke-width="9" stroke-linecap="round" stroke-dasharray="141.4" stroke-dashoffset="141.4"/>
+        </svg>
+        <div class="speedo-readout">
+          <strong id="hud-speed" class="mono">0</strong>
+          <span id="hud-unit">km/h</span>
+        </div>
+      </div>
+
+      <!-- Bottom Driving Controls -->
+      <div class="controls-layer">
+        <!-- Left: Virtual Steering Wheel OR Buttons -->
+        <div class="controls-left">
+          <div id="sensor-hud-indicator" class="sensor-chip hidden">Tilt Active</div>
+          <div id="steer-wheel-wrap" class="steering-wheel-wrap">
+            <div id="steering-wheel" class="steering-wheel" role="slider" aria-label="Steering Wheel" tabindex="0">
+              <svg viewBox="0 0 120 120" width="100%" height="100%" aria-hidden="true">
+                <circle cx="60" cy="60" r="50" fill="none" stroke="#1e293b" stroke-width="15"/>
+                <circle cx="60" cy="60" r="50" fill="none" stroke="#475569" stroke-width="10"/>
+                <path d="M 48 12 L 72 12 L 70 20 L 50 20 Z" fill="#ef4444"/>
+                <line x1="16" y1="60" x2="104" y2="60" stroke="#334155" stroke-width="11" stroke-linecap="round"/>
+                <line x1="60" y1="60" x2="60" y2="106" stroke="#334155" stroke-width="12" stroke-linecap="round"/>
+                <circle cx="60" cy="60" r="17" fill="#0f172a" stroke="#94a3b8" stroke-width="3"/>
+                <circle cx="60" cy="60" r="6" fill="#38bdf8"/>
+              </svg>
+            </div>
+          </div>
+
+          <div id="steer-btns-wrap" class="steer-btns-wrap hidden">
+            <button type="button" id="btn-steer-left" class="steer-btn" aria-label="Steer Left">&#9664;</button>
+            <button type="button" id="btn-steer-right" class="steer-btn" aria-label="Steer Right">&#9654;</button>
+          </div>
+        </div>
+
+        <!-- Right: Handbrake, Brake & Long-Press Accelerator Pedals -->
+        <div class="controls-right">
+          <button type="button" id="btn-handbrake" class="pedal-btn pedal-hb" aria-label="Handbrake">
+            <span>HB</span>
+          </button>
+          <button type="button" id="btn-brake" class="pedal-btn pedal-brake" aria-label="Brake">
+            <span class="pedal-icon">&#9632;</span>
+            <span>BRAKE</span>
+          </button>
+          <button type="button" id="btn-gas" class="pedal-btn pedal-gas" aria-label="Accelerate (Hold)">
+            <span class="pedal-icon">&#9650;</span>
+            <span>GAS</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================== PAUSE MODAL ======================== -->
+    <div id="modal-pause" class="modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="pause-title">
+      <div class="modal-card">
+        <h2 id="pause-title">Paused</h2>
+        <div class="modal-actions-col">
+          <button type="button" id="btn-pause-resume" class="btn btn-play btn-full">Resume</button>
+          <button type="button" id="btn-pause-restart" class="btn btn-secondary btn-full">Restart Level</button>
+          <button type="button" id="btn-pause-steer-cycle" class="btn btn-ghost btn-full">Toggle Wheel / Buttons</button>
+          <button type="button" id="btn-pause-settings" class="btn btn-ghost btn-full">Settings &amp; Sensors</button>
+          <button type="button" id="btn-pause-home" class="btn btn-danger btn-full">Exit to Home</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================== SETTINGS MODAL ======================== -->
+    <div id="modal-settings" class="modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="settings-title">
+      <div class="modal-card settings-card">
+        <h2 id="settings-title">Settings</h2>
+        <div class="settings-list">
+          <label class="setting-row">
+            <span>Master Sound</span>
+            <input type="checkbox" id="set-sound" checked>
+          </label>
+          <label class="setting-row">
+            <span>Engine Sound</span>
+            <input type="checkbox" id="set-engine" checked>
+          </label>
+          <label class="setting-row">
+            <span>Ambient Wind / Rain</span>
+            <input type="checkbox" id="set-ambient" checked>
+          </label>
+          <label class="setting-row">
+            <span>Steering Mode</span>
+            <select id="set-steer-mode">
+              <option value="wheel">Virtual Steering Wheel</option>
+              <option value="buttons">Left / Right Buttons</option>
+              <option value="sensor">Tilt Sensor (Gyroscope)</option>
+            </select>
+          </label>
+          <label class="setting-row column">
+            <span>Steering Sensitivity: <strong id="set-steer-sens-val">1.0×</strong></span>
+            <input type="range" id="set-steer-sens" min="0.4" max="2.0" step="0.1" value="1.0">
+          </label>
+
+          <div class="sensor-box">
+            <label class="setting-row">
+              <span>Motion Sensor Steering</span>
+              <input type="checkbox" id="set-sensor-toggle">
+            </label>
+            <p id="set-sensor-status" class="sensor-status">Off — virtual wheel ready as fallback.</p>
+            <label class="setting-row column">
+              <span>Tilt Sensitivity: <strong id="set-sensor-sens-val">1.2×</strong></span>
+              <input type="range" id="set-sensor-sens" min="0.5" max="2.5" step="0.1" value="1.2">
+            </label>
+            <button type="button" id="btn-sensor-calibrate" class="btn btn-secondary btn-sm btn-full">Calibrate Center Position</button>
+          </div>
+
+          <label class="setting-row">
+            <span>Show Track Minimap</span>
+            <input type="checkbox" id="set-minimap" checked>
+          </label>
+          <label class="setting-row">
+            <span>Speed Units</span>
+            <select id="set-units">
+              <option value="kmh">km/h</option>
+              <option value="mph">mph</option>
+            </select>
+          </label>
+          <label class="setting-row">
+            <span>Graphics Quality</span>
+            <select id="set-quality">
+              <option value="high">High (60 FPS)</option>
+              <option value="balanced">Balanced (Battery Saver)</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="modal-footer-row">
+          <button type="button" id="btn-reset-progress" class="btn btn-danger btn-sm">Reset Progress</button>
+          <button type="button" id="btn-settings-close" class="btn btn-play btn-sm">Done</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================== LEVEL COMPLETE MODAL ======================== -->
+    <div id="modal-complete" class="modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="complete-title">
+      <div class="modal-card complete-card">
+        <span class="comp-kicker" id="complete-level-name">Level 1 — Straight Road</span>
+        <h2 id="complete-title">Level Complete!</h2>
+        <div id="complete-stars" class="complete-stars"></div>
+        <span id="complete-new-best" class="new-best-badge hidden">★ NEW BEST TIME!</span>
+
+        <div class="comp-stats">
+          <div class="comp-stat">
+            <span>Time</span>
+            <strong id="complete-time" class="mono">00:00.0</strong>
+          </div>
+          <div class="comp-stat">
+            <span>Best</span>
+            <strong id="complete-best" class="mono">00:00.0</strong>
+          </div>
+          <div class="comp-stat">
+            <span>Collisions</span>
+            <strong id="complete-collisions" class="mono">0</strong>
+          </div>
+          <div class="comp-stat">
+            <span>Vehicle</span>
+            <strong id="complete-vehicle">Car</strong>
+          </div>
+        </div>
+
+        <div class="modal-actions-col">
+          <button type="button" id="btn-complete-next" class="btn btn-play btn-full">Next Level &#9654;</button>
+          <div class="comp-row-btns">
+            <button type="button" id="btn-complete-retry" class="btn btn-secondary">Retry</button>
+            <button type="button" id="btn-complete-home" class="btn btn-ghost">Home</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ordered client-side modules (pure HTML/CSS/JS, zero dependencies) -->
+  <script src="./js/storage.js"></script>
+  <script src="./js/vehicle-config.js"></script>
+  <script src="./js/vehicle.js"></script>
+  <script src="./js/road.js"></script>
+  <script src="./js/levels.js"></script>
+  <script src="./js/physics.js"></script>
+  <script src="./js/collision.js"></script>
+  <script src="./js/camera.js"></script>
+  <script src="./js/sensor-controls.js"></script>
+  <script src="./js/controls.js"></script>
+  <script src="./js/audio.js"></script>
+  <script src="./js/game-engine.js"></script>
+  <script src="./js/ui.js"></script>
+  <script src="./js/main.js"></script>
+</body>
+</html>

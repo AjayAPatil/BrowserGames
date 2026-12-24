@@ -1,0 +1,199 @@
+/* ============================================================================
+   Racing – Ultimate Vehicle Adventure — Responsive Mobile & Desktop Layout
+   Ensures zero clipping, zero horizontal scroll, and thumb-friendly controls
+   on Android phones (portrait & landscape), tablets, and desktop screens.
+   ============================================================================ */
+
+/* Tablets & narrower viewports */
+@media (max-width: 860px) {
+  .vehicle-layout {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+    overflow-y: auto;
+  }
+
+  .vehicle-showroom {
+    overflow: visible;
+  }
+
+  #vehicle-preview-canvas {
+    height: 165px;
+  }
+
+  .vehicle-grid {
+    overflow: visible;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  }
+}
+
+/* Portrait phones */
+@media (max-width: 600px) {
+  .veh-pill {
+    display: none;
+  }
+
+  .hud-pill {
+    padding: 3px 8px;
+  }
+
+  .hud-pill strong {
+    font-size: 0.78rem;
+  }
+
+  .hud-icon-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+  }
+
+  .steering-wheel-wrap {
+    width: 96px;
+    height: 96px;
+  }
+
+  .steer-btn {
+    width: 56px;
+    height: 58px;
+    font-size: 1.3rem;
+  }
+
+  .pedal-gas {
+    width: 68px;
+    height: 88px;
+    font-size: 0.72rem;
+  }
+
+  .pedal-brake {
+    width: 58px;
+    height: 68px;
+    font-size: 0.66rem;
+  }
+
+  .pedal-hb {
+    width: 44px;
+    height: 50px;
+    font-size: 0.64rem;
+  }
+
+  .controls-right {
+    gap: 6px;
+  }
+
+  .speedo-wrap {
+    bottom: calc(114px + env(safe-area-inset-bottom, 0px));
+    width: 98px;
+    height: 58px;
+  }
+
+  .speedo-svg {
+    width: 92px;
+    height: 54px;
+  }
+
+  .speedo-readout strong {
+    font-size: 1.15rem;
+  }
+
+  .levels-grid {
+    grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+  }
+}
+
+/* Short landscape phones (e.g., 844×390 or 740×360) */
+@media (max-height: 460px) and (orientation: landscape) {
+  .hud-screen {
+    padding-top: calc(5px + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .hud-icon-btn {
+    width: 34px;
+    height: 34px;
+  }
+
+  .hud-pill {
+    padding: 3px 8px;
+  }
+
+  .hud-pill strong {
+    font-size: 0.78rem;
+  }
+
+  .steering-wheel-wrap {
+    width: 98px;
+    height: 98px;
+  }
+
+  .pedal-gas {
+    width: 72px;
+    height: 90px;
+  }
+
+  .pedal-brake {
+    width: 62px;
+    height: 70px;
+  }
+
+  .pedal-hb {
+    width: 46px;
+    height: 50px;
+  }
+
+  .speedo-wrap {
+    width: 102px;
+    height: 60px;
+    bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .speedo-readout strong {
+    font-size: 1.2rem;
+  }
+
+  .home-hero {
+    gap: 8px;
+    padding: 4px;
+  }
+
+  .hero-title {
+    font-size: 2.2rem;
+  }
+
+  .home-tip {
+    display: none;
+  }
+
+  .vehicle-layout {
+    grid-template-columns: 310px 1fr;
+    grid-template-rows: 1fr;
+    overflow: hidden;
+  }
+
+  #vehicle-preview-canvas {
+    height: 120px;
+  }
+}
+
+/* Desktop wide polish */
+@media (min-width: 1024px) {
+  .steering-wheel-wrap {
+    width: 130px;
+    height: 130px;
+  }
+
+  .pedal-gas {
+    width: 90px;
+    height: 118px;
+  }
+
+  .pedal-brake {
+    width: 78px;
+    height: 90px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

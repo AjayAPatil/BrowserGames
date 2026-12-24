@@ -10,7 +10,8 @@ const GAMES = [
   { id: "vehicle-parking", path: "vehicle-parking/index.html", title: /Vehicle Parking|Parking/i },
   { id: "tractor-trolley-parking", path: "Tractor-Trolley-Parking/index.html", title: /Tractor Trolley Parking/i },
   { id: "typing-master", path: "TypingMaster/index.html", title: /Typing Master/i },
-  { id: "solitaire", path: "solitaire/index.html", title: /Solitaire/i }
+  { id: "solitaire", path: "solitaire/index.html", title: /Solitaire/i },
+  { id: "racing", path: "Racing/index.html", title: /Racing/i }
 ];
 
 function attachErrorWatchers(page) {
@@ -26,27 +27,29 @@ function attachErrorWatchers(page) {
 }
 
 test.describe("Homepage", () => {
-  test("loads all 9 games with zero 404s, zero JS errors, and working search/filter/recent", async ({ page }) => {
+  test("loads all 10 games with zero 404s, zero JS errors, and working search/filter/recent", async ({ page }) => {
     const { pageErrors, failedRequests } = attachErrorWatchers(page);
     await page.goto("index.html", { waitUntil: "networkidle" });
 
     await expect(page).toHaveTitle(/Graph Paper Games/i);
-    await expect(page.locator(".game-card")).toHaveCount(9);
+    await expect(page.locator(".game-card")).toHaveCount(10);
 
     // Search filters games
     await page.fill("#game-search", "parking");
     await expect(page.locator(".game-card:visible")).toHaveCount(2);
-    await expect(page.locator('#results-count')).toContainText("Showing 2 of 9");
+    await expect(page.locator('#results-count')).toContainText("Showing 2 of 10");
     await page.click("#clear-search-btn");
-    await expect(page.locator(".game-card:visible")).toHaveCount(9);
+    await expect(page.locator(".game-card:visible")).toHaveCount(10);
 
     // Category filter works
     await page.click('.cat-pill[data-cat="arcade"]');
     await expect(page.locator(".game-card:visible")).toHaveCount(2);
     await page.click('.cat-pill[data-cat="puzzle"]');
     await expect(page.locator(".game-card:visible")).toHaveCount(2);
+    await page.click('.cat-pill[data-cat="driving"]');
+    await expect(page.locator(".game-card:visible")).toHaveCount(3);
     await page.click('.cat-pill[data-cat="all"]');
-    await expect(page.locator(".game-card:visible")).toHaveCount(9);
+    await expect(page.locator(".game-card:visible")).toHaveCount(10);
 
     // No unintended horizontal scroll
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -72,12 +75,12 @@ test.describe("Homepage", () => {
       localStorage.setItem("gpg-recent-games-v1", "{not-valid-json");
     });
     await page.goto("index.html", { waitUntil: "networkidle" });
-    await expect(page.locator(".game-card")).toHaveCount(9);
+    await expect(page.locator(".game-card")).toHaveCount(10);
     expect(pageErrors).toEqual([]);
   });
 });
 
-test.describe("All nine games smoke, refresh & corruption resilience", () => {
+test.describe("All ten games smoke, refresh & corruption resilience", () => {
   for (const game of GAMES) {
     test(`${game.id}: loads cleanly without 404s, JS errors, or horizontal scroll`, async ({ page }) => {
       const { pageErrors, failedRequests } = attachErrorWatchers(page);
@@ -109,7 +112,8 @@ test.describe("All nine games smoke, refresh & corruption resilience", () => {
           ["gpg_tractor_trolley_v1", '{"unlockedLevel":"bad","records":{"1":null}}'],
           ["typing_master_v1", '{"stars":"NaN","alphabet":"bad","history":null,"settings":[]}'],
           ["gpg_solitaire_settings_v1", '{"drawCount":"bad","sound":123}'],
-          ["gpg_solitaire_stats_v1", '{"draw1":{"played":"x","won":99,"bestScore":-5}}']
+          ["gpg_solitaire_stats_v1", '{"draw1":{"played":"x","won":99,"bestScore":-5}}'],
+          ["gpg_racing_ultimate_v1", '{"unlockedLevel":"bad","completedLevels":{"1":null},"settings":[]}']
         ];
         for (const [k, v] of badValues) localStorage.setItem(k, v);
       });
@@ -542,6 +546,110 @@ test.describe("Gameplay state verification", () => {
     await page.click("#btn-resume");
     expect(pageErrors).toEqual([]);
   });
+
+  test("Racing: 12 vehicles selectable, 50 levels present, keyboard driving, brake, pause & restart", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop-chromium", "Desktop Racing test");
+    const { pageErrors, failedRequests } = attachErrorWatchers(page);
+    await page.goto("Racing/index.html", { waitUntil: "networkidle" });
+
+    // Home shows Racing title and 12 vehicles / 50 levels
+    await expect(page.locator("#btn-home-play")).toBeVisible();
+    const vehicles = await page.evaluate(() => window.__GPRACING__.getVehicles());
+    expect(vehicles).toHaveLength(12);
+    const levelCount = await page.evaluate(() => window.__GPRACING__.getLevelCount());
+    expect(levelCount).toBe(50);
+
+    // Open Vehicle Selection & select Sports Car
+    await page.click("#btn-home-vehicles");
+    await expect(page.locator("#vehicle-grid .vehicle-card")).toHaveCount(12);
+    await page.click('[data-vehicle-id="sports-car"]');
+    await page.click("#btn-select-vehicle");
+    expect(await page.evaluate(() => window.__GPRACING__.getSelectedVehicle())).toBe("sports-car");
+    await page.click("#btn-vehicles-back");
+
+    // Open Level Selection & verify 50 level cards
+    await page.click("#btn-home-levels");
+    await expect(page.locator(".level-card")).toHaveCount(50);
+    await page.click("#btn-levels-back");
+
+    // Start Level 1 & test long-press accelerator
+    await page.click("#btn-home-play");
+    await expect(page.locator("#screen-hud")).toHaveClass(/active/);
+    await page.waitForTimeout(150);
+    const st0 = await page.evaluate(() => window.__GPRACING__.getState());
+    expect(st0.speed).toBe(0);
+
+    await page.keyboard.down("ArrowUp");
+    await page.keyboard.down("ArrowRight");
+    await page.waitForTimeout(750);
+    const stDrive = await page.evaluate(() => window.__GPRACING__.getState());
+    expect(stDrive.speed).toBeGreaterThan(8);
+    expect(stDrive.s).toBeGreaterThan(st0.s + 3);
+    expect(Math.abs(stDrive.lat)).toBeGreaterThan(0.1);
+    await page.keyboard.up("ArrowRight");
+    await page.keyboard.up("ArrowUp");
+
+    // Pause & verify frozen position
+    await page.keyboard.press("KeyP");
+    await expect(page.locator("#modal-pause")).toHaveClass(/open/);
+    const stPauseA = await page.evaluate(() => window.__GPRACING__.getState());
+    await page.waitForTimeout(250);
+    const stPauseB = await page.evaluate(() => window.__GPRACING__.getState());
+    expect(stPauseB.s).toBe(stPauseA.s);
+    await page.keyboard.press("KeyP");
+    await expect(page.locator("#modal-pause")).not.toHaveClass(/open/);
+
+    // Restart returns to start
+    await page.keyboard.press("KeyR");
+    await page.waitForTimeout(150);
+    const stReset = await page.evaluate(() => window.__GPRACING__.getState());
+    expect(stReset.speed).toBe(0);
+    expect(stReset.s).toBeCloseTo(4, 1);
+
+    expect(pageErrors).toEqual([]);
+    expect(failedRequests).toEqual([]);
+  });
+
+  test("Racing: mobile touch controls fit inside viewport and support multi-touch steering + gas", async ({ page }) => {
+    const { pageErrors, failedRequests } = attachErrorWatchers(page);
+    await page.goto("Racing/index.html", { waitUntil: "networkidle" });
+    await page.click("#btn-home-play");
+    await expect(page.locator("#screen-hud")).toHaveClass(/active/);
+
+    const vp = page.viewportSize();
+    for (const sel of ["#steering-wheel", "#btn-gas", "#btn-brake", "#btn-handbrake", "#btn-hud-pause", "#btn-hud-sound"]) {
+      const box = await page.locator(sel).boundingBox();
+      expect(box, `${sel} missing`).not.toBeNull();
+      expect(box.x, `${sel} clipped left`).toBeGreaterThanOrEqual(-1);
+      expect(box.y, `${sel} clipped top`).toBeGreaterThanOrEqual(-1);
+      expect(box.x + box.width, `${sel} clipped right`).toBeLessThanOrEqual(vp.width + 1);
+      expect(box.y + box.height, `${sel} clipped bottom`).toBeLessThanOrEqual(vp.height + 1);
+    }
+
+    const res = await page.evaluate(async () => {
+      const wheel = document.getElementById("steering-wheel");
+      const gas = document.getElementById("btn-gas");
+      const wR = wheel.getBoundingClientRect();
+      const gR = gas.getBoundingClientRect();
+      const cx = wR.left + wR.width / 2;
+      const cy = wR.top + wR.height / 2;
+      const r = wR.width * 0.36;
+      wheel.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 1, clientX: cx, clientY: cy - r, bubbles: true, cancelable: true }));
+      gas.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 2, clientX: gR.left + 12, clientY: gR.top + 12, bubbles: true, cancelable: true }));
+      wheel.dispatchEvent(new PointerEvent("pointermove", { pointerId: 1, clientX: cx + r * 0.85, clientY: cy - r * 0.5, bubbles: true, cancelable: true }));
+      await new Promise((res) => setTimeout(res, 500));
+      const mid = window.__GPRACING__.getState();
+      wheel.dispatchEvent(new PointerEvent("pointerup", { pointerId: 1, bubbles: true }));
+      gas.dispatchEvent(new PointerEvent("pointerup", { pointerId: 2, bubbles: true }));
+      return mid;
+    });
+
+    expect(res.controls.touchGas).toBe(true);
+    expect(res.controls.wheelValue).toBeGreaterThan(0.1);
+    expect(res.speed).toBeGreaterThan(3);
+    expect(pageErrors).toEqual([]);
+    expect(failedRequests).toEqual([]);
+  });
 });
 
 test.describe("PWA & Offline Launch", () => {
@@ -556,7 +664,7 @@ test.describe("PWA & Offline Launch", () => {
 
     await context.setOffline(true);
     await page.reload({ waitUntil: "domcontentloaded" });
-    await expect(page.locator(".game-card")).toHaveCount(9);
+    await expect(page.locator(".game-card")).toHaveCount(10);
     await context.setOffline(false);
   });
 

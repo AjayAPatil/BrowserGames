@@ -5,7 +5,7 @@
    prefix so every game can be installed separately without conflicts.
    ============================================================================ */
 
-const CACHE_VERSION = "gpg-v2.3.0";
+const CACHE_VERSION = "gpg-v2.4.0";
 const CACHE_NAME = "graph-paper-games-" + CACHE_VERSION;
 const CACHE_PREFIX = "graph-paper-games-";
 
@@ -18,7 +18,8 @@ const GAME_SCOPE_PREFIXES = [
   "./vehicle-parking/",
   "./Tractor-Trolley-Parking/",
   "./solitaire/",
-  "./TypingMaster/"
+  "./TypingMaster/",
+  "./Racing/"
 ].map((rel) => new URL(rel, self.registration.scope).pathname);
 
 // Essential assets: install fails if any of these cannot be cached.
@@ -50,7 +51,9 @@ const OPTIONAL_ASSETS = [
   "./vehicle-parking/icons/icon-192.png",
   "./Tractor-Trolley-Parking/icons/icon-192.png",
   "./solitaire/icons/icon-192.png",
-  "./TypingMaster/assets/images/logo.svg"
+  "./TypingMaster/assets/images/logo.svg",
+  "./Racing/icons/icon.svg",
+  "./Racing/icons/icon-192.png"
 ];
 
 function createOfflineResponse() {
