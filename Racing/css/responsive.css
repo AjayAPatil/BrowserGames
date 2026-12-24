@@ -27,6 +27,32 @@
   }
 }
 
+/* Mobile / tablet / short viewports: scale top-left speedometer responsively */
+@media (max-width: 899px), (max-height: 500px) {
+  .speedo-wrap {
+    width: clamp(82px, 21vw, 102px);
+    height: clamp(46px, 11.5vw, 56px);
+    border-radius: 52px 52px 12px 12px;
+  }
+
+  .speedo-svg {
+    width: clamp(74px, 19vw, 92px);
+    height: clamp(42px, 10.5vw, 52px);
+  }
+
+  .speedo-readout {
+    bottom: clamp(4px, 1vw, 6px);
+  }
+
+  .speedo-readout strong {
+    font-size: clamp(0.96rem, 3.2vw, 1.15rem);
+  }
+
+  .speedo-readout span {
+    font-size: 0.58rem;
+  }
+}
+
 /* Portrait phones & narrow screens */
 @media (max-width: 600px) {
   .hud-screen {
@@ -37,40 +63,44 @@
       max(10px, calc(8px + var(--safe-left)));
   }
 
+  .hud-top {
+    gap: 4px;
+    align-items: center;
+    flex-wrap: nowrap;
+  }
+
+  .hud-left, .hud-center, .hud-right {
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .hud-center {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
   .veh-pill {
     display: none;
   }
 
   .hud-pill {
-    padding: 3px 8px;
+    padding: 3px 6px;
+    border-radius: 9px;
+  }
+
+  .pill-kicker {
+    font-size: 0.54rem;
+    letter-spacing: 0.03em;
   }
 
   .hud-pill strong {
-    font-size: 0.78rem;
+    font-size: 0.72rem;
   }
 
   .hud-icon-btn {
-    width: 38px;
-    height: 38px;
+    width: 34px;
+    height: 34px;
     border-radius: 10px;
-  }
-
-  /* Stack speedometer cleanly above controls row so it never overlaps wheel/pedals */
-  .speedo-wrap {
-    position: static;
-    transform: none;
-    align-self: center;
-    width: 102px;
-    height: 58px;
-  }
-
-  .speedo-svg {
-    width: 94px;
-    height: 54px;
-  }
-
-  .speedo-readout strong {
-    font-size: 1.15rem;
   }
 
   .controls-dock {
@@ -127,15 +157,46 @@
   }
 }
 
-/* Very narrow phones (<= 370px, e.g., compact Android 360px wide) */
-@media (max-width: 370px) {
+/* Very narrow phones (<= 410px, e.g., Android 320px–393px wide) */
+@media (max-width: 410px) {
+  .hud-screen {
+    padding-left: max(6px, calc(4px + var(--safe-left)));
+    padding-right: max(6px, calc(4px + var(--safe-right)));
+  }
+
+  .level-pill #hud-level-name {
+    display: none;
+  }
+
+  .level-pill .pill-kicker {
+    font-size: 0.62rem;
+    color: #f8fafc;
+  }
+
+  .hud-pill {
+    padding: 2px 5px;
+  }
+
+  .hud-pill strong {
+    font-size: 0.68rem;
+  }
+
+  .hud-icon-btn {
+    width: 32px;
+    height: 32px;
+  }
+
+  .hud-center {
+    gap: 3px;
+  }
+
   .controls-layer {
     gap: 6px;
   }
 
   .steering-wheel-wrap {
-    width: 96px;
-    height: 96px;
+    width: 92px;
+    height: 92px;
   }
 
   .steer-btns-wrap {
@@ -143,9 +204,9 @@
   }
 
   .steer-btn {
-    width: 54px;
-    height: 58px;
-    font-size: 1.3rem;
+    width: 52px;
+    height: 56px;
+    font-size: 1.25rem;
   }
 
   .controls-right {
@@ -153,22 +214,18 @@
   }
 
   .pedal-gas {
-    width: 64px;
-    height: 86px;
+    width: 62px;
+    height: 84px;
   }
 
   .pedal-brake {
-    width: 54px;
+    width: 52px;
     height: 68px;
   }
 
   .pedal-hb {
-    width: 46px;
+    width: 44px;
     height: 52px;
-  }
-
-  .hud-center {
-    gap: 4px;
   }
 }
 
@@ -183,20 +240,6 @@
     padding: 4px 8px;
     margin-bottom: 4px;
     font-size: 0.7rem;
-  }
-
-  .speedo-wrap {
-    width: 92px;
-    height: 50px;
-  }
-
-  .speedo-svg {
-    width: 86px;
-    height: 48px;
-  }
-
-  .speedo-readout strong {
-    font-size: 1.05rem;
   }
 
   .controls-dock {
@@ -268,18 +311,22 @@
   }
 
   .speedo-wrap {
-    width: 102px;
-    height: 58px;
-    bottom: 0;
+    margin-top: 8px;
+    width: 92px;
+    height: 50px;
   }
 
   .speedo-svg {
-    width: 94px;
-    height: 54px;
+    width: 84px;
+    height: 46px;
+  }
+
+  .speedo-readout {
+    bottom: 4px;
   }
 
   .speedo-readout strong {
-    font-size: 1.15rem;
+    font-size: 1.02rem;
   }
 
   .home-hero {
@@ -295,14 +342,50 @@
     display: none;
   }
 
+  .panel-header {
+    padding-bottom: 6px;
+  }
+
   .vehicle-layout {
-    grid-template-columns: 310px 1fr;
-    grid-template-rows: 1fr;
+    grid-template-columns: minmax(250px, 310px) 1fr;
+    grid-template-rows: minmax(0, 1fr);
+    min-height: 0;
     overflow: hidden;
+    padding-top: 8px;
+  }
+
+  .vehicle-showroom {
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
   }
 
   #vehicle-preview-canvas {
-    height: 120px;
+    height: 96px;
+  }
+
+  .showroom-meta {
+    padding: 8px 10px 10px;
+    gap: 6px;
+  }
+
+  .sm-desc {
+    display: none;
+  }
+
+  .stat-list {
+    gap: 4px;
+  }
+
+  #btn-select-vehicle {
+    padding: 8px 12px;
+    font-size: 0.86rem;
+  }
+
+  .vehicle-grid {
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
   }
 }
 

@@ -68,7 +68,7 @@
     margin-left: 0;
     max-width: 100%;
     width: 100%;
-    padding-bottom: 68px;
+    padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
   }
 
   .icon-btn.mobile-only,
@@ -127,7 +127,7 @@
     left: 0;
     right: 0;
     bottom: 0;
-    height: 60px;
+    height: calc(60px + env(safe-area-inset-bottom, 0px));
     padding-bottom: env(safe-area-inset-bottom, 0px);
     background: var(--surface);
     border-top: 2px solid var(--border-soft);
@@ -227,7 +227,7 @@
   }
 
   .toast-container {
-    bottom: 70px;
+    bottom: calc(70px + env(safe-area-inset-bottom, 0px));
     right: 10px;
     left: 10px;
     align-items: center;
@@ -386,9 +386,9 @@
     height: 48px;
   }
   .mobile-bottom-nav {
-    height: 48px;
+    height: calc(48px + env(safe-area-inset-bottom, 0px));
   }
   .main-area {
-    padding-bottom: 52px;
+    padding-bottom: calc(52px + env(safe-area-inset-bottom, 0px));
   }
 }

@@ -55,7 +55,9 @@ body {
   padding: 0;
   width: 100%;
   height: 100%;
+  height: 100vh;
   height: 100dvh;
+  height: var(--gpg-vh, 100dvh);
   overflow: hidden;
   overscroll-behavior: none;
   font-family: var(--font-main);
@@ -298,10 +300,15 @@ kbd {
 .menu-sheet {
   width: 100%;
   max-width: 540px;
-  max-height: calc(100dvh - max(12px, env(safe-area-inset-top) + env(safe-area-inset-bottom)));
+  max-height: calc(100vh - 16px);
+  max-height: calc(var(--gpg-vh, 100dvh) - max(12px, env(safe-area-inset-top) + env(safe-area-inset-bottom)));
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: safe center;
   margin: auto;
   animation: sheetIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -852,7 +859,8 @@ kbd {
 .modal-sheet {
   width: 100%;
   margin: auto;
-  max-height: calc(100dvh - 20px);
+  max-height: calc(100vh - 20px);
+  max-height: calc(var(--gpg-vh, 100dvh) - 20px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;

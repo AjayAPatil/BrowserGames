@@ -499,10 +499,11 @@
         else drawTrafficCar(d.item);
       }
 
-      // 5. Draw Player Vehicle (centered cleanly near bottom with subtle drift offset)
+      // 5. Draw Player Vehicle (centered cleanly with clear separation from controls & top HUD)
+      const isNarrowPortrait = width < 480 && height > width;
       const pScreenX = width * 0.5 + (state.latVel * 3.8 + state.steerInput * 10);
-      const pScreenY = height * 0.89 + cam.shakeY * 0.6;
-      const pScale = Math.max(0.72, Math.min(1.22, Math.min(width / 680, height / 430)));
+      const pScreenY = height * (isNarrowPortrait ? 0.80 : 0.89) + cam.shakeY * 0.6;
+      const pScale = Math.max(0.70, Math.min(1.22, Math.min(width / 680, height / 430)));
       global.VehicleRenderer.drawChaseVehicle(ctx, vehicle, pScreenX, pScreenY, pScale, {
         steer: state.steerInput,
         braking: state.braking,
@@ -1145,10 +1146,17 @@
     }
 
     function drawMinimap() {
-      const size = Math.min(96, Math.max(66, Math.round(Math.min(width, height) * 0.2)));
+      const size = Math.min(92, Math.max(60, Math.round(Math.min(width, height) * 0.19)));
       const pad = 12;
       const x0 = width - size - pad;
-      const y0 = 64;
+      let y0 = 64;
+      const progEl = global.document && global.document.querySelector(".hud-progress-track");
+      if (progEl) {
+        const pr = progEl.getBoundingClientRect();
+        if (pr && pr.bottom > 0) {
+          y0 = Math.max(60, Math.round(pr.bottom + 8));
+        }
+      }
       const b = road.bounds;
       const spanX = Math.max(40, b.maxX - b.minX);
       const spanZ = Math.max(40, b.maxZ - b.minZ);

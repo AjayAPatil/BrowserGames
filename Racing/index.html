@@ -14,6 +14,7 @@
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon-180.png">
+  <link rel="stylesheet" href="../shared/common.css">
   <link rel="stylesheet" href="./css/style.css">
   <link rel="stylesheet" href="./css/responsive.css">
 </head>
@@ -189,23 +190,23 @@
         <div id="hud-progress-fill" class="hud-progress-fill"></div>
       </div>
 
+      <!-- Speedometer Gauge (bottom-center on desktop, top-left corner on mobile) -->
+      <div class="speedo-wrap" aria-label="Speedometer">
+        <svg class="speedo-svg" viewBox="0 0 120 72" width="114" height="68" aria-hidden="true">
+          <path d="M 15 62 A 45 45 0 0 1 105 62" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="9" stroke-linecap="round"/>
+          <path id="speed-arc-fill" d="M 15 62 A 45 45 0 0 1 105 62" fill="none" stroke="#38bdf8" stroke-width="9" stroke-linecap="round" stroke-dasharray="141.4" stroke-dashoffset="141.4"/>
+        </svg>
+        <div class="speedo-readout">
+          <strong id="hud-speed" class="mono">0</strong>
+          <span id="hud-unit">km/h</span>
+        </div>
+      </div>
+
       <!-- 360° Loop thrill badge -->
       <div id="hud-loop-badge" class="loop-badge">360° LOOP!</div>
 
-      <!-- Bottom Driving Controls Dock (Speedometer sits cleanly above controls on narrow screens) -->
+      <!-- Bottom Driving Controls Dock -->
       <div class="controls-dock">
-        <!-- Speedometer Gauge -->
-        <div class="speedo-wrap" aria-label="Speedometer">
-          <svg class="speedo-svg" viewBox="0 0 120 72" width="114" height="68" aria-hidden="true">
-            <path d="M 15 62 A 45 45 0 0 1 105 62" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="9" stroke-linecap="round"/>
-            <path id="speed-arc-fill" d="M 15 62 A 45 45 0 0 1 105 62" fill="none" stroke="#38bdf8" stroke-width="9" stroke-linecap="round" stroke-dasharray="141.4" stroke-dashoffset="141.4"/>
-          </svg>
-          <div class="speedo-readout">
-            <strong id="hud-speed" class="mono">0</strong>
-            <span id="hud-unit">km/h</span>
-          </div>
-        </div>
-
         <!-- Bottom Driving Controls -->
         <div class="controls-layer">
           <!-- Left: Virtual Steering Wheel OR Buttons -->
@@ -383,6 +384,7 @@
   </div>
 
   <!-- Ordered client-side modules (pure HTML/CSS/JS, zero dependencies) -->
+  <script src="../shared/common.js"></script>
   <script src="./js/storage.js"></script>
   <script src="./js/vehicle-config.js"></script>
   <script src="./js/vehicle.js"></script>

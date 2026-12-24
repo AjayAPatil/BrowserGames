@@ -475,13 +475,14 @@
     if (!el.boardShell) return;
     const shellRect = el.boardShell.getBoundingClientRect();
     const isNarrow = window.innerWidth <= 520;
-    const isShortLandscape = window.innerHeight <= 460 && window.innerWidth > window.innerHeight;
+    const viewH = (window.GPG && window.GPG.viewport && window.GPG.viewport.getHeight()) || window.innerHeight;
+    const isShortLandscape = viewH <= 460 && window.innerWidth > viewH;
     const padX = isNarrow ? 12 : isShortLandscape ? 22 : 34;
     const usableW = Math.max(260, shellRect.width - padX);
 
     const gap = isNarrow ? (window.innerWidth < 360 ? 3 : 4) : isShortLandscape ? 7 : Math.min(14, Math.max(6, Math.round(usableW * 0.012)));
     const maxCardWFromWidth = Math.floor((usableW - gap * 6) / 7);
-    const maxCardWByHeight = isShortLandscape ? Math.floor((window.innerHeight - 130) / 3.3) : 112;
+    const maxCardWByHeight = isShortLandscape ? Math.floor((viewH - 120) / 3.85) : 112;
     const cardW = Math.max(38, Math.min(112, maxCardWFromWidth, maxCardWByHeight > 42 ? maxCardWByHeight : maxCardWFromWidth));
     const cardH = Math.round(cardW * 1.38);
     const radius = Math.max(5, Math.min(11, Math.round(cardW * 0.1)));

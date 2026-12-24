@@ -124,4 +124,102 @@
       return [];
     }
   };
+
+  /* --------------------------------------------------------------------------
+     Shared Android PWA & Mobile Viewport Sync Helper
+     Tracks real visible viewport height using visualViewport + innerHeight,
+     exposes --gpg-vh and --app-height on :root, and handles orientation changes
+     and bfcache restores cleanly.
+     -------------------------------------------------------------------------- */
+  const viewportListeners = new Set();
+  let vpRafId = 0;
+  let lastVpW = 0;
+  let lastVpH = 0;
+
+  function isAndroidStandalone() {
+    try {
+      const ua = navigator.userAgent || "";
+      return /Android/i.test(ua) && GPG.isStandalone();
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function getViewportSize() {
+    const vv = window.visualViewport;
+    const rawW = window.innerWidth || document.documentElement.clientWidth || 0;
+    const rawH = window.innerHeight || document.documentElement.clientHeight || 0;
+    const w = vv && vv.width > 0 ? Math.min(rawW || vv.width, vv.width) : rawW;
+    const h = vv && vv.height > 0 ? Math.min(rawH || vv.height, vv.height) : rawH;
+    return {
+      width: Math.max(0, Math.round(w)),
+      height: Math.max(0, Math.round(h))
+    };
+  }
+
+  function syncViewport(forceNotify) {
+    const size = getViewportSize();
+    const docEl = document.documentElement;
+    if (size.height > 0 && docEl && docEl.style) {
+      const px = size.height + "px";
+      docEl.style.setProperty("--gpg-vh", px);
+      docEl.style.setProperty("--app-height", px);
+    }
+    if (docEl && docEl.classList) {
+      docEl.classList.toggle("android-standalone", isAndroidStandalone());
+      docEl.classList.toggle("gpg-standalone", GPG.isStandalone());
+    }
+    if (forceNotify || size.width !== lastVpW || size.height !== lastVpH) {
+      lastVpW = size.width;
+      lastVpH = size.height;
+      viewportListeners.forEach((fn) => {
+        try {
+          fn(size);
+        } catch (err) {
+          console.warn("[GPG] Viewport listener error:", err);
+        }
+      });
+    }
+    return size;
+  }
+
+  function scheduleViewportSync() {
+    if (vpRafId) return;
+    const raf = window.requestAnimationFrame || ((cb) => setTimeout(cb, 16));
+    vpRafId = raf(() => {
+      vpRafId = 0;
+      syncViewport(false);
+    });
+  }
+
+  function initViewportSync() {
+    syncViewport(false);
+    window.addEventListener("resize", scheduleViewportSync, { passive: true });
+    window.addEventListener("orientationchange", () => {
+      scheduleViewportSync();
+      setTimeout(() => syncViewport(false), 120);
+      setTimeout(() => syncViewport(false), 320);
+    }, { passive: true });
+    window.addEventListener("pageshow", () => syncViewport(false), { passive: true });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", scheduleViewportSync, { passive: true });
+      window.visualViewport.addEventListener("scroll", scheduleViewportSync, { passive: true });
+    }
+  }
+
+  GPG.viewport = {
+    sync: () => syncViewport(true),
+    getWidth: () => getViewportSize().width,
+    getHeight: () => getViewportSize().height,
+    isAndroidStandalone,
+    onResize(fn) {
+      if (typeof fn !== "function") return () => {};
+      viewportListeners.add(fn);
+      return () => viewportListeners.delete(fn);
+    }
+  };
+
+  if (typeof window !== "undefined" && typeof document !== "undefined") {
+    initViewportSync();
+  }
 })(window);
