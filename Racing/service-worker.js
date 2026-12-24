@@ -2,7 +2,7 @@
    Racing – Ultimate Vehicle Adventure — Offline Service Worker (subpath-safe)
    ============================================================================ */
 
-const CACHE_VERSION = "v1.1.0";
+const CACHE_VERSION = "v1.1.2";
 const CACHE_PREFIX = "gpg-racing-";
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 

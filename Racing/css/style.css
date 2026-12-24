@@ -1175,6 +1175,17 @@ html, body {
   line-height: 1.3;
 }
 
+.sensor-live {
+  margin: 0;
+  padding: 4px 8px;
+  border-radius: 7px;
+  background: rgba(34, 197, 94, 0.14);
+  border: 1px solid rgba(34, 197, 94, 0.4);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #bbf7d0;
+}
+
 .sensor-hint {
   margin: 0;
   font-size: 0.72rem;
@@ -1184,6 +1195,7 @@ html, body {
 
 .sensor-btn-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 

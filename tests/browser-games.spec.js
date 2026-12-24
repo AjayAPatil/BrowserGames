@@ -753,6 +753,122 @@ test.describe("Gameplay state verification", () => {
     expect(pageErrors).toEqual([]);
   });
 
+  test("Racing: tilt sensor falls back to accelerometer (devicemotion) and re-centers on orientation change", async ({ page }) => {
+    const { pageErrors } = attachErrorWatchers(page);
+    await page.addInitScript(() => {
+      class MockDeviceOrientationEvent extends Event {
+        constructor(type, init = {}) {
+          super(type);
+          this.beta = init.beta ?? null;
+          this.gamma = init.gamma ?? null;
+        }
+      }
+      class MockDeviceMotionEvent extends Event {
+        constructor(type, init = {}) {
+          super(type);
+          this.accelerationIncludingGravity = init.accelerationIncludingGravity || null;
+        }
+      }
+      window.DeviceOrientationEvent = MockDeviceOrientationEvent;
+      window.DeviceMotionEvent = MockDeviceMotionEvent;
+    });
+
+    await page.goto("Racing/index.html", { waitUntil: "networkidle" });
+    await page.click("#btn-home-settings");
+    // Direct button click gesture enables tilt mode
+    await page.click("#btn-sensor-enable");
+    await page.waitForTimeout(50);
+
+    // Emit null deviceorientation event (some Android phones emit nulls)
+    await page.evaluate(() => {
+      window.dispatchEvent(new window.DeviceOrientationEvent("deviceorientation", { beta: null, gamma: null }));
+    });
+    // Wait past motion grace window (400ms) so accelerometer fallback activates
+    await page.waitForTimeout(480);
+
+    // Emit Android-style upright portrait right-tilt gravity readings
+    await page.evaluate(() => {
+      for (let i = 0; i < 12; i++) {
+        window.dispatchEvent(new window.DeviceMotionEvent("devicemotion", {
+          accelerationIncludingGravity: { x: -4.9, y: 8.5, z: 0 }
+        }));
+      }
+    });
+
+    const motionStatus = await page.evaluate(() => window.__GPRACING__.getSensorStatus());
+    expect(motionStatus.hasReading).toBe(true);
+    expect(motionStatus.activeSource).toBe("motion");
+    expect(motionStatus.steerValue).toBeGreaterThan(0.25);
+
+    // Calibrate, then verify orientationchange clears stale offset
+    await page.click("#btn-sensor-calibrate");
+    const calibrated = await page.evaluate(() => window.__GPRACING__.getSensorStatus());
+    expect(Math.abs(calibrated.calibratedOffset)).toBeGreaterThan(15);
+
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event("orientationchange"));
+      window.dispatchEvent(new window.DeviceMotionEvent("devicemotion", {
+        accelerationIncludingGravity: { x: 0, y: 9.8, z: 0 }
+      }));
+    });
+    const afterRotate = await page.evaluate(() => window.__GPRACING__.getSensorStatus());
+    expect(afterRotate.calibratedOffset).toBe(0);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test("Racing: tilt sensor uses deviceorientationabsolute when deviceorientation is silent", async ({ page }) => {
+    const { pageErrors } = attachErrorWatchers(page);
+    await page.addInitScript(() => {
+      class MockDeviceOrientationEvent extends Event {
+        constructor(type, init = {}) {
+          super(type);
+          this.beta = init.beta ?? null;
+          this.gamma = init.gamma ?? null;
+        }
+      }
+      window.DeviceOrientationEvent = MockDeviceOrientationEvent;
+      window.ondeviceorientationabsolute = null;
+    });
+
+    await page.goto("Racing/index.html", { waitUntil: "networkidle" });
+    await page.click("#btn-home-settings");
+    await page.click("#btn-sensor-enable");
+    await page.waitForTimeout(80);
+
+    await page.evaluate(() => {
+      for (let i = 0; i < 10; i++) {
+        window.dispatchEvent(new window.DeviceOrientationEvent("deviceorientationabsolute", { gamma: 22, beta: 0 }));
+      }
+    });
+
+    const status = await page.evaluate(() => window.__GPRACING__.getSensorStatus());
+    expect(status.hasReading).toBe(true);
+    expect(status.activeSource).toBe("orientation-absolute");
+    expect(status.steerValue).toBeGreaterThan(0.25);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test("Racing: insecure HTTP context reports HTTPS requirement even when DeviceOrientationEvent is hidden", async ({ page }) => {
+    const { pageErrors } = attachErrorWatchers(page);
+    await page.addInitScript(() => {
+      Object.defineProperty(window, "isSecureContext", { value: false, configurable: true });
+      delete window.DeviceOrientationEvent;
+      delete window.DeviceMotionEvent;
+    });
+
+    await page.goto("Racing/index.html", { waitUntil: "networkidle" });
+    await page.click("#btn-home-settings");
+    await page.click("#btn-sensor-enable");
+    await page.waitForTimeout(80);
+
+    const status = await page.evaluate(() => window.__GPRACING__.getSensorStatus());
+    expect(status.secureContext).toBe(false);
+    expect(status.permissionState).toBe("insecure");
+    expect(status.statusText).toMatch(/HTTPS/i);
+    expect(status.fallbackRecommended).toBe(true);
+    expect(pageErrors).toEqual([]);
+  });
+
   test("Racing: bottom controls stay visible on short viewports & orientation change", async ({ page }) => {
     const { pageErrors } = attachErrorWatchers(page);
     for (const vp of [{ width: 360, height: 560 }, { width: 740, height: 360 }]) {

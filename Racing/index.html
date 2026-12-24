@@ -303,6 +303,7 @@
               <input type="checkbox" id="set-sensor-toggle">
             </label>
             <p id="set-sensor-status" class="sensor-status">Off — touch controls ready as fallback.</p>
+            <p id="set-sensor-live" class="sensor-live mono hidden">Tilt: 0.0° | Steer: 0%</p>
             <p class="sensor-hint">Tip: Keep your phone straight before tapping Calibrate Tilt.</p>
             <label class="setting-row column">
               <span>Tilt Sensitivity: <strong id="set-sensor-sens-val">1.2×</strong></span>
@@ -313,6 +314,7 @@
               <input type="range" id="set-sensor-deadzone" min="1.0" max="8.0" step="0.5" value="3.0">
             </label>
             <div class="sensor-btn-row">
+              <button type="button" id="btn-sensor-enable" class="btn btn-play btn-sm">Enable Tilt</button>
               <button type="button" id="btn-sensor-calibrate" class="btn btn-secondary btn-sm">Calibrate Tilt</button>
               <button type="button" id="btn-sensor-retry" class="btn btn-ghost btn-sm hidden">Retry Permission</button>
             </div>

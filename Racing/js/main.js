@@ -133,17 +133,27 @@
   engine.startDemo();
   engine.startLoop();
 
-  // If user previously chose tilt sensor, don't auto-prompt on load (requires user gesture)
-  // — switch gracefully to touch steering buttons until they tap Retry / enable Tilt.
-  if (saved.settings.steerMode === "sensor") {
-    ui.activateTouchButtonsFallback("Tilt steering needs your permission each session — touch buttons enabled. Tap Retry to re-enable.");
-  }
-
   // Sensor status listener for HUD & Settings fallback feedback
   if (window.SensorControls) {
     window.SensorControls.setStatusListener((st) => {
       ui.handleSensorStatus(st);
     });
+  }
+
+  // Restore saved tilt sensor mode carefully:
+  // - On iOS (requires user gesture each session), switch to touch buttons until tapped.
+  // - On Android / non-permission browsers over HTTPS, resume tilt automatically.
+  if (saved.settings.steerMode === "sensor") {
+    const sensorStatus = window.SensorControls ? window.SensorControls.getStatus() : null;
+    if (sensorStatus && !sensorStatus.secureContext) {
+      ui.activateTouchButtonsFallback("Tilt sensor requires HTTPS — touch buttons enabled.");
+    } else if (!sensorStatus || !sensorStatus.supported) {
+      ui.activateTouchButtonsFallback("Tilt sensor is not supported in this browser/context — touch buttons enabled.");
+    } else if (sensorStatus.needsPermission) {
+      ui.activateTouchButtonsFallback("Tilt steering needs your permission each session — touch buttons enabled. Tap Retry to re-enable.");
+    } else {
+      ui.requestTiltMode(false);
+    }
   }
 
   // Responsive resize & orientation handling (covers Android PWA + Chrome bar transitions)

@@ -91,10 +91,12 @@
       setSteerSensVal: document.getElementById("set-steer-sens-val"),
       setSensorToggle: document.getElementById("set-sensor-toggle"),
       setSensorStatus: document.getElementById("set-sensor-status"),
+      setSensorLive: document.getElementById("set-sensor-live"),
       setSensorSens: document.getElementById("set-sensor-sens"),
       setSensorSensVal: document.getElementById("set-sensor-sens-val"),
       setSensorDeadzone: document.getElementById("set-sensor-deadzone"),
       setSensorDeadzoneVal: document.getElementById("set-sensor-deadzone-val"),
+      btnSensorEnable: document.getElementById("btn-sensor-enable"),
       btnSensorRetry: document.getElementById("btn-sensor-retry"),
       setMinimap: document.getElementById("set-minimap"),
       setUnits: document.getElementById("set-units"),
@@ -119,6 +121,7 @@
     let previewStart = performance.now();
     let settingsReturnTarget = "home";
     let lastCompleteLevelId = 1;
+    let sensorLiveTimer = null;
 
     // Last rendered HUD text cache to avoid unnecessary DOM mutations
     const hudCache = { speed: "", timer: "", dist: "", hits: "", loop: false };
@@ -144,11 +147,57 @@
       updateControlModeVisibility();
     }
 
+    function stopSensorLiveReadout() {
+      if (sensorLiveTimer !== null) {
+        global.clearInterval(sensorLiveTimer);
+        sensorLiveTimer = null;
+      }
+    }
+
+    function updateSensorLiveReadout() {
+      if (!els.setSensorLive || !global.SensorControls) return;
+      const st = global.SensorControls.getStatus();
+      if (!st.enabled) {
+        els.setSensorLive.classList.add("hidden");
+        return;
+      }
+      els.setSensorLive.classList.remove("hidden");
+      if (!st.hasReading) {
+        els.setSensorLive.textContent = "Waiting for tilt readings… (move phone gently)";
+        return;
+      }
+      const adjDeg = st.smoothedTiltDeg - st.calibratedOffset;
+      const steerPct = Math.round(st.steerValue * 100);
+      const src = st.activeSource === "motion" ? "Accel" : st.activeSource === "orientation-absolute" ? "Abs" : "Gyro";
+      els.setSensorLive.textContent = `${src} | Tilt: ${adjDeg.toFixed(1)}° | Steer: ${steerPct}%`;
+    }
+
+    function startSensorLiveReadout() {
+      stopSensorLiveReadout();
+      updateSensorLiveReadout();
+      sensorLiveTimer = global.setInterval(updateSensorLiveReadout, 100);
+    }
+
+    function syncSensorActionButtons(st) {
+      const showRetry = Boolean(st && (st.fallbackRecommended || st.permissionDenied || st.permissionState === "no-readings"));
+      const showEnable = Boolean(!st || (!st.enabled && !showRetry));
+      if (els.btnSensorRetry) {
+        els.btnSensorRetry.classList.toggle("hidden", !showRetry);
+      }
+      if (els.btnSensorEnable) {
+        els.btnSensorEnable.classList.toggle("hidden", !showEnable);
+      }
+    }
+
     function showModal(name, visible) {
       const m = els.modals[name];
       if (!m) return;
       m.classList.toggle("open", Boolean(visible));
       m.setAttribute("aria-hidden", visible ? "false" : "true");
+      if (name === "settings") {
+        if (visible) startSensorLiveReadout();
+        else stopSensorLiveReadout();
+      }
     }
 
     function closeAllModals() {
@@ -425,6 +474,8 @@
       if (els.setSensorToggle) els.setSensorToggle.checked = false;
       if (els.setSensorStatus) els.setSensorStatus.textContent = message;
       if (els.btnSensorRetry) els.btnSensorRetry.classList.remove("hidden");
+      if (els.btnSensorEnable) els.btnSensorEnable.classList.add("hidden");
+      updateSensorLiveReadout();
       updateControlModeVisibility();
       showSensorFallbackBanner(message);
     }
@@ -433,14 +484,16 @@
       if (els.setSensorStatus) {
         els.setSensorStatus.textContent = st.statusText;
       }
-      if (els.btnSensorRetry) {
-        const showRetry = st.fallbackRecommended || st.permissionDenied || st.permissionState === "no-readings";
-        els.btnSensorRetry.classList.toggle("hidden", !showRetry);
-      }
+      syncSensorActionButtons(st);
       if (els.sensorIndicator) {
-        els.sensorIndicator.textContent = st.hasReading ? "Tilt Active" : "Tilt Waiting…";
+        if (st.hasReading) {
+          els.sensorIndicator.textContent = st.activeSource === "motion" ? "Tilt Active (Accel)" : "Tilt Active";
+        } else {
+          els.sensorIndicator.textContent = "Tilt Waiting…";
+        }
         els.sensorIndicator.classList.toggle("waiting", !st.hasReading);
       }
+      updateSensorLiveReadout();
       if (st.fallbackRecommended && global.RacingStorage.load().settings.steerMode === "sensor") {
         activateTouchButtonsFallback(st.statusText);
       } else if (st.enabled && st.hasReading) {
@@ -467,7 +520,8 @@
       if (els.setSteerMode) els.setSteerMode.value = "sensor";
       if (els.setSensorToggle) els.setSensorToggle.checked = true;
       if (els.setSensorStatus) els.setSensorStatus.textContent = res.message;
-      if (els.btnSensorRetry) els.btnSensorRetry.classList.add("hidden");
+      syncSensorActionButtons(global.SensorControls.getStatus());
+      updateSensorLiveReadout();
       updateControlModeVisibility();
       return res;
     }
@@ -494,10 +548,8 @@
         if (els.setSensorStatus) {
           els.setSensorStatus.textContent = st.statusText;
         }
-        if (els.btnSensorRetry) {
-          const showRetry = st.fallbackRecommended || st.permissionDenied || st.permissionState === "no-readings";
-          els.btnSensorRetry.classList.toggle("hidden", !showRetry);
-        }
+        syncSensorActionButtons(st);
+        updateSensorLiveReadout();
       }
     }
 
@@ -597,6 +649,9 @@
         showModal("settings", false);
         if (settingsReturnTarget === "pause") showModal("pause", true);
       });
+      on("btn-sensor-enable", async () => {
+        await requestTiltMode(false);
+      });
       on("btn-sensor-calibrate", () => {
         if (global.SensorControls) {
           const result = global.SensorControls.calibrate();
@@ -669,10 +724,11 @@
           }
           if (global.SensorControls) global.SensorControls.disable();
           if (els.setSensorToggle) els.setSensorToggle.checked = false;
-          if (els.btnSensorRetry) els.btnSensorRetry.classList.add("hidden");
           hideSensorFallbackBanner();
           global.RacingStorage.updateSettings({ steerMode: chosen, sensorEnabled: false });
           if (global.RacingControls) global.RacingControls.setSteerMode(chosen);
+          if (global.SensorControls) syncSensorActionButtons(global.SensorControls.getStatus());
+          updateSensorLiveReadout();
           updateControlModeVisibility();
         });
       }
@@ -692,11 +748,12 @@
           }
           if (global.SensorControls) global.SensorControls.disable();
           hideSensorFallbackBanner();
-          if (els.btnSensorRetry) els.btnSensorRetry.classList.add("hidden");
           global.RacingStorage.updateSettings({ sensorEnabled: false, steerMode: "buttons" });
           if (els.setSteerMode) els.setSteerMode.value = "buttons";
           if (global.RacingControls) global.RacingControls.setSteerMode("buttons");
           if (els.setSensorStatus) els.setSensorStatus.textContent = "Off — touch steering buttons active.";
+          if (global.SensorControls) syncSensorActionButtons(global.SensorControls.getStatus());
+          updateSensorLiveReadout();
           updateControlModeVisibility();
         });
       }
