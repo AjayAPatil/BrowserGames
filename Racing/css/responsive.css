@@ -1,7 +1,8 @@
 /* ============================================================================
    Racing – Ultimate Vehicle Adventure — Responsive Mobile & Desktop Layout
-   Ensures zero clipping, zero horizontal scroll, and thumb-friendly controls
-   on Android phones (portrait & landscape), tablets, and desktop screens.
+   Ensures zero clipping, zero horizontal scroll, and comfortable thumb-friendly
+   bottom controls on Android installed PWAs, Chrome mobile (portrait &
+   landscape), short viewports, tablets, and desktop screens.
    ============================================================================ */
 
 /* Tablets & narrower viewports */
@@ -26,8 +27,16 @@
   }
 }
 
-/* Portrait phones */
+/* Portrait phones & narrow screens */
 @media (max-width: 600px) {
+  .hud-screen {
+    padding:
+      max(8px, calc(6px + var(--safe-top)))
+      max(10px, calc(8px + var(--safe-right)))
+      max(14px, calc(12px + var(--safe-bottom)))
+      max(10px, calc(8px + var(--safe-left)));
+  }
+
   .veh-pill {
     display: none;
   }
@@ -41,52 +50,22 @@
   }
 
   .hud-icon-btn {
-    width: 36px;
-    height: 36px;
+    width: 38px;
+    height: 38px;
     border-radius: 10px;
   }
 
-  .steering-wheel-wrap {
-    width: 96px;
-    height: 96px;
-  }
-
-  .steer-btn {
-    width: 56px;
-    height: 58px;
-    font-size: 1.3rem;
-  }
-
-  .pedal-gas {
-    width: 68px;
-    height: 88px;
-    font-size: 0.72rem;
-  }
-
-  .pedal-brake {
-    width: 58px;
-    height: 68px;
-    font-size: 0.66rem;
-  }
-
-  .pedal-hb {
-    width: 44px;
-    height: 50px;
-    font-size: 0.64rem;
-  }
-
-  .controls-right {
-    gap: 6px;
-  }
-
+  /* Stack speedometer cleanly above controls row so it never overlaps wheel/pedals */
   .speedo-wrap {
-    bottom: calc(114px + env(safe-area-inset-bottom, 0px));
-    width: 98px;
+    position: static;
+    transform: none;
+    align-self: center;
+    width: 102px;
     height: 58px;
   }
 
   .speedo-svg {
-    width: 92px;
+    width: 94px;
     height: 54px;
   }
 
@@ -94,21 +73,158 @@
     font-size: 1.15rem;
   }
 
+  .controls-dock {
+    gap: 8px;
+  }
+
+  .controls-layer {
+    gap: 8px;
+  }
+
+  .steering-wheel-wrap {
+    width: 104px;
+    height: 104px;
+  }
+
+  .steer-btns-wrap {
+    gap: 8px;
+  }
+
+  .steer-btn {
+    width: 60px;
+    height: 62px;
+    font-size: 1.4rem;
+    border-radius: 16px;
+  }
+
+  .controls-right {
+    gap: 7px;
+  }
+
+  .pedal-gas {
+    width: 68px;
+    height: 92px;
+    font-size: 0.74rem;
+    border-radius: 16px;
+  }
+
+  .pedal-brake {
+    width: 58px;
+    height: 74px;
+    font-size: 0.66rem;
+    border-radius: 15px;
+  }
+
+  .pedal-hb {
+    width: 48px;
+    height: 56px;
+    font-size: 0.66rem;
+    border-radius: 14px;
+  }
+
   .levels-grid {
     grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
   }
 }
 
-/* Short landscape phones (e.g., 844×390 or 740×360) */
+/* Very narrow phones (<= 370px, e.g., compact Android 360px wide) */
+@media (max-width: 370px) {
+  .controls-layer {
+    gap: 6px;
+  }
+
+  .steering-wheel-wrap {
+    width: 96px;
+    height: 96px;
+  }
+
+  .steer-btns-wrap {
+    gap: 6px;
+  }
+
+  .steer-btn {
+    width: 54px;
+    height: 58px;
+    font-size: 1.3rem;
+  }
+
+  .controls-right {
+    gap: 5px;
+  }
+
+  .pedal-gas {
+    width: 64px;
+    height: 86px;
+  }
+
+  .pedal-brake {
+    width: 54px;
+    height: 68px;
+  }
+
+  .pedal-hb {
+    width: 46px;
+    height: 52px;
+  }
+
+  .hud-center {
+    gap: 4px;
+  }
+}
+
+/* Short portrait phones (e.g., browser bar open or small Android screen height <= 600px) */
+@media (max-width: 600px) and (max-height: 600px) {
+  .hud-screen {
+    padding-top: max(6px, calc(4px + var(--safe-top)));
+    padding-bottom: max(12px, calc(10px + var(--safe-bottom)));
+  }
+
+  .portrait-hint {
+    padding: 4px 8px;
+    margin-bottom: 4px;
+    font-size: 0.7rem;
+  }
+
+  .speedo-wrap {
+    width: 92px;
+    height: 50px;
+  }
+
+  .speedo-svg {
+    width: 86px;
+    height: 48px;
+  }
+
+  .speedo-readout strong {
+    font-size: 1.05rem;
+  }
+
+  .controls-dock {
+    gap: 5px;
+  }
+
+  .pedal-gas {
+    height: 82px;
+  }
+
+  .pedal-brake {
+    height: 66px;
+  }
+}
+
+/* Short landscape phones (e.g., 844×390 or 740×360 or 667×375) */
 @media (max-height: 460px) and (orientation: landscape) {
   .hud-screen {
-    padding-top: calc(5px + env(safe-area-inset-top, 0px));
-    padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+    padding:
+      max(6px, calc(4px + var(--safe-top)))
+      max(12px, calc(10px + var(--safe-right)))
+      max(12px, calc(8px + var(--safe-bottom)))
+      max(12px, calc(10px + var(--safe-left)));
   }
 
   .hud-icon-btn {
-    width: 34px;
-    height: 34px;
+    width: 36px;
+    height: 36px;
   }
 
   .hud-pill {
@@ -119,9 +235,21 @@
     font-size: 0.78rem;
   }
 
+  .sensor-fallback-banner {
+    padding: 4px 10px;
+    margin-top: 4px;
+    font-size: 0.7rem;
+  }
+
   .steering-wheel-wrap {
     width: 98px;
     height: 98px;
+  }
+
+  .steer-btn {
+    width: 62px;
+    height: 62px;
+    font-size: 1.45rem;
   }
 
   .pedal-gas {
@@ -135,18 +263,23 @@
   }
 
   .pedal-hb {
-    width: 46px;
-    height: 50px;
+    width: 48px;
+    height: 52px;
   }
 
   .speedo-wrap {
     width: 102px;
-    height: 60px;
-    bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+    height: 58px;
+    bottom: 0;
+  }
+
+  .speedo-svg {
+    width: 94px;
+    height: 54px;
   }
 
   .speedo-readout strong {
-    font-size: 1.2rem;
+    font-size: 1.15rem;
   }
 
   .home-hero {

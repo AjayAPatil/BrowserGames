@@ -7,11 +7,22 @@
   const canvas = document.getElementById("game-canvas");
   if (!canvas) return;
 
+  // Sync actual visible viewport height for Android installed PWA & mobile Chrome
+  function syncAppHeight() {
+    const vv = window.visualViewport;
+    const h = (vv && vv.height) ? vv.height : window.innerHeight;
+    if (h && h > 100) {
+      document.documentElement.style.setProperty("--app-height", `${Math.round(h)}px`);
+    }
+  }
+
   // Load persisted data & apply settings
+  syncAppHeight();
   const saved = window.RacingStorage.load();
   window.RacingAudio.setSettings(saved.settings);
   if (window.SensorControls) {
     window.SensorControls.setSensitivity(saved.settings.sensorSensitivity);
+    window.SensorControls.setDeadzone(saved.settings.sensorDeadzone || 3.0);
     window.SensorControls.setOffset(saved.settings.sensorOffset);
   }
 
@@ -112,7 +123,7 @@
       if (ui.getActiveScreen() === "hud") restartGame();
     }
   });
-  window.RacingControls.setSteerMode(saved.settings.steerMode === "sensor" ? "wheel" : saved.settings.steerMode);
+  window.RacingControls.setSteerMode(saved.settings.steerMode === "sensor" ? "buttons" : saved.settings.steerMode);
   window.RacingControls.setSensitivity(saved.settings.steerSensitivity);
 
   // Wire UI & start scenic background demo
@@ -122,23 +133,42 @@
   engine.startDemo();
   engine.startLoop();
 
-  // Sensor status listener for HUD fallback feedback
+  // If user previously chose tilt sensor, don't auto-prompt on load (requires user gesture)
+  // — switch gracefully to touch steering buttons until they tap Retry / enable Tilt.
+  if (saved.settings.steerMode === "sensor") {
+    ui.activateTouchButtonsFallback("Tilt steering needs your permission each session — touch buttons enabled. Tap Retry to re-enable.");
+  }
+
+  // Sensor status listener for HUD & Settings fallback feedback
   if (window.SensorControls) {
     window.SensorControls.setStatusListener((st) => {
-      const el = document.getElementById("sensor-hud-indicator");
-      if (el) el.textContent = st.enabled ? "Tilt Active" : "Wheel Active";
+      ui.handleSensorStatus(st);
     });
   }
 
-  // Responsive resize & orientation handling
+  // Responsive resize & orientation handling (covers Android PWA + Chrome bar transitions)
+  let resizeTimer = null;
   const handleResize = () => {
+    syncAppHeight();
     engine.resize();
     ui.checkOrientationHint();
   };
+  const scheduleResize = () => {
+    handleResize();
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(handleResize, 160);
+  };
   window.addEventListener("resize", handleResize);
-  window.addEventListener("orientationchange", () => setTimeout(handleResize, 120));
+  window.addEventListener("orientationchange", scheduleResize);
+  if (window.screen && window.screen.orientation && window.screen.orientation.addEventListener) {
+    window.screen.orientation.addEventListener("change", scheduleResize);
+  }
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", handleResize);
+    window.visualViewport.addEventListener("scroll", syncAppHeight);
+  }
 
-  // Auto-pause on tab hide to prevent runaway timers or audio
+  // Auto-pause on tab hide to prevent runaway timers, stuck controls, or audio
   document.addEventListener("visibilitychange", () => {
     if (document.hidden && ui.getActiveScreen() === "hud" && engine.getDebugState().mode === "playing") {
       pauseGame();
@@ -152,6 +182,7 @@
     getLevelCount: () => window.LevelSystem.TOTAL_LEVELS,
     getUnlockedLevel: () => window.RacingStorage.load().unlockedLevel,
     getSelectedVehicle: () => window.RacingStorage.load().selectedVehicle,
+    getSensorStatus: () => (window.SensorControls ? window.SensorControls.getStatus() : null),
     startLevel: (id) => startLevel(id)
   };
 

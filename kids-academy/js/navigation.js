@@ -19,6 +19,7 @@
     "number-match": { id: "screen-number-match", titleKey: "numberMatchTitle", showHeader: true, nav: "games" },
     "animal-friends": { id: "screen-animal-friends", titleKey: "animalFriendsTitle", showHeader: true, nav: "games" },
     "shape-world": { id: "screen-shape-world", titleKey: "shapeWorldTitle", showHeader: true, nav: "games" },
+    "memory-match": { id: "screen-memory-match", titleKey: "memoryMatchTitle", showHeader: true, nav: "games" },
     stages: { id: "screen-stages", titleKey: "stagesTitle", showHeader: true, nav: "home" },
     progress: { id: "screen-progress", titleKey: "myProgress", showHeader: true, nav: "progress" },
     settings: { id: "screen-settings", titleKey: "parentSettingsTitle", showHeader: true, nav: "settings" }
@@ -66,6 +67,9 @@
     }
     if (prev === "shape-world" && window.GPKA.shapeWorld && window.GPKA.shapeWorld.destroyTracer) {
       window.GPKA.shapeWorld.destroyTracer();
+    }
+    if (prev === "memory-match" && window.GPKA.memoryMatch && window.GPKA.memoryMatch.cleanup) {
+      window.GPKA.memoryMatch.cleanup();
     }
   }
 

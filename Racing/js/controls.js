@@ -93,6 +93,12 @@
     });
 
     bindEvent(global, "blur", resetAllInputs);
+    bindEvent(global, "pagehide", resetAllInputs);
+    if (document && document.addEventListener) {
+      bindEvent(document, "visibilitychange", () => {
+        if (document.hidden) resetAllInputs();
+      });
+    }
 
     // Virtual steering wheel multi-touch pointer drag
     if (wheelEl) {
@@ -133,6 +139,7 @@
       };
       bindEvent(wheelEl, "pointerup", endWheel);
       bindEvent(wheelEl, "pointercancel", endWheel);
+      bindEvent(wheelEl, "lostpointercapture", endWheel);
     }
 
     // Helper for hold-to-activate touch/mouse buttons (multi-touch safe!)
@@ -145,6 +152,7 @@
       };
 
       bindEvent(el, "pointerdown", (e) => {
+        if (e.pointerType === "mouse" && e.button !== 0) return;
         e.preventDefault();
         if (global.RacingAudio) global.RacingAudio.unlock();
         activeIds.add(e.pointerId);
@@ -158,10 +166,12 @@
       };
       bindEvent(el, "pointerup", release);
       bindEvent(el, "pointercancel", release);
-      bindEvent(el, "lostpointercapture", () => {
-        activeIds.clear();
+      bindEvent(el, "lostpointercapture", (e) => {
+        if (e && typeof e.pointerId === "number") activeIds.delete(e.pointerId);
+        else activeIds.clear();
         setOn();
       });
+      bindEvent(el, "contextmenu", (e) => e.preventDefault());
     };
 
     bindHold(elements.gasBtn, "gas");
@@ -260,7 +270,9 @@
       wheelValue: wheelAngleDeg / WHEEL_MAX_DEG,
       touchGas: touch.gas,
       touchBrake: touch.brake,
-      touchHandbrake: touch.handbrake
+      touchHandbrake: touch.handbrake,
+      touchLeft: touch.left,
+      touchRight: touch.right
     };
   }
 

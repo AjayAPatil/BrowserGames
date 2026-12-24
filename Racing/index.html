@@ -177,6 +177,13 @@
         </div>
       </div>
 
+      <!-- Non-blocking sensor status/fallback banner -->
+      <div id="sensor-fallback-banner" class="sensor-fallback-banner hidden" role="status" aria-live="polite">
+        <span id="sensor-fallback-text">Tilt unavailable — touch steering buttons enabled.</span>
+        <button type="button" id="btn-hud-sensor-retry" class="sensor-banner-btn">Retry</button>
+        <button type="button" id="btn-hud-sensor-dismiss" class="sensor-banner-btn ghost" aria-label="Dismiss sensor notice">&times;</button>
+      </div>
+
       <!-- Thin top progress bar -->
       <div class="hud-progress-track" aria-hidden="true">
         <div id="hud-progress-fill" class="hud-progress-fill"></div>
@@ -185,56 +192,62 @@
       <!-- 360° Loop thrill badge -->
       <div id="hud-loop-badge" class="loop-badge">360° LOOP!</div>
 
-      <!-- Speedometer Gauge (bottom-center) -->
-      <div class="speedo-wrap" aria-label="Speedometer">
-        <svg class="speedo-svg" viewBox="0 0 120 72" width="114" height="68" aria-hidden="true">
-          <path d="M 15 62 A 45 45 0 0 1 105 62" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="9" stroke-linecap="round"/>
-          <path id="speed-arc-fill" d="M 15 62 A 45 45 0 0 1 105 62" fill="none" stroke="#38bdf8" stroke-width="9" stroke-linecap="round" stroke-dasharray="141.4" stroke-dashoffset="141.4"/>
-        </svg>
-        <div class="speedo-readout">
-          <strong id="hud-speed" class="mono">0</strong>
-          <span id="hud-unit">km/h</span>
+      <!-- Bottom Driving Controls Dock (Speedometer sits cleanly above controls on narrow screens) -->
+      <div class="controls-dock">
+        <!-- Speedometer Gauge -->
+        <div class="speedo-wrap" aria-label="Speedometer">
+          <svg class="speedo-svg" viewBox="0 0 120 72" width="114" height="68" aria-hidden="true">
+            <path d="M 15 62 A 45 45 0 0 1 105 62" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="9" stroke-linecap="round"/>
+            <path id="speed-arc-fill" d="M 15 62 A 45 45 0 0 1 105 62" fill="none" stroke="#38bdf8" stroke-width="9" stroke-linecap="round" stroke-dasharray="141.4" stroke-dashoffset="141.4"/>
+          </svg>
+          <div class="speedo-readout">
+            <strong id="hud-speed" class="mono">0</strong>
+            <span id="hud-unit">km/h</span>
+          </div>
         </div>
-      </div>
 
-      <!-- Bottom Driving Controls -->
-      <div class="controls-layer">
-        <!-- Left: Virtual Steering Wheel OR Buttons -->
-        <div class="controls-left">
-          <div id="sensor-hud-indicator" class="sensor-chip hidden">Tilt Active</div>
-          <div id="steer-wheel-wrap" class="steering-wheel-wrap">
-            <div id="steering-wheel" class="steering-wheel" role="slider" aria-label="Steering Wheel" tabindex="0">
-              <svg viewBox="0 0 120 120" width="100%" height="100%" aria-hidden="true">
-                <circle cx="60" cy="60" r="50" fill="none" stroke="#1e293b" stroke-width="15"/>
-                <circle cx="60" cy="60" r="50" fill="none" stroke="#475569" stroke-width="10"/>
-                <path d="M 48 12 L 72 12 L 70 20 L 50 20 Z" fill="#ef4444"/>
-                <line x1="16" y1="60" x2="104" y2="60" stroke="#334155" stroke-width="11" stroke-linecap="round"/>
-                <line x1="60" y1="60" x2="60" y2="106" stroke="#334155" stroke-width="12" stroke-linecap="round"/>
-                <circle cx="60" cy="60" r="17" fill="#0f172a" stroke="#94a3b8" stroke-width="3"/>
-                <circle cx="60" cy="60" r="6" fill="#38bdf8"/>
-              </svg>
+        <!-- Bottom Driving Controls -->
+        <div class="controls-layer">
+          <!-- Left: Virtual Steering Wheel OR Buttons -->
+          <div class="controls-left">
+            <div id="sensor-hud-row" class="sensor-hud-row hidden">
+              <div id="sensor-hud-indicator" class="sensor-chip">Tilt Active</div>
+              <button type="button" id="btn-hud-calibrate" class="sensor-chip-btn" aria-label="Calibrate tilt center">Calibrate</button>
+            </div>
+            <div id="steer-wheel-wrap" class="steering-wheel-wrap">
+              <div id="steering-wheel" class="steering-wheel" role="slider" aria-label="Steering Wheel" tabindex="0">
+                <svg viewBox="0 0 120 120" width="100%" height="100%" aria-hidden="true">
+                  <circle cx="60" cy="60" r="50" fill="none" stroke="#1e293b" stroke-width="15"/>
+                  <circle cx="60" cy="60" r="50" fill="none" stroke="#475569" stroke-width="10"/>
+                  <path d="M 48 12 L 72 12 L 70 20 L 50 20 Z" fill="#ef4444"/>
+                  <line x1="16" y1="60" x2="104" y2="60" stroke="#334155" stroke-width="11" stroke-linecap="round"/>
+                  <line x1="60" y1="60" x2="60" y2="106" stroke="#334155" stroke-width="12" stroke-linecap="round"/>
+                  <circle cx="60" cy="60" r="17" fill="#0f172a" stroke="#94a3b8" stroke-width="3"/>
+                  <circle cx="60" cy="60" r="6" fill="#38bdf8"/>
+                </svg>
+              </div>
+            </div>
+
+            <div id="steer-btns-wrap" class="steer-btns-wrap hidden">
+              <button type="button" id="btn-steer-left" class="steer-btn" aria-label="Steer Left">&#9664;</button>
+              <button type="button" id="btn-steer-right" class="steer-btn" aria-label="Steer Right">&#9654;</button>
             </div>
           </div>
 
-          <div id="steer-btns-wrap" class="steer-btns-wrap hidden">
-            <button type="button" id="btn-steer-left" class="steer-btn" aria-label="Steer Left">&#9664;</button>
-            <button type="button" id="btn-steer-right" class="steer-btn" aria-label="Steer Right">&#9654;</button>
+          <!-- Right: Handbrake, Brake & Long-Press Accelerator Pedals -->
+          <div class="controls-right">
+            <button type="button" id="btn-handbrake" class="pedal-btn pedal-hb" aria-label="Handbrake">
+              <span>HB</span>
+            </button>
+            <button type="button" id="btn-brake" class="pedal-btn pedal-brake" aria-label="Brake">
+              <span class="pedal-icon">&#9632;</span>
+              <span>BRAKE</span>
+            </button>
+            <button type="button" id="btn-gas" class="pedal-btn pedal-gas" aria-label="Accelerate (Hold)">
+              <span class="pedal-icon">&#9650;</span>
+              <span>GAS</span>
+            </button>
           </div>
-        </div>
-
-        <!-- Right: Handbrake, Brake & Long-Press Accelerator Pedals -->
-        <div class="controls-right">
-          <button type="button" id="btn-handbrake" class="pedal-btn pedal-hb" aria-label="Handbrake">
-            <span>HB</span>
-          </button>
-          <button type="button" id="btn-brake" class="pedal-btn pedal-brake" aria-label="Brake">
-            <span class="pedal-icon">&#9632;</span>
-            <span>BRAKE</span>
-          </button>
-          <button type="button" id="btn-gas" class="pedal-btn pedal-gas" aria-label="Accelerate (Hold)">
-            <span class="pedal-icon">&#9650;</span>
-            <span>GAS</span>
-          </button>
         </div>
       </div>
     </section>
@@ -288,12 +301,20 @@
               <span>Motion Sensor Steering</span>
               <input type="checkbox" id="set-sensor-toggle">
             </label>
-            <p id="set-sensor-status" class="sensor-status">Off — virtual wheel ready as fallback.</p>
+            <p id="set-sensor-status" class="sensor-status">Off — touch controls ready as fallback.</p>
+            <p class="sensor-hint">Tip: Keep your phone straight before tapping Calibrate Tilt.</p>
             <label class="setting-row column">
               <span>Tilt Sensitivity: <strong id="set-sensor-sens-val">1.2×</strong></span>
               <input type="range" id="set-sensor-sens" min="0.5" max="2.5" step="0.1" value="1.2">
             </label>
-            <button type="button" id="btn-sensor-calibrate" class="btn btn-secondary btn-sm btn-full">Calibrate Center Position</button>
+            <label class="setting-row column">
+              <span>Tilt Dead Zone: <strong id="set-sensor-deadzone-val">3.0°</strong></span>
+              <input type="range" id="set-sensor-deadzone" min="1.0" max="8.0" step="0.5" value="3.0">
+            </label>
+            <div class="sensor-btn-row">
+              <button type="button" id="btn-sensor-calibrate" class="btn btn-secondary btn-sm">Calibrate Tilt</button>
+              <button type="button" id="btn-sensor-retry" class="btn btn-ghost btn-sm hidden">Retry Permission</button>
+            </div>
           </div>
 
           <label class="setting-row">

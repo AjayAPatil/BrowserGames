@@ -76,7 +76,12 @@
       hudSoundBtn: document.getElementById("btn-hud-sound"),
       steerWheelWrap: document.getElementById("steer-wheel-wrap"),
       steerBtnsWrap: document.getElementById("steer-btns-wrap"),
+      sensorHudRow: document.getElementById("sensor-hud-row"),
       sensorIndicator: document.getElementById("sensor-hud-indicator"),
+      btnHudCalibrate: document.getElementById("btn-hud-calibrate"),
+      sensorFallbackBanner: document.getElementById("sensor-fallback-banner"),
+      sensorFallbackText: document.getElementById("sensor-fallback-text"),
+      btnHudSensorRetry: document.getElementById("btn-hud-sensor-retry"),
       // Settings
       setSound: document.getElementById("set-sound"),
       setEngine: document.getElementById("set-engine"),
@@ -88,6 +93,9 @@
       setSensorStatus: document.getElementById("set-sensor-status"),
       setSensorSens: document.getElementById("set-sensor-sens"),
       setSensorSensVal: document.getElementById("set-sensor-sens-val"),
+      setSensorDeadzone: document.getElementById("set-sensor-deadzone"),
+      setSensorDeadzoneVal: document.getElementById("set-sensor-deadzone-val"),
+      btnSensorRetry: document.getElementById("btn-sensor-retry"),
       setMinimap: document.getElementById("set-minimap"),
       setUnits: document.getElementById("set-units"),
       setQuality: document.getElementById("set-quality"),
@@ -378,15 +386,90 @@
     function updateControlModeVisibility() {
       const s = global.RacingStorage.load().settings;
       const mode = s.steerMode || "wheel";
+      const sensorActive = mode === "sensor" && global.SensorControls && global.SensorControls.getStatus().enabled;
       if (els.steerWheelWrap) {
         els.steerWheelWrap.classList.toggle("hidden", mode === "buttons");
       }
       if (els.steerBtnsWrap) {
         els.steerBtnsWrap.classList.toggle("hidden", mode !== "buttons");
       }
-      if (els.sensorIndicator) {
-        els.sensorIndicator.classList.toggle("hidden", mode !== "sensor");
+      if (els.sensorHudRow) {
+        els.sensorHudRow.classList.toggle("hidden", !sensorActive);
       }
+      if (els.sensorIndicator) {
+        els.sensorIndicator.classList.toggle("hidden", !sensorActive);
+      }
+      if (els.btnHudCalibrate) {
+        els.btnHudCalibrate.classList.toggle("hidden", !sensorActive);
+      }
+    }
+
+    function showSensorFallbackBanner(message) {
+      if (!els.sensorFallbackBanner) return;
+      if (els.sensorFallbackText) {
+        els.sensorFallbackText.textContent = message || "Tilt unavailable — touch steering buttons enabled.";
+      }
+      els.sensorFallbackBanner.classList.remove("hidden");
+    }
+
+    function hideSensorFallbackBanner() {
+      if (els.sensorFallbackBanner) {
+        els.sensorFallbackBanner.classList.add("hidden");
+      }
+    }
+
+    function activateTouchButtonsFallback(message) {
+      global.RacingStorage.updateSettings({ steerMode: "buttons", sensorEnabled: false });
+      if (global.RacingControls) global.RacingControls.setSteerMode("buttons");
+      if (els.setSteerMode) els.setSteerMode.value = "buttons";
+      if (els.setSensorToggle) els.setSensorToggle.checked = false;
+      if (els.setSensorStatus) els.setSensorStatus.textContent = message;
+      if (els.btnSensorRetry) els.btnSensorRetry.classList.remove("hidden");
+      updateControlModeVisibility();
+      showSensorFallbackBanner(message);
+    }
+
+    function handleSensorStatus(st) {
+      if (els.setSensorStatus) {
+        els.setSensorStatus.textContent = st.statusText;
+      }
+      if (els.btnSensorRetry) {
+        const showRetry = st.fallbackRecommended || st.permissionDenied || st.permissionState === "no-readings";
+        els.btnSensorRetry.classList.toggle("hidden", !showRetry);
+      }
+      if (els.sensorIndicator) {
+        els.sensorIndicator.textContent = st.hasReading ? "Tilt Active" : "Tilt Waiting…";
+        els.sensorIndicator.classList.toggle("waiting", !st.hasReading);
+      }
+      if (st.fallbackRecommended && global.RacingStorage.load().settings.steerMode === "sensor") {
+        activateTouchButtonsFallback(st.statusText);
+      } else if (st.enabled && st.hasReading) {
+        hideSensorFallbackBanner();
+      }
+      updateControlModeVisibility();
+    }
+
+    async function requestTiltMode(isRetry) {
+      if (!global.SensorControls) {
+        activateTouchButtonsFallback("Tilt sensor is unavailable — touch steering buttons enabled.");
+        return { ok: false };
+      }
+      const res = isRetry
+        ? await global.SensorControls.retryPermission()
+        : await global.SensorControls.enable();
+      if (!res.ok) {
+        activateTouchButtonsFallback(res.message);
+        return res;
+      }
+      hideSensorFallbackBanner();
+      global.RacingStorage.updateSettings({ steerMode: "sensor", sensorEnabled: true });
+      if (global.RacingControls) global.RacingControls.setSteerMode("sensor");
+      if (els.setSteerMode) els.setSteerMode.value = "sensor";
+      if (els.setSensorToggle) els.setSensorToggle.checked = true;
+      if (els.setSensorStatus) els.setSensorStatus.textContent = res.message;
+      if (els.btnSensorRetry) els.btnSensorRetry.classList.add("hidden");
+      updateControlModeVisibility();
+      return res;
     }
 
     function populateSettingsForm() {
@@ -400,15 +483,21 @@
       if (els.setSensorToggle) els.setSensorToggle.checked = s.sensorEnabled;
       if (els.setSensorSens) els.setSensorSens.value = String(s.sensorSensitivity);
       if (els.setSensorSensVal) els.setSensorSensVal.textContent = `${s.sensorSensitivity.toFixed(1)}×`;
+      if (els.setSensorDeadzone) els.setSensorDeadzone.value = String(s.sensorDeadzone || 3.0);
+      if (els.setSensorDeadzoneVal) els.setSensorDeadzoneVal.textContent = `${(s.sensorDeadzone || 3.0).toFixed(1)}°`;
       if (els.setMinimap) els.setMinimap.checked = s.showMinimap;
       if (els.setUnits) els.setUnits.value = s.units;
       if (els.setQuality) els.setQuality.value = s.graphicsQuality;
 
-      if (els.setSensorStatus && global.SensorControls) {
+      if (global.SensorControls) {
         const st = global.SensorControls.getStatus();
-        els.setSensorStatus.textContent = st.supported
-          ? st.statusText
-          : "Motion sensors not supported on this device — virtual wheel fallback ready.";
+        if (els.setSensorStatus) {
+          els.setSensorStatus.textContent = st.statusText;
+        }
+        if (els.btnSensorRetry) {
+          const showRetry = st.fallbackRecommended || st.permissionDenied || st.permissionState === "no-readings";
+          els.btnSensorRetry.classList.toggle("hidden", !showRetry);
+        }
       }
     }
 
@@ -480,7 +569,9 @@
       on("btn-pause-steer-cycle", () => {
         const cur = global.RacingStorage.load().settings.steerMode;
         const next = cur === "wheel" ? "buttons" : "wheel";
-        global.RacingStorage.updateSettings({ steerMode: next });
+        if (global.SensorControls) global.SensorControls.disable();
+        hideSensorFallbackBanner();
+        global.RacingStorage.updateSettings({ steerMode: next, sensorEnabled: false });
         if (global.RacingControls) global.RacingControls.setSteerMode(next);
         updateControlModeVisibility();
       });
@@ -508,10 +599,32 @@
       });
       on("btn-sensor-calibrate", () => {
         if (global.SensorControls) {
-          const offset = global.SensorControls.calibrate();
-          global.RacingStorage.updateSettings({ sensorOffset: offset });
-          if (els.setSensorStatus) els.setSensorStatus.textContent = "Calibrated to current tilt!";
+          const result = global.SensorControls.calibrate();
+          if (result.ok) {
+            global.RacingStorage.updateSettings({ sensorOffset: result.offset });
+          }
+          if (els.setSensorStatus) els.setSensorStatus.textContent = result.message;
         }
+      });
+      on("btn-sensor-retry", async () => {
+        await requestTiltMode(true);
+      });
+      on("btn-hud-calibrate", () => {
+        if (global.SensorControls) {
+          const result = global.SensorControls.calibrate();
+          if (result.ok) {
+            global.RacingStorage.updateSettings({ sensorOffset: result.offset });
+            if (els.sensorIndicator) els.sensorIndicator.textContent = "Calibrated!";
+          } else {
+            showSensorFallbackBanner(result.message);
+          }
+        }
+      });
+      on("btn-hud-sensor-retry", async () => {
+        await requestTiltMode(true);
+      });
+      on("btn-hud-sensor-dismiss", () => {
+        hideSensorFallbackBanner();
       });
       on("btn-reset-progress", () => {
         if (global.confirm("Reset all unlocked levels, best times, and stars?")) {
@@ -550,25 +663,16 @@
       if (els.setSteerMode) {
         els.setSteerMode.addEventListener("change", async () => {
           const chosen = els.setSteerMode.value;
-          if (chosen === "sensor" && global.SensorControls) {
-            const res = await global.SensorControls.enable();
-            if (!res.ok) {
-              els.setSteerMode.value = "wheel";
-              global.RacingStorage.updateSettings({ steerMode: "wheel", sensorEnabled: false });
-              if (els.setSensorToggle) els.setSensorToggle.checked = false;
-              if (els.setSensorStatus) els.setSensorStatus.textContent = res.message;
-              if (global.RacingControls) global.RacingControls.setSteerMode("wheel");
-              updateControlModeVisibility();
-              return;
-            }
-            if (els.setSensorToggle) els.setSensorToggle.checked = true;
-            global.RacingStorage.updateSettings({ steerMode: "sensor", sensorEnabled: true });
-          } else {
-            if (global.SensorControls) global.SensorControls.disable();
-            if (els.setSensorToggle) els.setSensorToggle.checked = false;
-            global.RacingStorage.updateSettings({ steerMode: chosen, sensorEnabled: false });
+          if (chosen === "sensor") {
+            await requestTiltMode(false);
+            return;
           }
-          if (global.RacingControls) global.RacingControls.setSteerMode(els.setSteerMode.value);
+          if (global.SensorControls) global.SensorControls.disable();
+          if (els.setSensorToggle) els.setSensorToggle.checked = false;
+          if (els.btnSensorRetry) els.btnSensorRetry.classList.add("hidden");
+          hideSensorFallbackBanner();
+          global.RacingStorage.updateSettings({ steerMode: chosen, sensorEnabled: false });
+          if (global.RacingControls) global.RacingControls.setSteerMode(chosen);
           updateControlModeVisibility();
         });
       }
@@ -583,27 +687,16 @@
       if (els.setSensorToggle) {
         els.setSensorToggle.addEventListener("change", async () => {
           if (els.setSensorToggle.checked) {
-            const res = await global.SensorControls.enable();
-            if (!res.ok) {
-              els.setSensorToggle.checked = false;
-              if (els.setSensorStatus) els.setSensorStatus.textContent = res.message;
-              global.RacingStorage.updateSettings({ sensorEnabled: false, steerMode: "wheel" });
-              if (els.setSteerMode) els.setSteerMode.value = "wheel";
-              if (global.RacingControls) global.RacingControls.setSteerMode("wheel");
-              updateControlModeVisibility();
-              return;
-            }
-            global.RacingStorage.updateSettings({ sensorEnabled: true, steerMode: "sensor" });
-            if (els.setSteerMode) els.setSteerMode.value = "sensor";
-            if (global.RacingControls) global.RacingControls.setSteerMode("sensor");
-            if (els.setSensorStatus) els.setSensorStatus.textContent = "Tilt steering active!";
-          } else {
-            global.SensorControls.disable();
-            global.RacingStorage.updateSettings({ sensorEnabled: false, steerMode: "wheel" });
-            if (els.setSteerMode) els.setSteerMode.value = "wheel";
-            if (global.RacingControls) global.RacingControls.setSteerMode("wheel");
-            if (els.setSensorStatus) els.setSensorStatus.textContent = "Off — virtual wheel active.";
+            await requestTiltMode(false);
+            return;
           }
+          if (global.SensorControls) global.SensorControls.disable();
+          hideSensorFallbackBanner();
+          if (els.btnSensorRetry) els.btnSensorRetry.classList.add("hidden");
+          global.RacingStorage.updateSettings({ sensorEnabled: false, steerMode: "buttons" });
+          if (els.setSteerMode) els.setSteerMode.value = "buttons";
+          if (global.RacingControls) global.RacingControls.setSteerMode("buttons");
+          if (els.setSensorStatus) els.setSensorStatus.textContent = "Off — touch steering buttons active.";
           updateControlModeVisibility();
         });
       }
@@ -613,6 +706,14 @@
           if (els.setSensorSensVal) els.setSensorSensVal.textContent = `${v.toFixed(1)}×`;
           global.RacingStorage.updateSettings({ sensorSensitivity: v });
           if (global.SensorControls) global.SensorControls.setSensitivity(v);
+        });
+      }
+      if (els.setSensorDeadzone) {
+        els.setSensorDeadzone.addEventListener("input", () => {
+          const v = parseFloat(els.setSensorDeadzone.value);
+          if (els.setSensorDeadzoneVal) els.setSensorDeadzoneVal.textContent = `${v.toFixed(1)}°`;
+          global.RacingStorage.updateSettings({ sensorDeadzone: v });
+          if (global.SensorControls) global.SensorControls.setDeadzone(v);
         });
       }
       if (els.setMinimap) {
@@ -652,6 +753,9 @@
       updateControlModeVisibility,
       showCompleteModal,
       checkOrientationHint,
+      handleSensorStatus,
+      activateTouchButtonsFallback,
+      requestTiltMode,
       getActiveScreen: () => activeScreen
     };
   }

@@ -81,8 +81,22 @@
   }
 
   .mini-games-grid {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
+  }
+
+  .mm-grid-medium {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    max-width: 640px;
+  }
+
+  .mm-grid-advanced {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    max-width: 660px;
+  }
+
+  .mm-grid-easy {
+    max-width: 420px;
   }
 
   .game-tile {
@@ -141,6 +155,14 @@
   }
 }
 
+/* Desktop wide row for all 6 mini games */
+@media (min-width: 960px) {
+  .mini-games-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
+
 /* Short landscape screens (height <= 520px) */
 @media (max-height: 520px) {
   .page-subtitle,
@@ -187,5 +209,14 @@
     min-height: 30px;
     flex-direction: row;
     gap: 4px;
+  }
+
+  .mm-card {
+    aspect-ratio: 1 / 1;
+    min-height: 72px;
+  }
+
+  .mm-front-icon {
+    display: none;
   }
 }

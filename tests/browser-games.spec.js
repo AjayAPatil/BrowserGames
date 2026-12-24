@@ -650,9 +650,241 @@ test.describe("Gameplay state verification", () => {
     expect(pageErrors).toEqual([]);
     expect(failedRequests).toEqual([]);
   });
+
+  test("Racing: tilt sensor permission denied falls back to touch buttons with retry option", async ({ page }) => {
+    const { pageErrors, failedRequests } = attachErrorWatchers(page);
+    await page.addInitScript(() => {
+      class MockDeviceOrientationEvent extends Event {
+        constructor(type, init = {}) {
+          super(type);
+          this.beta = init.beta ?? null;
+          this.gamma = init.gamma ?? null;
+        }
+        static async requestPermission() {
+          return "denied";
+        }
+      }
+      window.DeviceOrientationEvent = MockDeviceOrientationEvent;
+    });
+
+    await page.goto("Racing/index.html", { waitUntil: "networkidle" });
+    await page.click("#btn-home-play");
+    await page.click("#btn-hud-pause");
+    await page.click("#btn-pause-settings");
+    await page.selectOption("#set-steer-mode", "sensor");
+    await page.waitForTimeout(100);
+
+    const status = await page.evaluate(() => window.__GPRACING__.getSensorStatus());
+    expect(status.permissionState).toBe("denied");
+    expect(status.enabled).toBe(false);
+    expect(status.fallbackRecommended).toBe(true);
+    await expect(page.locator("#btn-sensor-retry")).toBeVisible();
+
+    await page.click("#btn-settings-close");
+    await page.click("#btn-pause-resume");
+    await expect(page.locator("#steer-btns-wrap")).toBeVisible();
+    await expect(page.locator("#sensor-fallback-banner")).toBeVisible();
+    expect(pageErrors).toEqual([]);
+    expect(failedRequests).toEqual([]);
+  });
+
+  test("Racing: tilt sensor granted receives readings, smooths steering, and calibrates center", async ({ page }) => {
+    const { pageErrors } = attachErrorWatchers(page);
+    await page.addInitScript(() => {
+      class MockDeviceOrientationEvent extends Event {
+        constructor(type, init = {}) {
+          super(type);
+          this.beta = init.beta ?? null;
+          this.gamma = init.gamma ?? null;
+        }
+        static async requestPermission() {
+          return "granted";
+        }
+      }
+      window.DeviceOrientationEvent = MockDeviceOrientationEvent;
+    });
+
+    await page.goto("Racing/index.html", { waitUntil: "networkidle" });
+    await page.click("#btn-home-play");
+    await page.click("#btn-hud-pause");
+    await page.click("#btn-pause-settings");
+    await page.selectOption("#set-steer-mode", "sensor");
+    await page.waitForTimeout(100);
+
+    // Emit neutral tilted reading (10°) and calibrate
+    await page.evaluate(() => {
+      window.dispatchEvent(new window.DeviceOrientationEvent("deviceorientation", { gamma: 10, beta: 0 }));
+    });
+    await page.click("#btn-sensor-calibrate");
+    const afterCal = await page.evaluate(() => window.__GPRACING__.getSensorStatus());
+    expect(afterCal.calibratedOffset).toBeCloseTo(10, 1);
+    expect(afterCal.steerValue).toBeCloseTo(0, 2);
+
+    // Emit stronger right tilt relative to calibrated center
+    await page.evaluate(() => {
+      for (let i = 0; i < 12; i++) {
+        window.dispatchEvent(new window.DeviceOrientationEvent("deviceorientation", { gamma: 28, beta: 0 }));
+      }
+    });
+    const afterTilt = await page.evaluate(() => window.__GPRACING__.getSensorStatus());
+    expect(afterTilt.steerValue).toBeGreaterThan(0.25);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test("Racing: missing tilt sensor API and no-readings fallback cleanly to touch buttons", async ({ page }) => {
+    const { pageErrors } = attachErrorWatchers(page);
+    await page.addInitScript(() => {
+      delete window.DeviceOrientationEvent;
+    });
+
+    await page.goto("Racing/index.html", { waitUntil: "networkidle" });
+    await page.click("#btn-home-settings");
+    await page.selectOption("#set-steer-mode", "sensor");
+    await page.waitForTimeout(100);
+
+    const status = await page.evaluate(() => window.__GPRACING__.getSensorStatus());
+    expect(status.supported).toBe(false);
+    expect(status.permissionState).toBe("unsupported");
+    expect(status.fallbackRecommended).toBe(true);
+    await page.click("#btn-settings-close");
+    await page.click("#btn-home-play");
+    await expect(page.locator("#steer-btns-wrap")).toBeVisible();
+    await expect(page.locator("#sensor-fallback-banner")).toBeVisible();
+    expect(pageErrors).toEqual([]);
+  });
+
+  test("Racing: bottom controls stay visible on short viewports & orientation change", async ({ page }) => {
+    const { pageErrors } = attachErrorWatchers(page);
+    for (const vp of [{ width: 360, height: 560 }, { width: 740, height: 360 }]) {
+      await page.setViewportSize(vp);
+      await page.goto("Racing/index.html", { waitUntil: "networkidle" });
+      await page.click("#btn-home-play");
+      await page.waitForTimeout(120);
+
+      for (const sel of ["#steering-wheel", "#btn-gas", "#btn-brake", "#btn-handbrake"]) {
+        const box = await page.locator(sel).boundingBox();
+        expect(box, `${sel} missing at ${vp.width}x${vp.height}`).not.toBeNull();
+        expect(box.y, `${sel} top clipped at ${vp.width}x${vp.height}`).toBeGreaterThanOrEqual(0);
+        expect(box.y + box.height, `${sel} bottom clipped at ${vp.width}x${vp.height}`).toBeLessThanOrEqual(vp.height + 1);
+        expect(box.x + box.width, `${sel} right clipped at ${vp.width}x${vp.height}`).toBeLessThanOrEqual(vp.width + 1);
+        expect(box.height, `${sel} too small`).toBeGreaterThanOrEqual(44);
+      }
+    }
+    expect(pageErrors).toEqual([]);
+  });
+
+  test("Kids Academy Memory Match: categories, difficulties, ID matching, speech cancel & Marathi mode", async ({ page }) => {
+    const { pageErrors, failedRequests } = attachErrorWatchers(page);
+    await page.addInitScript(() => {
+      const log = { cancels: 0, speaks: [] };
+      window.__TTS_LOG__ = log;
+      const mockVoices = [
+        { name: "Indian English", lang: "en-IN", localService: true },
+        { name: "Marathi India", lang: "mr-IN", localService: true }
+      ];
+      Object.defineProperty(window, "speechSynthesis", {
+        configurable: true,
+        value: {
+          getVoices: () => mockVoices,
+          onvoiceschanged: null,
+          cancel: () => { log.cancels += 1; },
+          speak: (utt) => { log.speaks.push({ text: utt.text, lang: utt.lang }); }
+        }
+      });
+      window.SpeechSynthesisUtterance = function (text) {
+        this.text = text;
+        this.lang = "";
+        this.voice = null;
+        this.rate = 1;
+        this.pitch = 1;
+      };
+    });
+
+    await page.goto("kids-academy/index.html", { waitUntil: "networkidle" });
+    await page.click("#btn-start-learning");
+    await expect(page.locator("#screen-home")).toHaveClass(/active/);
+
+    // Launch new Memory Match mini-game
+    await page.click('[data-go="memory-match"]');
+    await expect(page.locator("#screen-memory-match")).toHaveClass(/active/);
+    await expect(page.locator("#mm-card-grid .mm-card")).toHaveCount(4);
+
+    // Verify difficulties: Medium = 8, Advanced = 12, back to Easy = 4
+    await page.click('[data-mm-diff="medium"]');
+    await expect(page.locator("#mm-card-grid .mm-card")).toHaveCount(8);
+    await page.click('[data-mm-diff="advanced"]');
+    await expect(page.locator("#mm-card-grid .mm-card")).toHaveCount(12);
+    await page.click('[data-mm-diff="easy"]');
+    await expect(page.locator("#mm-card-grid .mm-card")).toHaveCount(4);
+
+    // Verify rapid taps trigger cancel before each speak (no overlap) and match all pairs by ID
+    const matchAll = async () => {
+      const state = await page.evaluate(() => window.GPKA.memoryMatch.getDebugState());
+      const groups = {};
+      state.deck.forEach((c, idx) => {
+        groups[c.matchId] = groups[c.matchId] || [];
+        groups[c.matchId].push(idx);
+      });
+      for (const pair of Object.values(groups)) {
+        await page.click(`[data-mm-idx="${pair[0]}"]`);
+        await page.click(`[data-mm-idx="${pair[1]}"]`);
+      }
+    };
+
+    await matchAll();
+    const ttsEn = await page.evaluate(() => window.__TTS_LOG__);
+    expect(ttsEn.speaks.length).toBeGreaterThanOrEqual(4);
+    expect(ttsEn.cancels).toBeGreaterThanOrEqual(4);
+    expect(ttsEn.speaks[0].lang).toBe("en-IN");
+    await expect(page.locator("#mm-win-banner")).toBeVisible();
+
+    // Switch to Marathi Alphabet mode and verify mr-IN pronunciation
+    await page.evaluate(() => { window.__TTS_LOG__.speaks.length = 0; window.__TTS_LOG__.cancels = 0; });
+    await page.click('[data-mm-cat="marathi"]');
+    await page.click('[data-mm-idx="0"]');
+    const ttsMr = await page.evaluate(() => window.__TTS_LOG__);
+    expect(ttsMr.speaks.length).toBeGreaterThanOrEqual(1);
+    expect(ttsMr.speaks[0].lang).toBe("mr-IN");
+
+    // Numbers 0-20 mode & Sound OFF check
+    await page.click('[data-mm-cat="numbers"]');
+    await expect(page.locator("#mm-card-grid .mm-card")).toHaveCount(4);
+    await page.click("#mm-sound-btn");
+    const countBeforeOff = await page.evaluate(() => window.__TTS_LOG__.speaks.length);
+    await page.click('[data-mm-idx="0"]');
+    const countAfterOff = await page.evaluate(() => window.__TTS_LOG__.speaks.length);
+    expect(countAfterOff).toBe(countBeforeOff);
+
+    // Horizontal overflow check
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(2);
+
+    // Back returns to Home cleanly
+    await page.click("#mm-home-btn");
+    await expect(page.locator("#screen-home")).toHaveClass(/active/);
+
+    expect(pageErrors).toEqual([]);
+    expect(failedRequests).toEqual([]);
+  });
 });
 
 test.describe("PWA & Offline Launch", () => {
+  test("Kids Academy registers service worker with Memory Match cached and launches offline", async ({ page, context }) => {
+    await page.goto("kids-academy/index.html", { waitUntil: "networkidle" });
+    const swReady = await page.evaluate(async () => {
+      if (!("serviceWorker" in navigator)) return false;
+      const reg = await navigator.serviceWorker.ready;
+      return Boolean(reg && reg.active);
+    });
+    expect(swReady).toBeTruthy();
+
+    await context.setOffline(true);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.click("#btn-start-learning");
+    await page.click('[data-go="memory-match"]');
+    await expect(page.locator("#mm-card-grid .mm-card")).toHaveCount(4);
+    await context.setOffline(false);
+  });
   test("root hub registers service worker and loads offline", async ({ page, context }) => {
     await page.goto("index.html", { waitUntil: "networkidle" });
     const swReady = await page.evaluate(async () => {

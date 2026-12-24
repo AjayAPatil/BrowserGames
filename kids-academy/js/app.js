@@ -254,6 +254,7 @@
         <div class="stage-metrics" style="flex-wrap:wrap">
           <div class="stage-metric-pill">🎈 ${t("balloonsTitle")}: ${state.balloonScore || 0}</div>
           <div class="stage-metric-pill">🔢 ${t("numberMatchTitle")}: ${state.numberMatchScore || 0}</div>
+          <div class="stage-metric-pill">🃏 ${t("memoryMatchTitle")}: ${state.memoryMatchWins || 0}</div>
         </div>
       </div>
 
@@ -416,7 +417,8 @@
       "tile-balloons-art": "rainbow",
       "tile-match-art": "star",
       "tile-animals-art": "cow",
-      "tile-shapes-art": "shape_heart"
+      "tile-shapes-art": "shape_heart",
+      "tile-memory-art": "memory_match"
     };
     Object.keys(map).forEach((id) => {
       const el = document.getElementById(id);
@@ -461,6 +463,7 @@
       else if (cur === "number-match" && window.GPKA.numberMatch) window.GPKA.numberMatch.updateLang();
       else if (cur === "animal-friends" && window.GPKA.animalFriends) window.GPKA.animalFriends.updateLang();
       else if (cur === "shape-world" && window.GPKA.shapeWorld) window.GPKA.shapeWorld.updateLang();
+      else if (cur === "memory-match" && window.GPKA.memoryMatch) window.GPKA.memoryMatch.updateLang();
       else window.GPKA.nav.refreshCurrent();
       syncOpenParentModalLang();
     });

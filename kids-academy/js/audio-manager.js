@@ -65,6 +65,69 @@
     }
   }
 
+  function stopSpeech() {
+    stopActiveVoice();
+    if ("speechSynthesis" in window) {
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+    }
+  }
+
+  function getAvailableVoices() {
+    if (cachedVoices.length) return cachedVoices;
+    if (!("speechSynthesis" in window)) return [];
+    try {
+      const v = window.speechSynthesis.getVoices() || [];
+      if (v.length) cachedVoices = v;
+      return v;
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function pickBestVoice(voices, langCode) {
+    if (!voices || !voices.length) return { voice: null, exactMatch: false, isFallback: false };
+    const normalized = (langCode || "en-IN").toLowerCase();
+    const prefix = normalized.split("-")[0];
+
+    // 1. Exact locale match (local voice preferred first)
+    let v = voices.find((it) => it.localService && (it.lang || "").toLowerCase() === normalized);
+    if (!v) v = voices.find((it) => (it.lang || "").toLowerCase() === normalized);
+    if (v) return { voice: v, exactMatch: true, isFallback: false };
+
+    // 2. Same language prefix (e.g. mr-*, en-GB, en-US)
+    v = voices.find((it) => it.localService && (it.lang || "").toLowerCase().startsWith(prefix));
+    if (!v) v = voices.find((it) => (it.lang || "").toLowerCase().startsWith(prefix));
+    if (v) return { voice: v, exactMatch: prefix === "mr", isFallback: prefix !== "mr" && normalized === "en-in" };
+
+    // 3. For Marathi, fall back gracefully to Hindi (Devanagari script) if available
+    if (prefix === "mr") {
+      v = voices.find((it) => it.localService && (it.lang || "").toLowerCase().startsWith("hi-in"));
+      if (!v) v = voices.find((it) => (it.lang || "").toLowerCase().startsWith("hi"));
+      if (v) return { voice: v, exactMatch: false, isFallback: true };
+    }
+
+    return { voice: null, exactMatch: false, isFallback: false };
+  }
+
+  function getVoiceInfo(langCode) {
+    if (!("speechSynthesis" in window)) {
+      return { supported: false, loaded: true, exactMatch: false, isFallback: false, matchedLang: "", voiceName: "" };
+    }
+    const voices = getAvailableVoices();
+    if (!voices.length) {
+      return { supported: true, loaded: false, exactMatch: false, isFallback: false, matchedLang: "", voiceName: "" };
+    }
+    const picked = pickBestVoice(voices, langCode);
+    return {
+      supported: true,
+      loaded: true,
+      exactMatch: picked.exactMatch,
+      isFallback: picked.isFallback,
+      matchedLang: picked.voice ? (picked.voice.lang || "") : "",
+      voiceName: picked.voice ? (picked.voice.name || "") : ""
+    };
+  }
+
   function ensureContext() {
     if (!audioCtx) {
       const AC = window.AudioContext || window.webkitAudioContext;
@@ -250,38 +313,52 @@
     }
   }
 
-  function speakLocalTTS(text, langCode) {
+  function speakLocalTTS(text, langCode, opts) {
     lastSpoken = { text, lang: langCode };
     if (!("speechSynthesis" in window)) {
-      synthFallback("pop");
-      return;
+      if (!opts || !opts.silentFallback) synthFallback("pop");
+      return false;
     }
     try {
-      stopActiveVoice();
-      window.speechSynthesis.cancel();
-      const voices = cachedVoices.length ? cachedVoices : (window.speechSynthesis.getVoices() || []);
-      if (voices.length && !cachedVoices.length) cachedVoices = voices;
-      const prefix = langCode.split("-")[0].toLowerCase();
-      let match = voices.find((v) => v.localService && v.lang.toLowerCase().startsWith(prefix));
-      if (!match) match = voices.find((v) => v.lang.toLowerCase().startsWith(prefix));
-      if (!match && prefix === "mr") {
-        match = voices.find((v) => v.lang.toLowerCase().startsWith("hi"));
+      stopSpeech();
+      const voices = getAvailableVoices();
+      const picked = pickBestVoice(voices, langCode);
+      const prefix = (langCode || "en-IN").split("-")[0].toLowerCase();
+      if (!opts || !opts.noChime) {
+        synthTone(prefix === "mr" ? 659.25 : 587.33, 0.11, "sine", 0.08);
       }
-      synthTone(prefix === "mr" ? 659.25 : 587.33, 0.11, "sine", 0.08);
-      if (voices.length > 0 && !match) return;
+      if (voices.length > 0 && !picked.voice) return false;
       const utt = new SpeechSynthesisUtterance(text);
-      if (match) {
-        utt.voice = match;
-        utt.lang = match.lang || langCode;
+      if (picked.voice) {
+        utt.voice = picked.voice;
+        utt.lang = picked.voice.lang || langCode;
       } else {
         utt.lang = langCode;
       }
-      utt.rate = 0.85;
-      utt.pitch = 1.08;
+      utt.rate = (opts && typeof opts.rate === "number") ? opts.rate : 0.85;
+      utt.pitch = (opts && typeof opts.pitch === "number") ? opts.pitch : 1.05;
       window.speechSynthesis.speak(utt);
+      return true;
     } catch (e) {
-      synthFallback("pop");
+      if (!opts || !opts.silentFallback) synthFallback("pop");
+      return false;
     }
+  }
+
+  function speakMemoryCard(payload) {
+    if (!payload || !payload.text) return;
+    lastSpoken = { text: payload.text, lang: payload.lang || "en-IN" };
+    if (!isSoundOn()) return;
+    ensureContext();
+    // Always cancel any existing speech or audio first to avoid overlap during rapid taps
+    stopSpeech();
+    const langCode = payload.lang || "en-IN";
+    if (payload.audioFolder && payload.audioFile) {
+      if (tryLocalVoiceFile(payload.audioFolder, payload.audioFile, () => speakLocalTTS(payload.text, langCode, { noChime: true, silentFallback: true }))) {
+        return;
+      }
+    }
+    speakLocalTTS(payload.text, langCode, { noChime: true, silentFallback: true });
   }
 
   function repeatLast(btnEl) {
@@ -300,8 +377,8 @@
     if (!isSoundOn()) return;
     ensureContext();
     const file = `letter-${item.audioEn}.mp3`;
-    if (!tryLocalVoiceFile("english", file, () => speakLocalTTS(`${item.letter}`, "en-US"))) {
-      speakLocalTTS(`${item.letter}`, "en-US");
+    if (!tryLocalVoiceFile("english", file, () => speakLocalTTS(`${item.letter}`, "en-IN"))) {
+      speakLocalTTS(`${item.letter}`, "en-IN");
     }
   }
 
@@ -310,8 +387,8 @@
     if (!isSoundOn()) return;
     ensureContext();
     const file = `word-${item.audioWord}.mp3`;
-    if (!tryLocalVoiceFile("english", file, () => speakLocalTTS(`${item.letter} for ${item.word}`, "en-US"))) {
-      speakLocalTTS(`${item.letter} for ${item.word}`, "en-US");
+    if (!tryLocalVoiceFile("english", file, () => speakLocalTTS(`${item.letter} for ${item.word}`, "en-IN"))) {
+      speakLocalTTS(`${item.letter} for ${item.word}`, "en-IN");
     }
   }
 
@@ -340,8 +417,8 @@
     if (!isSoundOn()) return;
     ensureContext();
     const file = `num-${item.value}.mp3`;
-    if (!tryLocalVoiceFile("english", file, () => speakLocalTTS(item.en, "en-US"))) {
-      speakLocalTTS(item.en, "en-US");
+    if (!tryLocalVoiceFile("english", file, () => speakLocalTTS(item.en, "en-IN"))) {
+      speakLocalTTS(item.en, "en-IN");
     }
   }
 
@@ -359,7 +436,7 @@
     pulseButton(btnEl);
     if (!isSoundOn()) return;
     ensureContext();
-    const code = lang === "mr" ? "mr-IN" : "en-US";
+    const code = lang === "mr" ? "mr-IN" : "en-IN";
     speakLocalTTS(text, code);
   }
 
@@ -412,8 +489,11 @@
     speakNumberEn,
     speakNumberMr,
     speakPhrase,
+    speakMemoryCard,
+    stopSpeech,
     repeatLast,
     hasMarathiVoice,
+    getVoiceInfo,
     syncMusic,
     unlockAudio: ensureContext
   };

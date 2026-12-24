@@ -45,6 +45,7 @@
       shapesPlayed: 0,
       balloonScore: 0,
       numberMatchScore: 0,
+      memoryMatchWins: 0,
       stagesPassed: {},      // { "1": true }
       stickers: {}           // { apple_hero: true }
     };
@@ -90,6 +91,7 @@
       shapesPlayed: safeNonNegInt(parsed.shapesPlayed, 0),
       balloonScore: safeNonNegInt(parsed.balloonScore, 0),
       numberMatchScore: safeNonNegInt(parsed.numberMatchScore, 0),
+      memoryMatchWins: safeNonNegInt(parsed.memoryMatchWins, 0),
       stagesPassed: isPlainObject(parsed.stagesPassed) ? parsed.stagesPassed : {},
       stickers: isPlainObject(parsed.stickers) ? parsed.stickers : {}
     };
@@ -395,6 +397,15 @@
     return newly;
   }
 
+  function addMemoryMatchWin() {
+    touchStreak();
+    state.memoryMatchWins = safeNonNegInt(state.memoryMatchWins, 0) + 1;
+    state.stars += 1;
+    const newly = checkStickers();
+    save();
+    return newly;
+  }
+
   function passStage(stageId) {
     touchStreak();
     const key = String(stageId);
@@ -466,6 +477,7 @@
     markShape,
     addBalloonScore,
     addNumberMatchScore,
+    addMemoryMatchWin,
     passStage,
     isStageUnlocked,
     getStageProgress,

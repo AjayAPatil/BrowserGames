@@ -21,6 +21,7 @@
       steerSensitivity: 1.0,
       sensorEnabled: false,
       sensorSensitivity: 1.2,
+      sensorDeadzone: 3.0,
       sensorOffset: 0,
       showMinimap: true,
       units: "kmh", // "kmh" | "mph"
@@ -81,6 +82,7 @@
       out.settings.steerSensitivity = clampNumber(s.steerSensitivity, 0.4, 2.0, 1.0);
       if (typeof s.sensorEnabled === "boolean") out.settings.sensorEnabled = s.sensorEnabled;
       out.settings.sensorSensitivity = clampNumber(s.sensorSensitivity, 0.5, 2.5, 1.2);
+      out.settings.sensorDeadzone = clampNumber(s.sensorDeadzone, 0.5, 10, 3.0);
       out.settings.sensorOffset = clampNumber(s.sensorOffset, -45, 45, 0);
       if (typeof s.showMinimap === "boolean") out.settings.showMinimap = s.showMinimap;
       if (s.units === "kmh" || s.units === "mph") out.settings.units = s.units;

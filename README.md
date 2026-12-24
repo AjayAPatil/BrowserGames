@@ -16,6 +16,7 @@ Zero-dependency graph-paper browser games you can play directly in the browser o
 | **Vehicle Parking** | `./vehicle-parking/` | Driving | Desktop • Mobile Landscape • Offline PWA | [Play Vehicle Parking](https://ajayapatil.github.io/BrowserGames/vehicle-parking/) |
 | **Tractor Trolley Parking** | `./Tractor-Trolley-Parking/` | Driving | Desktop • Mobile Landscape • Offline PWA | [Play Tractor Trolley Parking](https://ajayapatil.github.io/BrowserGames/Tractor-Trolley-Parking/) |
 | **Graph Paper Solitaire** | `./solitaire/` | Puzzle | Desktop • Android • iOS • Offline PWA | [Play Solitaire](https://ajayapatil.github.io/BrowserGames/solitaire/) |
+| **Racing** | `./Racing/` | Driving | Desktop • Android Mobile • Offline PWA | [Play Racing](https://ajayapatil.github.io/BrowserGames/Racing/) |
 
 ### Homepage Features
 - Search games by name, skill, or controls.
@@ -47,6 +48,7 @@ BrowserGames/
 ├── vehicle-parking/            # 30-level precision parking simulator (landscape)
 ├── Tractor-Trolley-Parking/    # 12-level articulated tractor-trolley parking game
 ├── solitaire/                  # Classic Klondike Solitaire (Draw 1 & Draw 3)
+├── Racing/                     # 50-level 3D-style racing game with 12 vehicles & tilt/touch controls
 ├── tests/                      # Dev-only Playwright tests & static test server
 │   ├── serve.js                # Serves "/" and "/BrowserGames/" subpath
 │   └── browser-games.spec.js   # Desktop, mobile, corruption, gameplay & offline specs
@@ -61,7 +63,10 @@ BrowserGames/
 ## Game Highlights
 
 - **Graph Paper Snake (`./snake/`):** Full-screen responsive DPR-scaled grid, top menu bar, settings popup, speed (`1–10`), optional auto speed up (per-run without overwriting your saved starting speed), mouse/keyboard/swipe/D-pad steering, tap to pause, hold to boost, smart BFS-validated obstacles, fullscreen button, and persistent best score.
-- **Kids Academy (`./kids-academy/`):** Bilingual **English & Marathi (मराठी)** learning notebook for ages 4–5 covering Apple Garden, Alphabet Adventure (A–Z), Number Explorer (1–20), Counting Garden, mastery-gated Stages 1–5, finger tracing with stroke guides, local `.wav` SFX + offline `speechSynthesis` fallback, and parent-gated reset.
+- **Kids Academy (`./kids-academy/`):** Bilingual **English & Marathi (मराठी)** learning notebook for ages 4–5 covering Apple Garden, Alphabet Adventure (A–Z), Marathi Letters (स्वर & व्यंजन), Number Explorer (1–20 & 21–100), Counting Garden, **Memory Match** (Easy 4 / Medium 8 / Advanced 12 card-flip game for English A–Z, Marathi अ–ज्ञ, and Numbers 0–20 with anti-overlap `en-IN`/`mr-IN` speech synthesis fallback), mastery-gated Stages 1–5, finger tracing with stroke guides, local `.wav` SFX + offline `speechSynthesis` fallback, and parent-gated reset.
+- **Racing (`./Racing/`):** 12 unique vehicles across 50 progressively challenging levels with slopes, highways, mountains, weather, and 360° loops. Includes desktop keyboard (`Arrows`/`WASD` + `Space`), multi-touch virtual steering wheel, Left/Right touch steering buttons, and optional calibrated tilt steering with dead zone & smoothing.
+  - **Tilt sensor limitations & fallback:** Some mobile browsers/WebViews require `HTTPS` and explicit `DeviceOrientationEvent.requestPermission()` approval; others (such as Android Chrome) omit `requestPermission()` and may silently block or emit no sensor readings depending on OS/site privacy settings. If tilt is unsupported, denied, insecure, or emits no readings within ~1.8s, Racing automatically enables **touch steering buttons** with a non-blocking banner and manual **Retry Permission** button so gameplay continues without restarting.
+  - **Bottom control viewport handling:** Racing syncs `--app-height` with `window.visualViewport.height` (with `100dvh` and `100vh` fallbacks), respects `env(safe-area-inset-bottom)`, stacks the speedometer cleanly above the pedals on narrow screens, and recalculates layout on resize, orientation change, and mobile browser bar transitions.
 - **Memory Match (`./memory-match/`):** Multiple board sizes and illustrated themes (Shapes & Hindu Gods), monotonic timer, move/star scoring, pause-safe mismatch delay, full keyboard card traversal, and persistent best records.
 - **Paper Plane Adventure (`./paper-plane-adventure/`):** Dodge pencils, erasers, rulers, barriers, paper balls, and falling books while collecting stars and power-ups (`Shield`, `Slow-Mo`, `Magnet`, `Double`) across Endless and Challenge modes.
 - **Dots & Boxes (`./dots-and-boxes/`):** 2-player local or vs. AI (bounded alpha-beta + Zobrist TT) across `3×3`, `4×4`, `5×5`, `6×6`, and `8×8` boards with click/tap/drag and keyboard edge controls.
@@ -123,6 +128,10 @@ npm run test:desktop
 npm run test:mobile
 npm run test:report
 ```
+
+- **Targeted regression specs in `tests/browser-games.spec.js`:**
+  - Racing: desktop driving/pause/restart, mobile multi-touch controls, tilt sensor permission denied/granted/unsupported fallbacks, calibration & smoothing, short viewport visibility (`360×560`, `740×360`).
+  - Kids Academy: Memory Match categories (`English A–Z`, `Marathi अ–ज्ञ`, `Numbers 0–20`), difficulties (`4`/`8`/`12`), ID-based matching, anti-overlap `speechSynthesis.cancel()` check, `en-IN`/`mr-IN` locale selection, Sound OFF suppression, and offline service worker caching.
 
 GitHub Actions (`.github/workflows/ci.yml`) runs JavaScript syntax checks and the Playwright suite automatically on every push and pull request.
 

@@ -4,7 +4,7 @@
    Bump CACHE_VERSION whenever deploying updated assets.
    ============================================================================ */
 
-const CACHE_VERSION = "gpka-v3.0.2";
+const CACHE_VERSION = "gpka-v3.1.0";
 const CACHE_PREFIX = "graph-paper-kids-academy-";
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -20,6 +20,7 @@ const ESSENTIAL_ASSETS = [
   "./js/data/alphabet-data.js",
   "./js/data/number-data.js",
   "./js/data/marathi-data.js",
+  "./js/data/memory-match-data.js",
   "./js/data/stages-data.js",
   "./js/progress-manager.js",
   "./js/language-manager.js",
@@ -37,6 +38,7 @@ const ESSENTIAL_ASSETS = [
   "./js/number-match-game.js",
   "./js/animal-friends-game.js",
   "./js/shape-world-game.js",
+  "./js/memory-match-game.js",
   "./js/stages-game.js",
   "./js/app.js",
   "./assets/icons/icon.svg",

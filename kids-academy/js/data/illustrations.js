@@ -627,6 +627,17 @@
       <circle cx="46" cy="58" r="4.5" fill="#243b53"/><circle cx="74" cy="58" r="4.5" fill="#243b53"/>
       <circle cx="38" cy="68" r="6" fill="#ff9fb0" opacity="0.7"/><circle cx="82" cy="68" r="6" fill="#ff9fb0" opacity="0.7"/>
       <path d="M50 74 Q60 84 70 74" fill="none" stroke="#243b53" stroke-width="3.5" stroke-linecap="round"/>
+    `),
+    memory_match: wrap(`
+      <g transform="rotate(-10 42 64)">
+        <rect x="14" y="22" width="52" height="72" rx="11" fill="#4cc9f0" stroke="#243b53" stroke-width="4.5"/>
+        <text x="40" y="69" font-size="34" font-weight="900" fill="#ffffff" text-anchor="middle" font-family="Trebuchet MS, sans-serif">?</text>
+      </g>
+      <g transform="rotate(9 78 58)">
+        <rect x="52" y="18" width="54" height="74" rx="11" fill="#fffdf5" stroke="#243b53" stroke-width="4.5"/>
+        <text x="79" y="67" font-size="34" font-weight="900" fill="#e4572e" text-anchor="middle" font-family="Trebuchet MS, sans-serif">A</text>
+        <circle cx="96" cy="30" r="6" fill="#ffd166" stroke="#243b53" stroke-width="2.5"/>
+      </g>
     `)
   };
 
