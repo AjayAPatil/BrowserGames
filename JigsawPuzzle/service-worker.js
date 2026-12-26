@@ -4,7 +4,7 @@
    Caches game shell + all 50 bundled WebP images & thumbnails for offline play.
    ============================================================================ */
 
-const CACHE_VERSION = "v1.1.0";
+const CACHE_VERSION = "v1.2.0";
 const CACHE_PREFIX = "gpg-jigsaw-puzzle-";
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 

@@ -3,7 +3,14 @@
    - Pre-renders each interlocking piece once into an offscreen sprite canvas
      (crisp Bezier clip, subtle bevel highlight & dark edge) for 60 FPS drag
      even on 100-piece puzzles on mobile devices.
-   - Smooth pointer drag from both scrollable tray and puzzle board.
+   - Reliable piece state:
+       correctX, correctY   (normalized target slot center)
+       currentX, currentY   (normalized current board center; synced w/ bx, by)
+       isDragging           (true only during active pointer gesture)
+       isPlaced             (true only when snapped to correct slot)
+       isLocked             (true only when isPlaced === true)
+   - Complete Pointer Events lifecycle (pointerdown, pointermove, pointerup,
+     pointercancel) with accurate grab offsets and safe pointer capture.
    - Touch-safe (never scrolls page when dragging pieces).
    - Supports optional piece rotation, snapping, undo, hints, overlay toggle,
      pause/resume, countdown/elapsed timer, and full save/restore serialization.
@@ -33,6 +40,8 @@
     let hintedPieceId = null;
     let hintTimer = null;
     let selectedPieceId = null;
+    let captureTarget = null;
+    let capturePointerId = null;
 
     // Board layout in CSS px inside canvas
     let viewW = 600;
@@ -46,7 +55,38 @@
     let cellH = 75;
 
     // Active pointer drag state (shared between board & tray!)
-    let drag = null; // { pieceId, fromTray, pointerId, ghostCanvas, offsetX, offsetY, startX, startY, moved, boardPos }
+    // { pieceId, fromTray, pointerId, ghost, startX, startY, offsetX, offsetY, moved, prev }
+    let drag = null;
+
+    function syncPieceCoords(piece) {
+      piece.correctX = (piece.col + 0.5) / state.cols;
+      piece.correctY = (piece.row + 0.5) / state.rows;
+      piece.currentX = piece.bx;
+      piece.currentY = piece.by;
+      piece.isPlaced = piece.location === "placed";
+      piece.isLocked = piece.isPlaced;
+    }
+
+    function ensureZOrderIncludesAllBoardPieces() {
+      if (!state) return;
+      const inZ = new Set(state.zOrder);
+      for (const p of state.pieces) {
+        if (p.location === "board" && !p.isLocked && !inZ.has(p.id)) {
+          state.zOrder.push(p.id);
+          inZ.add(p.id);
+        }
+      }
+      // Remove stale IDs that are no longer loose on the board
+      state.zOrder = state.zOrder.filter((id) => {
+        const p = state.pieces[id];
+        return p && p.location === "board" && !p.isLocked;
+      });
+    }
+
+    function scheduleRender() {
+      dirty = true;
+      ensureLoop();
+    }
 
     function destroySprites() {
       sprites.forEach((sp) => {
@@ -61,8 +101,24 @@
       clearGhost();
     }
 
+    function releaseActiveCapture() {
+      if (captureTarget && capturePointerId != null) {
+        try {
+          if (captureTarget.hasPointerCapture && captureTarget.hasPointerCapture(capturePointerId)) {
+            captureTarget.releasePointerCapture(capturePointerId);
+          }
+        } catch (err) {
+          // Ignore browsers where pointer capture was already released
+        }
+      }
+      captureTarget = null;
+      capturePointerId = null;
+    }
+
     function destroy() {
       stopTimer();
+      releaseActiveCapture();
+      drag = null;
       if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
       if (hintTimer) { clearTimeout(hintTimer); hintTimer = null; }
       detachEvents();
@@ -190,7 +246,7 @@
       const frag = document.createDocumentFragment();
       const inTray = state.trayOrder
         .map((id) => state.pieces[id])
-        .filter((p) => p && p.location === "tray");
+        .filter((p) => p && p.location === "tray" && !p.isLocked);
 
       for (const piece of inTray) {
         const slot = document.createElement("div");
@@ -270,7 +326,7 @@
     function selectPiece(pieceId) {
       selectedPieceId = pieceId;
       updateTraySlotClasses();
-      dirty = true;
+      scheduleRender();
       if (callbacks.onSelectChange) callbacks.onSelectChange(pieceId);
     }
 
@@ -296,7 +352,7 @@
           color: colors[i % colors.length]
         });
       }
-      ensureLoop();
+      scheduleRender();
     }
 
     function getSnapDistPx() {
@@ -318,47 +374,62 @@
       };
     }
 
+    function clampBoardCenter(cx, cy) {
+      const minX = Math.min(viewW / 2, Math.max(cellW * 0.35, 16));
+      const maxX = Math.max(viewW / 2, Math.min(viewW - cellW * 0.35, viewW - 16));
+      const minY = Math.min(viewH / 2, Math.max(cellH * 0.35, 16));
+      const maxY = Math.max(viewH / 2, Math.min(viewH - cellH * 0.35, viewH - 16));
+      return {
+        x: Math.max(minX, Math.min(maxX, cx)),
+        y: Math.max(minY, Math.min(maxY, cy))
+      };
+    }
+
     function trySnapOrDrop(piece, centerScreenX, centerScreenY, prevState) {
+      // Never move or alter an already locked piece
+      if (!piece || piece.isLocked || piece.isPlaced) return;
+
       const target = getPieceTargetCenter(piece);
       const dist = Math.hypot(centerScreenX - target.x, centerScreenY - target.y);
       const rotOk = !state.rotateMode || (piece.rotation % 360 === 0);
 
-      // Clamp drop inside canvas viewport so pieces never get lost off-screen
-      const clampedX = Math.max(boardX - cellW * 0.45, Math.min(boardX + boardW + cellW * 0.45, centerScreenX));
-      const clampedY = Math.max(boardY - cellH * 0.45, Math.min(boardY + boardH + cellH * 0.45, centerScreenY));
+      // Clamp drop inside visible canvas boundaries so pieces never get lost off-screen
+      const clamped = clampBoardCenter(centerScreenX, centerScreenY);
 
+      piece.isDragging = false;
       state.moves += 1;
 
       if (dist <= getSnapDistPx() && rotOk) {
+        // Correct placement -> snap accurately & lock permanently
         piece.location = "placed";
         piece.bx = (piece.col + 0.5) / state.cols;
         piece.by = (piece.row + 0.5) / state.rows;
         piece.rotation = 0;
+        syncPieceCoords(piece); // sets isPlaced = true, isLocked = true
+        state.zOrder = state.zOrder.filter((id) => id !== piece.id);
         if (hintedPieceId === piece.id) { hintedPieceId = null; }
         selectedPieceId = null;
 
-        pushUndo({
-          pieceId: piece.id,
-          prev: prevState
-        });
-
+        pushUndo({ pieceId: piece.id, prev: prevState });
         addSnapParticles(target.x, target.y);
         if (root.JigsawAudio) root.JigsawAudio.playCorrect();
         renderTray();
-        dirty = true;
+        scheduleRender();
         emitProgress();
         checkComplete();
       } else {
+        // Incorrect placement -> remain movable & unlocked on the board!
         piece.location = "board";
-        piece.bx = (clampedX - boardX) / boardW;
-        piece.by = (clampedY - boardY) / boardH;
-        // Move drawn piece to top of z-order
+        piece.bx = (clamped.x - boardX) / boardW;
+        piece.by = (clamped.y - boardY) / boardH;
+        syncPieceCoords(piece); // sets isPlaced = false, isLocked = false
+        // Bring newly dropped movable piece to the topmost foreground z-order
         state.zOrder = state.zOrder.filter((id) => id !== piece.id).concat([piece.id]);
         pushUndo({ pieceId: piece.id, prev: prevState });
         if (root.JigsawAudio) root.JigsawAudio.playPlace();
         selectedPieceId = piece.id;
         renderTray();
-        dirty = true;
+        scheduleRender();
         emitProgress();
       }
       saveCurrentProgress();
@@ -366,7 +437,7 @@
 
     function placeOnBoard(pieceId, normX, normY) {
       const piece = state && state.pieces[pieceId];
-      if (!piece || piece.location === "placed") return;
+      if (!piece || piece.isLocked || piece.location === "placed") return;
       const prev = { location: piece.location, bx: piece.bx, by: piece.by, rotation: piece.rotation };
       const sx = boardX + normX * boardW;
       const sy = boardY + normY * boardH;
@@ -377,7 +448,7 @@
       const targetId = pieceId != null ? pieceId : selectedPieceId;
       if (targetId == null || !state || state.paused || state.completed) return false;
       const piece = state.pieces[targetId];
-      if (!piece || piece.location === "placed") return false;
+      if (!piece || piece.isLocked || piece.location === "placed") return false;
       const prev = { location: piece.location, bx: piece.bx, by: piece.by, rotation: piece.rotation };
       piece.rotation = ((piece.rotation || 0) + 90) % 360;
       pushUndo({ pieceId: piece.id, prev });
@@ -391,6 +462,8 @@
           piece.location = "placed";
           piece.bx = (piece.col + 0.5) / state.cols;
           piece.by = (piece.row + 0.5) / state.rows;
+          syncPieceCoords(piece);
+          state.zOrder = state.zOrder.filter((id) => id !== piece.id);
           addSnapParticles(tgt.x, tgt.y);
           if (root.JigsawAudio) root.JigsawAudio.playCorrect();
           selectedPieceId = null;
@@ -399,7 +472,7 @@
       }
 
       if (piece.location === "tray") redrawTraySlot(piece.id);
-      dirty = true;
+      scheduleRender();
       emitProgress();
       saveCurrentProgress();
       return true;
@@ -414,9 +487,16 @@
       piece.bx = entry.prev.bx;
       piece.by = entry.prev.by;
       piece.rotation = entry.prev.rotation;
+      piece.isDragging = false;
+      syncPieceCoords(piece);
+      if (piece.location === "board") {
+        state.zOrder = state.zOrder.filter((id) => id !== piece.id).concat([piece.id]);
+      } else {
+        state.zOrder = state.zOrder.filter((id) => id !== piece.id);
+      }
       if (root.JigsawAudio) root.JigsawAudio.playUndo();
       renderTray();
-      dirty = true;
+      scheduleRender();
       emitProgress();
       saveCurrentProgress();
       return true;
@@ -427,7 +507,7 @@
       if (state.mode === "challenge" && state.hintsLeft <= 0) {
         return { ok: false, reason: "no_hints" };
       }
-      const unplaced = state.pieces.filter((p) => p.location !== "placed");
+      const unplaced = state.pieces.filter((p) => !p.isLocked && p.location !== "placed");
       if (!unplaced.length) return { ok: false, reason: "done" };
       const chosen = unplaced[Math.floor(Math.random() * unplaced.length)];
       hintedPieceId = chosen.id;
@@ -441,14 +521,14 @@
         slot.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
       }
       updateTraySlotClasses();
-      dirty = true;
+      scheduleRender();
       emitProgress();
 
       if (hintTimer) clearTimeout(hintTimer);
       hintTimer = setTimeout(() => {
         hintedPieceId = null;
         updateTraySlotClasses();
-        dirty = true;
+        scheduleRender();
       }, 4500);
 
       saveCurrentProgress();
@@ -475,6 +555,7 @@
       if (!state || state.completed) return;
       state.paused = Boolean(paused);
       if (state.paused) {
+        cancelActiveDrag();
         stopTimer();
         saveCurrentProgress();
       } else {
@@ -485,7 +566,7 @@
 
     function checkComplete() {
       if (!state || state.completed) return;
-      const placed = state.pieces.filter((p) => p.location === "placed").length;
+      const placed = state.pieces.filter((p) => p.isPlaced).length;
       if (placed === state.pieces.length) {
         state.completed = true;
         stopTimer();
@@ -520,7 +601,7 @@
     function getHudState() {
       if (!state) return null;
       const total = state.pieces.length;
-      const placed = state.pieces.filter((p) => p.location === "placed").length;
+      const placed = state.pieces.filter((p) => p.isPlaced).length;
       const percent = Math.round((placed / Math.max(1, total)) * 100);
       const displaySec =
         state.mode === "challenge" && state.countdownEnabled && state.countdownLimitSec > 0
@@ -555,6 +636,7 @@
 
     function serializeProgress() {
       if (!state || state.completed) return null;
+      ensureZOrderIncludesAllBoardPieces();
       return {
         imageId: state.imageId,
         source: state.source,
@@ -586,7 +668,9 @@
           location: p.location,
           bx: p.bx,
           by: p.by,
-          rotation: p.rotation
+          rotation: p.rotation,
+          isPlaced: Boolean(p.isPlaced),
+          isLocked: Boolean(p.isLocked)
         }))
       };
     }
@@ -600,7 +684,7 @@
         };
 
     // ---------------- Pointer Dragging (Board + Tray) ----------------
-    function createGhostForPiece(pieceId, clientX, clientY) {
+    function createGhostForPiece(pieceId, centerClientX, centerClientY) {
       clearGhost();
       const sp = sprites[pieceId];
       const piece = state.pieces[pieceId];
@@ -616,31 +700,55 @@
       const gctx = gCanvas.getContext("2d");
       gctx.drawImage(sp.canvas, 0, 0, gCanvas.width, gCanvas.height);
       gCanvas.style.transform = `rotate(${piece.rotation || 0}deg)`;
-      gCanvas.style.left = (clientX - drawW / 2) + "px";
-      gCanvas.style.top = (clientY - drawH / 2) + "px";
+      gCanvas.style.left = (centerClientX - drawW / 2) + "px";
+      gCanvas.style.top = (centerClientY - drawH / 2) + "px";
       ghostLayer.appendChild(gCanvas);
       return { canvas: gCanvas, drawW, drawH };
     }
 
-    function moveGhost(clientX, clientY) {
+    function moveGhost(centerClientX, centerClientY) {
       if (!drag || !drag.ghost) return;
-      drag.ghost.canvas.style.left = (clientX - drag.ghost.drawW / 2) + "px";
-      drag.ghost.canvas.style.top = (clientY - drag.ghost.drawH / 2) + "px";
+      drag.ghost.canvas.style.left = (centerClientX - drag.ghost.drawW / 2) + "px";
+      drag.ghost.canvas.style.top = (centerClientY - drag.ghost.drawH / 2) + "px";
+    }
+
+    function cancelActiveDrag() {
+      if (!drag) return;
+      const activeDrag = drag;
+      drag = null;
+      releaseActiveCapture();
+      canvas.classList.remove("is-dragging");
+      clearGhost();
+
+      const piece = state && state.pieces[activeDrag.pieceId];
+      if (piece) {
+        piece.isDragging = false;
+        // Restore piece safely to its pre-drag position without locking it
+        piece.location = activeDrag.prev.location;
+        piece.bx = activeDrag.prev.bx;
+        piece.by = activeDrag.prev.by;
+        piece.rotation = activeDrag.prev.rotation;
+        syncPieceCoords(piece);
+        const slot = trayCanvases.get(piece.id);
+        if (slot) slot.style.opacity = "";
+      }
+      scheduleRender();
     }
 
     function onTrayPointerDown(e) {
-      if (!state || state.paused || state.completed) return;
+      if (!state || state.paused || state.completed || drag) return;
       if (e.button !== undefined && e.button !== 0) return;
       const slot = e.currentTarget;
       const pieceId = Number(slot.getAttribute("data-piece-id"));
       const piece = state.pieces[pieceId];
-      if (!piece || piece.location !== "tray") return;
+      if (!piece || piece.location !== "tray" || piece.isLocked) return;
 
       if (root.JigsawAudio) root.JigsawAudio.unlock();
       if (root.JigsawAudio) root.JigsawAudio.playPickup();
       selectPiece(pieceId);
 
       const prev = { location: piece.location, bx: piece.bx, by: piece.by, rotation: piece.rotation };
+      piece.isDragging = true;
       const ghost = createGhostForPiece(pieceId, e.clientX, e.clientY);
       drag = {
         pieceId,
@@ -648,6 +756,8 @@
         pointerId: e.pointerId,
         startX: e.clientX,
         startY: e.clientY,
+        offsetX: 0,
+        offsetY: 0,
         moved: false,
         ghost,
         prev
@@ -657,22 +767,35 @@
       e.preventDefault();
     }
 
+    /**
+     * Hit-test only movable (unlocked, unplaced) pieces currently resting on the board.
+     * Pass 1: exact core body (0.5 * cell) topmost-first so neighboring tab margins never steal clicks.
+     * Pass 2: wider tab margin (0.5 + tab overhang) topmost-first for generous touch selection.
+     */
     function hitTestBoardPiece(canvasX, canvasY) {
-      // Search top-most first among unplaced board pieces
-      for (let i = state.zOrder.length - 1; i >= 0; i--) {
-        const id = state.zOrder[i];
-        const p = state.pieces[id];
-        if (!p || p.location !== "board") continue;
-        const c = getPieceScreenCenter(p);
-        if (Math.abs(canvasX - c.x) <= cellW * 0.62 && Math.abs(canvasY - c.y) <= cellH * 0.62) {
-          return p;
+      ensureZOrderIncludesAllBoardPieces();
+      const passes = [0.5, 0.5 + TAB_RATIO * 0.55];
+      for (const factor of passes) {
+        for (let i = state.zOrder.length - 1; i >= 0; i--) {
+          const id = state.zOrder[i];
+          const p = state.pieces[id];
+          if (!p || p.location !== "board" || p.isLocked || p.isPlaced) continue;
+          const c = getPieceScreenCenter(p);
+          const halfW = cellW * factor;
+          const halfH = cellH * factor;
+          const rotSwapped = (Math.abs(p.rotation || 0) % 180) !== 0;
+          const bw = rotSwapped ? halfH : halfW;
+          const bh = rotSwapped ? halfW : halfH;
+          if (Math.abs(canvasX - c.x) <= bw && Math.abs(canvasY - c.y) <= bh) {
+            return p;
+          }
         }
       }
       return null;
     }
 
     function onCanvasPointerDown(e) {
-      if (!state || state.paused || state.completed) return;
+      if (!state || state.paused || state.completed || drag) return;
       if (e.button !== undefined && e.button !== 0) return;
       const rect = canvas.getBoundingClientRect();
       const cx = e.clientX - rect.left;
@@ -681,39 +804,60 @@
       if (!hit) {
         selectedPieceId = null;
         updateTraySlotClasses();
-        dirty = true;
+        scheduleRender();
         return;
       }
 
       if (root.JigsawAudio) root.JigsawAudio.unlock();
       if (root.JigsawAudio) root.JigsawAudio.playPickup();
+
+      // Bring selected movable piece immediately to foreground
+      state.zOrder = state.zOrder.filter((id) => id !== hit.id).concat([hit.id]);
       selectPiece(hit.id);
 
+      const pieceCenter = getPieceScreenCenter(hit);
+      const offsetX = pieceCenter.x - cx;
+      const offsetY = pieceCenter.y - cy;
+
       const prev = { location: hit.location, bx: hit.bx, by: hit.by, rotation: hit.rotation };
-      // Hide from board canvas while ghost drags cleanly over entire screen
       hit.isDragging = true;
-      const ghost = createGhostForPiece(hit.id, e.clientX, e.clientY);
+
+      // Capture pointer on canvas so dragging smoothly continues outside canvas bounds
+      try {
+        if (canvas.setPointerCapture) {
+          canvas.setPointerCapture(e.pointerId);
+          captureTarget = canvas;
+          capturePointerId = e.pointerId;
+        }
+      } catch (err) {
+        captureTarget = null;
+        capturePointerId = null;
+      }
+
+      const ghost = createGhostForPiece(hit.id, e.clientX + offsetX, e.clientY + offsetY);
       drag = {
         pieceId: hit.id,
         fromTray: false,
         pointerId: e.pointerId,
         startX: e.clientX,
         startY: e.clientY,
+        offsetX,
+        offsetY,
         moved: false,
         ghost,
         prev
       };
       canvas.classList.add("is-dragging");
-      dirty = true;
+      scheduleRender();
       e.preventDefault();
     }
 
     function onWindowPointerMove(e) {
       if (!drag || e.pointerId !== drag.pointerId) return;
-      if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) > 6) {
+      if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) > 5) {
         drag.moved = true;
       }
-      moveGhost(e.clientX, e.clientY);
+      moveGhost(e.clientX + drag.offsetX, e.clientY + drag.offsetY);
       e.preventDefault();
     }
 
@@ -721,6 +865,7 @@
       if (!drag || e.pointerId !== drag.pointerId) return;
       const activeDrag = drag;
       drag = null;
+      releaseActiveCapture();
       canvas.classList.remove("is-dragging");
       clearGhost();
 
@@ -736,14 +881,14 @@
         if (state.rotateMode) {
           rotatePiece(piece.id);
         } else {
-          dirty = true;
+          scheduleRender();
         }
         return;
       }
 
       const boardRect = canvas.getBoundingClientRect();
-      const dropX = e.clientX - boardRect.left;
-      const dropY = e.clientY - boardRect.top;
+      const dropX = (e.clientX + activeDrag.offsetX) - boardRect.left;
+      const dropY = (e.clientY + activeDrag.offsetY) - boardRect.top;
 
       // Check if released inside board pane (with small forgiving margin)
       const overBoard =
@@ -755,16 +900,32 @@
       if (overBoard) {
         trySnapOrDrop(piece, dropX, dropY, activeDrag.prev);
       } else {
-        // Released back over tray -> return piece to tray cleanly
-        if (piece.location === "board") {
+        // Released back over tray -> return movable piece to tray cleanly
+        if (piece.location === "board" && !piece.isLocked) {
           piece.location = "tray";
+          syncPieceCoords(piece);
+          state.zOrder = state.zOrder.filter((id) => id !== piece.id);
           state.moves += 1;
           pushUndo({ pieceId: piece.id, prev: activeDrag.prev });
           renderTray();
-          dirty = true;
+          scheduleRender();
           emitProgress();
           saveCurrentProgress();
+        } else {
+          scheduleRender();
         }
+      }
+    }
+
+    function onWindowPointerCancel(e) {
+      if (!drag || (e.pointerId !== undefined && e.pointerId !== drag.pointerId)) return;
+      cancelActiveDrag();
+    }
+
+    function onCanvasLostPointerCapture(e) {
+      if (drag && !drag.fromTray && e.pointerId === drag.pointerId) {
+        // Browser lost capture unexpectedly; don't lock or orphan the piece
+        cancelActiveDrag();
       }
     }
 
@@ -777,7 +938,7 @@
       }
       if (selectedPieceId == null) return;
       const piece = state.pieces[selectedPieceId];
-      if (!piece || piece.location !== "board") return;
+      if (!piece || piece.location !== "board" || piece.isLocked) return;
       const step = 0.04;
       let handled = true;
       if (e.key === "ArrowLeft") piece.bx -= step;
@@ -793,28 +954,32 @@
       }
       if (handled) {
         e.preventDefault();
-        piece.bx = Math.max(-0.05, Math.min(1.05, piece.bx));
-        piece.by = Math.max(-0.05, Math.min(1.05, piece.by));
-        dirty = true;
+        const clamped = clampBoardCenter(boardX + piece.bx * boardW, boardY + piece.by * boardH);
+        piece.bx = (clamped.x - boardX) / boardW;
+        piece.by = (clamped.y - boardY) / boardH;
+        syncPieceCoords(piece);
+        scheduleRender();
         saveCurrentProgress();
       }
     }
 
     function attachEvents() {
       canvas.addEventListener("pointerdown", onCanvasPointerDown);
+      canvas.addEventListener("lostpointercapture", onCanvasLostPointerCapture);
       canvas.addEventListener("keydown", onCanvasKeyDown);
       root.addEventListener("pointermove", onWindowPointerMove, { passive: false });
       root.addEventListener("pointerup", onWindowPointerUp);
-      root.addEventListener("pointercancel", onWindowPointerUp);
+      root.addEventListener("pointercancel", onWindowPointerCancel);
     }
 
     function detachEvents() {
       if (!canvas) return;
       canvas.removeEventListener("pointerdown", onCanvasPointerDown);
+      canvas.removeEventListener("lostpointercapture", onCanvasLostPointerCapture);
       canvas.removeEventListener("keydown", onCanvasKeyDown);
       root.removeEventListener("pointermove", onWindowPointerMove);
       root.removeEventListener("pointerup", onWindowPointerUp);
-      root.removeEventListener("pointercancel", onWindowPointerUp);
+      root.removeEventListener("pointercancel", onWindowPointerCancel);
     }
 
     // ---------------- Render Loop (On-demand + Particles) ----------------
@@ -827,9 +992,9 @@
       ctx.globalAlpha = alpha == null ? 1 : alpha;
       ctx.translate(xCenter, yCenter);
       if (piece.rotation) ctx.rotate((piece.rotation * Math.PI) / 180);
-      if (piece.location !== "placed") {
-        ctx.shadowColor = "rgba(29,43,83,0.24)";
-        ctx.shadowBlur = 7;
+      if (!piece.isLocked) {
+        ctx.shadowColor = "rgba(29,43,83,0.28)";
+        ctx.shadowBlur = 8;
         ctx.shadowOffsetY = 3;
       }
       ctx.drawImage(sp.canvas, -drawW / 2, -drawH / 2, drawW, drawH);
@@ -838,6 +1003,8 @@
 
     function renderNow() {
       if (!state || !img) return;
+      ensureZOrderIncludesAllBoardPieces();
+
       ctx.save();
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, viewW, viewH);
@@ -854,12 +1021,12 @@
         ctx.restore();
       }
 
-      // Draw subtle interlocking slot grid lines
+      // Draw subtle interlocking slot grid lines for unplaced slots
       ctx.save();
       ctx.strokeStyle = "rgba(29,43,83,0.16)";
       ctx.lineWidth = 1;
       for (const p of state.pieces) {
-        if (p.location === "placed") continue;
+        if (p.isPlaced) continue;
         M.tracePiecePath(
           ctx,
           boardX + p.col * cellW,
@@ -873,9 +1040,9 @@
       }
       ctx.restore();
 
-      // Draw placed pieces cleanly locked onto board
+      // Draw placed & locked pieces cleanly flush onto board
       for (const p of state.pieces) {
-        if (p.location === "placed") {
+        if (p.isPlaced) {
           const tgt = getPieceTargetCenter(p);
           drawPiece(p, tgt.x, tgt.y, 1);
         }
@@ -887,7 +1054,7 @@
       ctx.strokeRect(boardX, boardY, boardW, boardH);
 
       // Hint target slot glow
-      if (hintedPieceId != null && state.pieces[hintedPieceId] && state.pieces[hintedPieceId].location !== "placed") {
+      if (hintedPieceId != null && state.pieces[hintedPieceId] && !state.pieces[hintedPieceId].isPlaced) {
         const hp = state.pieces[hintedPieceId];
         ctx.save();
         M.tracePiecePath(
@@ -907,17 +1074,18 @@
         ctx.restore();
       }
 
-      // Draw loose pieces resting on board in z-order
+      // Draw loose (movable) pieces resting on board in foreground z-order
       for (const id of state.zOrder) {
         const p = state.pieces[id];
-        if (!p || p.location !== "board" || p.isDragging) continue;
+        if (!p || p.location !== "board" || p.isLocked || p.isDragging) continue;
         const c = getPieceScreenCenter(p);
         drawPiece(p, c.x, c.y, 1);
         if (p.id === selectedPieceId) {
           ctx.save();
           ctx.strokeStyle = "#c8431e";
-          ctx.lineWidth = 2.5;
-          ctx.strokeRect(c.x - cellW * 0.5, c.y - cellH * 0.5, cellW, cellH);
+          ctx.lineWidth = 2.2;
+          ctx.setLineDash([5, 4]);
+          ctx.strokeRect(c.x - cellW * 0.52, c.y - cellH * 0.52, cellW * 1.04, cellH * 1.04);
           ctx.restore();
         }
       }
@@ -964,19 +1132,31 @@
       const aspect = Math.max(0.55, Math.min(1.85, (img.naturalWidth || 800) / Math.max(1, img.naturalHeight || 600)));
 
       const layout = config.savedPieces || M.generatePiecesLayout(cols, rows, seed);
-      const pieces = layout.map((p) => ({
-        id: p.id,
-        row: p.row,
-        col: p.col,
-        edges: p.edges,
-        location: p.location || "tray",
-        bx: typeof p.bx === "number" ? p.bx : 0.5,
-        by: typeof p.by === "number" ? p.by : 0.5,
-        rotation: typeof p.rotation === "number"
-          ? p.rotation
-          : (config.rotatePieces ? ([0, 90, 180, 270][Math.floor(Math.random() * 4)]) : 0),
-        isDragging: false
-      }));
+      const pieces = layout.map((p) => {
+        const location = p.location || "tray";
+        const bx = typeof p.bx === "number" ? p.bx : 0.5;
+        const by = typeof p.by === "number" ? p.by : 0.5;
+        const isPlaced = location === "placed";
+        return {
+          id: p.id,
+          row: p.row,
+          col: p.col,
+          edges: p.edges,
+          location,
+          bx,
+          by,
+          correctX: (p.col + 0.5) / cols,
+          correctY: (p.row + 0.5) / rows,
+          currentX: bx,
+          currentY: by,
+          rotation: typeof p.rotation === "number"
+            ? p.rotation
+            : (config.rotatePieces ? ([0, 90, 180, 270][Math.floor(Math.random() * 4)]) : 0),
+          isDragging: false,
+          isPlaced,
+          isLocked: isPlaced
+        };
+      });
 
       state = {
         imageId: config.imageId,
@@ -1009,6 +1189,7 @@
         completed: false
       };
 
+      ensureZOrderIncludesAllBoardPieces();
       hintedPieceId = null;
       selectedPieceId = null;
       snapParticles = [];
@@ -1021,6 +1202,36 @@
       startTimer();
       emitProgress();
       saveCurrentProgress();
+    }
+
+    function getPieceSnapshot(id) {
+      if (!state || !state.pieces[id]) return null;
+      const p = state.pieces[id];
+      const screenCenter = getPieceScreenCenter(p);
+      const targetCenter = getPieceTargetCenter(p);
+      return {
+        id: p.id,
+        row: p.row,
+        col: p.col,
+        location: p.location,
+        correctX: p.correctX,
+        correctY: p.correctY,
+        currentX: p.currentX,
+        currentY: p.currentY,
+        isDragging: p.isDragging,
+        isPlaced: p.isPlaced,
+        isLocked: p.isLocked,
+        rotation: p.rotation,
+        screenX: screenCenter.x,
+        screenY: screenCenter.y,
+        targetX: targetCenter.x,
+        targetY: targetCenter.y
+      };
+    }
+
+    function getBoardRect() {
+      const r = canvas.getBoundingClientRect();
+      return { left: r.left, top: r.top, width: r.width, height: r.height, boardX, boardY, boardW, boardH, cellW, cellH };
     }
 
     return {
@@ -1036,6 +1247,8 @@
       getHudState,
       serializeProgress,
       placeOnBoard,
+      getPieceSnapshot,
+      getBoardRect,
       getPieceTargetCenter: (id) => (state && state.pieces[id] ? getPieceTargetCenter(state.pieces[id]) : null)
     };
   }

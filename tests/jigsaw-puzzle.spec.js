@@ -379,3 +379,230 @@ test.describe("Jigsaw Puzzle — Complete Verification Suite", () => {
     await context.setOffline(false);
   });
 });
+
+test.describe("Jigsaw Puzzle — Drag, Reposition & Locking Regressions", () => {
+  async function dragCanvasPiece(page, fromClientX, fromClientY, toClientX, toClientY, pointerType = "mouse") {
+    if (pointerType === "touch") {
+      await page.evaluate(({ x1, y1, x2, y2 }) => {
+        const canvas = document.getElementById("puzzle-canvas");
+        const mk = (type, x, y) => new PointerEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          pointerId: 42,
+          pointerType: "touch",
+          isPrimary: true,
+          clientX: x,
+          clientY: y,
+          button: 0
+        });
+        canvas.dispatchEvent(mk("pointerdown", x1, y1));
+        const steps = 6;
+        for (let i = 1; i <= steps; i++) {
+          const t = i / steps;
+          window.dispatchEvent(mk("pointermove", x1 + (x2 - x1) * t, y1 + (y2 - y1) * t));
+        }
+        window.dispatchEvent(mk("pointerup", x2, y2));
+      }, { x1: fromClientX, y1: fromClientY, x2: toClientX, y2: toClientY });
+    } else {
+      await page.mouse.move(fromClientX, fromClientY);
+      await page.mouse.down();
+      await page.mouse.move(toClientX, toClientY, { steps: 6 });
+      await page.mouse.up();
+    }
+    await page.waitForTimeout(80);
+  }
+
+  test("Tests 1–5: incorrect drop stays unlocked, visibly redraws, repositions repeatedly, snaps & locks", async ({ page }) => {
+    await page.goto("JigsawPuzzle/index.html", { waitUntil: "networkidle" });
+    await page.evaluate(async () => {
+      await window.__JIGSAW__.startBuiltInById("nature-01", { pieces: 4 });
+    });
+
+    // Capture baseline empty-board canvas pixels
+    const beforeCanvas = await page.locator("#puzzle-canvas").screenshot();
+
+    // Test 1: Drag piece 0 from tray to WRONG spot (bottom-right: 0.75, 0.75)
+    const traySlot0 = page.locator('#piece-tray .tray-slot[data-piece-id="0"]');
+    await traySlot0.scrollIntoViewIfNeeded();
+    const sb = await traySlot0.boundingBox();
+    const br = await page.evaluate(() => window.__JIGSAW__.getEngine().getBoardRect());
+    const wrong1X = br.left + br.boardX + br.boardW * 0.75;
+    const wrong1Y = br.top + br.boardY + br.boardH * 0.75;
+
+    await page.mouse.move(sb.x + sb.width / 2, sb.y + sb.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(wrong1X, wrong1Y, { steps: 6 });
+    await page.mouse.up();
+    await page.waitForTimeout(100);
+
+    // Verify piece is unlocked, unplaced, not dragging, and ACTUALLY rendered on canvas!
+    let snap = await page.evaluate(() => window.__JIGSAW__.getEngine().getPieceSnapshot(0));
+    expect(snap.location).toBe("board");
+    expect(snap.isPlaced).toBe(false);
+    expect(snap.isLocked).toBe(false);
+    expect(snap.isDragging).toBe(false);
+
+    const afterWrongDropCanvas = await page.locator("#puzzle-canvas").screenshot();
+    expect(Buffer.compare(beforeCanvas, afterWrongDropCanvas)).not.toBe(0);
+
+    // Test 2 & Test 5: Pick up the misplaced piece and move it to MULTIPLE wrong spots
+    const wrongSpots = [
+      [0.25, 0.75],
+      [0.75, 0.25],
+      [0.65, 0.65]
+    ];
+    for (const [nx, ny] of wrongSpots) {
+      const cur = await page.evaluate(() => {
+        const eng = window.__JIGSAW__.getEngine();
+        const r = eng.getBoardRect();
+        const p = eng.getPieceSnapshot(0);
+        return { x: r.left + p.screenX, y: r.top + p.screenY, tx: r.left + r.boardX + r.boardW * 0, ty: r.top + r.boardY + r.boardH * 0, r };
+      });
+      const destX = cur.r.left + cur.r.boardX + cur.r.boardW * nx;
+      const destY = cur.r.top + cur.r.boardY + cur.r.boardH * ny;
+      await dragCanvasPiece(page, cur.x, cur.y, destX, destY, "mouse");
+
+      snap = await page.evaluate(() => window.__JIGSAW__.getEngine().getPieceSnapshot(0));
+      expect(snap.location).toBe("board");
+      expect(snap.isPlaced).toBe(false);
+      expect(snap.isLocked).toBe(false);
+      expect(snap.isDragging).toBe(false);
+      expect(Math.abs(snap.currentX - nx)).toBeLessThan(0.08);
+      expect(Math.abs(snap.currentY - ny)).toBeLessThan(0.08);
+    }
+
+    // Test 3: Drag misplaced piece to its CORRECT position (0.25, 0.25) -> snaps & locks
+    const beforeCorrect = await page.evaluate(() => {
+      const eng = window.__JIGSAW__.getEngine();
+      const r = eng.getBoardRect();
+      const p = eng.getPieceSnapshot(0);
+      return { fx: r.left + p.screenX, fy: r.top + p.screenY, tx: r.left + p.targetX, ty: r.top + p.targetY };
+    });
+    await dragCanvasPiece(page, beforeCorrect.fx, beforeCorrect.fy, beforeCorrect.tx, beforeCorrect.ty, "mouse");
+
+    snap = await page.evaluate(() => window.__JIGSAW__.getEngine().getPieceSnapshot(0));
+    expect(snap.location).toBe("placed");
+    expect(snap.isPlaced).toBe(true);
+    expect(snap.isLocked).toBe(true);
+    expect(snap.isDragging).toBe(false);
+    expect(snap.currentX).toBeCloseTo(snap.correctX, 4);
+    expect(snap.currentY).toBeCloseTo(snap.correctY, 4);
+    await expect(page.locator("#hud-percent")).toHaveText("25%");
+
+    // Test 4: Attempt to drag the LOCKED piece -> must NOT move!
+    const lockedStart = { x: beforeCorrect.tx, y: beforeCorrect.ty };
+    await dragCanvasPiece(page, lockedStart.x, lockedStart.y, lockedStart.x + 120, lockedStart.y + 100, "mouse");
+    snap = await page.evaluate(() => window.__JIGSAW__.getEngine().getPieceSnapshot(0));
+    expect(snap.isPlaced).toBe(true);
+    expect(snap.isLocked).toBe(true);
+    expect(snap.currentX).toBeCloseTo(snap.correctX, 4);
+    expect(snap.currentY).toBeCloseTo(snap.correctY, 4);
+  });
+
+  test("Test 6: overlapping movable pieces select topmost first and remain movable", async ({ page }) => {
+    await page.goto("JigsawPuzzle/index.html", { waitUntil: "networkidle" });
+    await page.evaluate(async () => {
+      await window.__JIGSAW__.startBuiltInById("animal-01", { pieces: 4 });
+      const eng = window.__JIGSAW__.getEngine();
+      // Drop piece 0 and piece 1 overlapping at bottom-right (0.75, 0.75), far from both targets (0.25,0.25) & (0.75,0.25)
+      eng.placeOnBoard(0, 0.75, 0.75);
+      eng.placeOnBoard(1, 0.77, 0.77);
+    });
+
+    // Drag topmost piece (piece 1) away to bottom-left (0.20, 0.80)
+    const pos = await page.evaluate(() => {
+      const eng = window.__JIGSAW__.getEngine();
+      const r = eng.getBoardRect();
+      const p1 = eng.getPieceSnapshot(1);
+      return { fx: r.left + p1.screenX, fy: r.top + p1.screenY, dx: r.left + r.boardX + r.boardW * 0.2, dy: r.top + r.boardY + r.boardH * 0.8 };
+    });
+    await dragCanvasPiece(page, pos.fx, pos.fy, pos.dx, pos.dy, "mouse");
+
+    const p0After1 = await page.evaluate(() => window.__JIGSAW__.getEngine().getPieceSnapshot(0));
+    const p1After1 = await page.evaluate(() => window.__JIGSAW__.getEngine().getPieceSnapshot(1));
+    expect(p1After1.currentX).toBeCloseTo(0.2, 1);
+    expect(p0After1.currentX).toBeCloseTo(0.75, 1);
+    expect(p0After1.isLocked).toBe(false);
+    expect(p1After1.isLocked).toBe(false);
+
+    // Now underlying piece 0 is exposed and can also be dragged to its correct spot (0.25, 0.25)
+    const pos0 = await page.evaluate(() => {
+      const eng = window.__JIGSAW__.getEngine();
+      const r = eng.getBoardRect();
+      const p0 = eng.getPieceSnapshot(0);
+      return { fx: r.left + p0.screenX, fy: r.top + p0.screenY, tx: r.left + p0.targetX, ty: r.top + p0.targetY };
+    });
+    await dragCanvasPiece(page, pos0.fx, pos0.fy, pos0.tx, pos0.ty, "mouse");
+    const p0Final = await page.evaluate(() => window.__JIGSAW__.getEngine().getPieceSnapshot(0));
+    expect(p0Final.isLocked).toBe(true);
+    expect(p0Final.isPlaced).toBe(true);
+  });
+
+  test("Test 7: mobile touch incorrect drop, reposition, pointercancel safety", async ({ page }) => {
+    await page.goto("JigsawPuzzle/index.html", { waitUntil: "networkidle" });
+    await page.evaluate(async () => {
+      await window.__JIGSAW__.startBuiltInById("space-01", { pieces: 4 });
+      window.__JIGSAW__.getEngine().placeOnBoard(0, 0.72, 0.72);
+    });
+
+    // Reposition with touch pointer events to (0.28, 0.72)
+    const pStart = await page.evaluate(() => {
+      const eng = window.__JIGSAW__.getEngine();
+      const r = eng.getBoardRect();
+      const p = eng.getPieceSnapshot(0);
+      return { fx: r.left + p.screenX, fy: r.top + p.screenY, nx: r.left + r.boardX + r.boardW * 0.28, ny: r.top + r.boardY + r.boardH * 0.72 };
+    });
+    await dragCanvasPiece(page, pStart.fx, pStart.fy, pStart.nx, pStart.ny, "touch");
+
+    let snap = await page.evaluate(() => window.__JIGSAW__.getEngine().getPieceSnapshot(0));
+    expect(snap.isLocked).toBe(false);
+    expect(snap.isDragging).toBe(false);
+    expect(Math.abs(snap.currentX - 0.28)).toBeLessThan(0.08);
+
+    // Fire pointercancel mid-drag -> must NOT lock or stick isDragging!
+    await page.evaluate(() => {
+      const eng = window.__JIGSAW__.getEngine();
+      const r = eng.getBoardRect();
+      const p = eng.getPieceSnapshot(0);
+      const canvas = document.getElementById("puzzle-canvas");
+      const fx = r.left + p.screenX;
+      const fy = r.top + p.screenY;
+      canvas.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, pointerId: 99, pointerType: "touch", isPrimary: true, clientX: fx, clientY: fy, button: 0 }));
+      window.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, cancelable: true, pointerId: 99, pointerType: "touch", isPrimary: true, clientX: fx + 80, clientY: fy - 60, button: 0 }));
+      window.dispatchEvent(new PointerEvent("pointercancel", { bubbles: true, cancelable: true, pointerId: 99, pointerType: "touch", isPrimary: true, clientX: fx + 80, clientY: fy - 60, button: 0 }));
+    });
+    snap = await page.evaluate(() => window.__JIGSAW__.getEngine().getPieceSnapshot(0));
+    expect(snap.isDragging).toBe(false);
+    expect(snap.isLocked).toBe(false);
+    expect(Math.abs(snap.currentX - 0.28)).toBeLessThan(0.08);
+  });
+
+  test("Test 8: full completion after multiple wrong drops reaches 100%", async ({ page }) => {
+    await page.goto("JigsawPuzzle/index.html", { waitUntil: "networkidle" });
+    await page.evaluate(async () => {
+      await window.__JIGSAW__.startBuiltInById("flower-01", { pieces: 4 });
+      const eng = window.__JIGSAW__.getEngine();
+      // Drop every piece incorrectly first
+      eng.placeOnBoard(0, 0.75, 0.75);
+      eng.placeOnBoard(1, 0.25, 0.75);
+      eng.placeOnBoard(2, 0.75, 0.25);
+      eng.placeOnBoard(3, 0.25, 0.25);
+    });
+    await expect(page.locator("#hud-percent")).toHaveText("0%");
+
+    // Drag every misplaced piece onto its exact target slot
+    for (let id = 0; id < 4; id++) {
+      const coords = await page.evaluate((pid) => {
+        const eng = window.__JIGSAW__.getEngine();
+        const r = eng.getBoardRect();
+        const p = eng.getPieceSnapshot(pid);
+        return { fx: r.left + p.screenX, fy: r.top + p.screenY, tx: r.left + p.targetX, ty: r.top + p.targetY };
+      }, id);
+      await dragCanvasPiece(page, coords.fx, coords.fy, coords.tx, coords.ty, "mouse");
+    }
+
+    await expect(page.locator("#hud-percent")).toHaveText("100%");
+    await expect(page.locator("#modal-complete")).toBeVisible();
+    await expect(page.locator("#complete-title")).toHaveText("Puzzle Complete!");
+  });
+});
