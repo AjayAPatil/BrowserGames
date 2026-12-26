@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Jigsaw Puzzle — Relaxing graph-paper puzzle game with 50 offline images, custom photo uploads, optional AI generation, 7 difficulties, Relax/Challenge/Daily modes, and saved progress.">
+  <meta name="application-name" content="Jigsaw Puzzle">
+  <meta name="theme-color" content="#1d2b53">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Jigsaw Puzzle">
+  <title>Jigsaw Puzzle</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon-180.png">
+  <link rel="stylesheet" href="../shared/common.css">
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Accessible live announcements -->
+    <div id="sr-status" class="gpg-sr-only" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- Subtle celebration confetti canvas -->
+    <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
+    <!-- ======================== TOAST FEEDBACK ======================== -->
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <!-- ======================== MAIN MENU / HUB SCREEN ======================== -->
+    <section id="screen-menu" class="screen screen-menu" aria-labelledby="menu-title">
+      <header class="topbar">
+        <div class="topbar-left">
+          <a href="../index.html" class="util-chip" aria-label="Back to Games Hub">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/>
+            </svg>
+            <span>Hub</span>
+          </a>
+          <h1 id="menu-title" class="brand-title">Jigsaw Puzzle</h1>
+        </div>
+        <div class="topbar-right">
+          <button type="button" id="btn-install-pwa" class="util-chip util-chip-accent" hidden>
+            <span aria-hidden="true">&#8681;</span>
+            <span class="hide-xs">Install</span>
+          </button>
+          <button type="button" id="btn-menu-sound" class="icon-btn" aria-label="Toggle sound effects" aria-pressed="true" title="Sound (M)">
+            <svg class="ico-sound-on" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+              <path d="M19 5a9.5 9.5 0 0 1 0 14"/>
+            </svg>
+            <svg class="ico-sound-off" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <line x1="22" y1="9" x2="16" y2="15"/>
+              <line x1="16" y1="9" x2="22" y2="15"/>
+            </svg>
+          </button>
+          <button type="button" id="btn-menu-fullscreen" class="icon-btn" aria-label="Enter fullscreen" aria-pressed="false" title="Fullscreen (F)">
+            <svg class="ico-fs-enter" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/>
+              <path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>
+            </svg>
+            <svg class="ico-fs-exit" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/>
+              <path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="menu-container">
+        <!-- Hero & Main Menu Actions -->
+        <section class="notebook-sheet hero-sheet" aria-label="Main menu">
+          <div class="binder-holes" aria-hidden="true"><span></span><span></span><span></span></div>
+          <div class="hero-top">
+            <div class="hero-text">
+              <span class="kicker">Relaxing &bull; Offline &bull; 50 Bundled Artworks</span>
+              <h2 class="hero-title">Piece Together Something Calm</h2>
+              <p class="hero-desc">Choose from 50 built-in illustrations, upload your own photos privately on-device, or play today's Daily Puzzle.</p>
+            </div>
+            <!-- Daily Puzzle Card -->
+            <div id="daily-puzzle-card" class="daily-card" role="region" aria-label="Daily Puzzle">
+              <img id="daily-thumb" src="./assets/thumbs/nature-01.webp" alt="Daily puzzle preview" width="96" height="72" loading="lazy">
+              <div class="daily-info">
+                <span class="daily-kicker">Daily Puzzle &bull; <span id="daily-date-label">Today</span></span>
+                <strong id="daily-title">Loading...</strong>
+                <div class="daily-actions">
+                  <button type="button" id="btn-play-daily" class="btn btn-sm btn-accent">Play Daily</button>
+                  <span id="daily-done-badge" class="done-badge" hidden>&#10003; Done</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Primary Main Menu Navigation -->
+          <nav class="main-nav-grid" aria-label="Jigsaw Puzzle sections">
+            <button type="button" id="nav-play" class="nav-card active" data-tab="gallery" aria-pressed="true">
+              <span class="nav-ico" aria-hidden="true">&#129513;</span>
+              <span class="nav-copy"><strong>Play Puzzle</strong><small>50 built-in images</small></span>
+            </button>
+            <button type="button" id="nav-uploads" class="nav-card" data-tab="uploads" aria-pressed="false">
+              <span class="nav-ico" aria-hidden="true">&#128247;</span>
+              <span class="nav-copy"><strong>My Uploaded Images</strong><small id="nav-uploads-count">0 saved photos</small></span>
+            </button>
+            <button type="button" id="nav-ai" class="nav-card" data-tab="ai" aria-pressed="false">
+              <span class="nav-ico" aria-hidden="true">&#10024;</span>
+              <span class="nav-copy"><strong>AI Image Generator</strong><small id="nav-ai-status">Optional adapter</small></span>
+            </button>
+            <button type="button" id="nav-continue" class="nav-card nav-continue" disabled>
+              <span class="nav-ico" aria-hidden="true">&#9654;</span>
+              <span class="nav-copy"><strong>Continue Previous Puzzle</strong><small id="nav-continue-meta">No saved puzzle yet</small></span>
+            </button>
+            <button type="button" id="nav-completed" class="nav-card" data-tab="completed" aria-pressed="false">
+              <span class="nav-ico" aria-hidden="true">&#127942;</span>
+              <span class="nav-copy"><strong>Completed Puzzles</strong><small id="nav-completed-count">0 completed</small></span>
+            </button>
+            <button type="button" id="nav-settings" class="nav-card" data-tab="settings" aria-pressed="false">
+              <span class="nav-ico" aria-hidden="true">&#9881;</span>
+              <span class="nav-copy"><strong>Settings</strong><small>Audio, controls &amp; AI</small></span>
+            </button>
+          </nav>
+
+          <!-- Shared Difficulty & Mode Bar -->
+          <div class="setup-bar" aria-label="Puzzle setup options">
+            <div class="setup-group">
+              <label class="setup-label" for="select-difficulty">Difficulty</label>
+              <select id="select-difficulty" class="paper-select" aria-label="Select puzzle difficulty">
+                <option value="4">Very Easy — 4 pcs (2×2)</option>
+                <option value="9">Easy — 9 pcs (3×3)</option>
+                <option value="16" selected>Normal — 16 pcs (4×4)</option>
+                <option value="25">Medium — 25 pcs (5×5)</option>
+                <option value="36">Hard — 36 pcs (6×6)</option>
+                <option value="64">Expert — 64 pcs (8×8)</option>
+                <option value="100">Challenge — 100 pcs (10×10)</option>
+              </select>
+            </div>
+
+            <div class="setup-group">
+              <span class="setup-label" id="mode-label">Mode</span>
+              <div class="segmented" role="radiogroup" aria-labelledby="mode-label">
+                <button type="button" class="seg-btn" role="radio" data-mode="relax" aria-checked="true">Relax</button>
+                <button type="button" class="seg-btn" role="radio" data-mode="challenge" aria-checked="false">Challenge</button>
+              </div>
+            </div>
+
+            <label class="check-chip" for="chk-rotate-pieces" title="Start pieces rotated 90°/180°/270°">
+              <input type="checkbox" id="chk-rotate-pieces">
+              <span>Rotate pieces</span>
+            </label>
+
+            <label class="check-chip" id="wrap-countdown" for="chk-countdown" hidden>
+              <input type="checkbox" id="chk-countdown" checked>
+              <span>Countdown timer</span>
+            </label>
+          </div>
+        </section>
+
+        <!-- ======================== TAB 1: BUILT-IN GALLERY (50 IMAGES) ======================== -->
+        <section id="panel-gallery" class="notebook-sheet tab-panel" aria-label="Built-in image library">
+          <div class="binder-holes" aria-hidden="true"><span></span><span></span><span></span></div>
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Built-in Image Library</h2>
+              <p id="gallery-count" class="panel-sub" role="status" aria-live="polite">Showing 50 of 50 offline images</p>
+            </div>
+            <div class="search-wrap">
+              <label for="gallery-search" class="gpg-sr-only">Search images</label>
+              <input id="gallery-search" class="search-input" type="search" placeholder="Search puzzles..." autocomplete="off">
+            </div>
+          </div>
+
+          <div id="category-pills" class="category-pills" role="group" aria-label="Filter by category">
+            <!-- Populated by JS -->
+          </div>
+
+          <div id="gallery-grid" class="gallery-grid" role="list">
+            <!-- Populated by JS with all 50 images -->
+          </div>
+          <div id="gallery-empty" class="empty-box" hidden>
+            <p>No images match your search or category filter.</p>
+            <button type="button" id="btn-reset-gallery-filter" class="btn btn-secondary">Show All 50 Images</button>
+          </div>
+        </section>
+
+        <!-- ======================== TAB 2: MY IMAGES (DEVICE & FOLDER SELECTION) ======================== -->
+        <section id="panel-uploads" class="notebook-sheet tab-panel" aria-label="My images" hidden>
+          <div class="binder-holes" aria-hidden="true"><span></span><span></span></div>
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">My Images</h2>
+              <p class="panel-sub">Create puzzles from photos on your device. Stored privately in IndexedDB — never uploaded to any server.</p>
+            </div>
+            <div class="upload-actions">
+              <input id="upload-file-input" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple hidden>
+              <input id="upload-folder-input" type="file" webkitdirectory directory multiple accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" hidden>
+              <button type="button" id="btn-trigger-upload" class="btn btn-accent">
+                <span aria-hidden="true">&#128247;</span>
+                <span>Choose Image</span>
+              </button>
+              <button type="button" id="btn-browse-folder" class="btn btn-secondary">
+                <span aria-hidden="true">&#128193;</span>
+                <span>Browse Folder</span>
+              </button>
+              <button type="button" id="btn-clear-library" class="btn btn-danger-outline" disabled>
+                <span>Clear Library</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="upload-dropzone" class="dropzone" tabindex="0" role="button" aria-label="Choose one or more JPG, JPEG, PNG, or WebP images up to 15 MB">
+            <span class="dz-ico" aria-hidden="true">&#128444;</span>
+            <strong>Tap to choose images (one or multiple) or drag &amp; drop here</strong>
+            <small>JPG, JPEG, PNG, WebP &bull; Max <span id="max-upload-mb">15</span> MB per file &bull; Gallery, Google Photos &amp; File Manager</small>
+          </div>
+
+          <div id="folder-capability-banner" class="info-strip" role="status">
+            <strong id="folder-cap-title">Advanced Folder Selection</strong>
+            <p id="folder-cap-desc">Checking browser folder-picker support...</p>
+          </div>
+
+          <details class="privacy-details">
+            <summary>Privacy, Android Folders &amp; Hidden Folders (.photos, .myphoto)</summary>
+            <ul>
+              <li><strong>100% Local &amp; Private:</strong> Access is requested only when you tap <em>Choose Image</em> or <em>Browse Folder</em>. Your photos are never scanned automatically, uploaded, or transmitted.</li>
+              <li><strong>Library Copies Only:</strong> Removing an image or clearing <em>My Images</em> removes only the copy saved inside this browser — your original device photo is never deleted.</li>
+              <li><strong>Android &amp; Hidden Folders:</strong> You can manually select photos from <code>DCIM/</code>, <code>Pictures/</code>, <code>Download/</code>, <code>Documents/</code>, custom folders, or SD cards via the system picker. Dot-prefixed hidden folders (like <code>.photos/</code> or <code>.myphoto/</code>) may be hidden or restricted depending on Android version, file manager, or browser permissions. This browser-based game cannot bypass OS privacy restrictions.</li>
+            </ul>
+          </details>
+
+          <p id="upload-status" class="inline-info" role="status" hidden></p>
+          <p id="upload-error" class="inline-error" role="alert" hidden></p>
+
+          <div id="uploads-grid" class="gallery-grid" role="list"></div>
+          <div id="uploads-empty" class="empty-box">
+            <p>Your <strong>My Images</strong> library is empty. Choose photos from your gallery, file manager, or a folder on your device to turn them into jigsaw puzzles!</p>
+          </div>
+        </section>
+
+        <!-- ======================== TAB 3: AI IMAGE GENERATOR (OPTIONAL) ======================== -->
+        <section id="panel-ai" class="notebook-sheet tab-panel" aria-label="AI Image Generator" hidden>
+          <div class="binder-holes" aria-hidden="true"><span></span><span></span></div>
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">AI Image Generator <span class="badge badge-cat">Optional</span></h2>
+              <p class="panel-sub">Generate custom puzzle art when an optional secure image-generation endpoint is configured.</p>
+            </div>
+          </div>
+
+          <div id="ai-unconfigured-banner" class="notice-card" role="status">
+            <strong>AI image generation is currently unavailable.</strong>
+            <p>No generation endpoint is configured in this browser. No API keys are stored in client-side code. You can configure an optional HTTPS generation endpoint below (or in Settings), or enjoy all 50 offline built-in images right now.</p>
+            <div class="notice-actions">
+              <button type="button" id="btn-ai-browse-builtin" class="btn btn-primary">Use 50 Built-in Images</button>
+              <button type="button" id="btn-ai-open-config" class="btn btn-secondary">Configure Endpoint</button>
+            </div>
+          </div>
+
+          <div id="ai-config-box" class="ai-config-box" hidden>
+            <label for="ai-endpoint-input" class="setup-label">Generation Endpoint URL (HTTPS or localhost)</label>
+            <div class="ai-endpoint-row">
+              <input id="ai-endpoint-input" type="url" class="search-input" placeholder="https://your-proxy.example.com/generate-image" autocomplete="off">
+              <button type="button" id="btn-ai-save-endpoint" class="btn btn-primary">Save</button>
+              <button type="button" id="btn-ai-clear-endpoint" class="btn btn-secondary">Clear</button>
+            </div>
+            <small class="help-text">Expected JSON POST <code>{ prompt, style, width, height }</code> returning <code>{ imageUrl }</code>, <code>{ imageBase64, mimeType }</code>, or an image binary response. Never embed private API keys in HTML or JS.</small>
+          </div>
+
+          <div class="ai-form">
+            <div class="ai-field">
+              <label for="ai-prompt" class="setup-label">Image Description</label>
+              <textarea id="ai-prompt" class="paper-textarea" rows="3" maxlength="320" placeholder="Describe the puzzle scene you want to create..."></textarea>
+            </div>
+
+            <div class="ai-examples">
+              <span class="setup-label">Try an example:</span>
+              <div class="example-chips">
+                <button type="button" class="chip-btn" data-prompt="A beautiful green village surrounded by mountains.">Green village</button>
+                <button type="button" class="chip-btn" data-prompt="A red sports car on a racing track.">Red sports car</button>
+                <button type="button" class="chip-btn" data-prompt="A cute elephant in a colorful garden.">Cute elephant</button>
+                <button type="button" class="chip-btn" data-prompt="A beautiful butterfly sitting on a flower.">Butterfly on flower</button>
+                <button type="button" class="chip-btn" data-prompt="A cartoon-style dinosaur in a jungle.">Cartoon dinosaur</button>
+              </div>
+            </div>
+
+            <div class="ai-controls-row">
+              <div class="setup-group">
+                <label for="ai-style" class="setup-label">Style</label>
+                <select id="ai-style" class="paper-select">
+                  <option value="Nature">Nature</option>
+                  <option value="Animals">Animals</option>
+                  <option value="Vehicles">Vehicles</option>
+                  <option value="Cartoon">Cartoon</option>
+                  <option value="Fantasy">Fantasy</option>
+                  <option value="Custom Description">Custom Description</option>
+                </select>
+              </div>
+              <button type="button" id="btn-ai-generate" class="btn btn-accent">
+                <span aria-hidden="true">&#10024;</span>
+                <span>Generate Image</span>
+              </button>
+            </div>
+
+            <div id="ai-loading" class="loading-row" hidden>
+              <span class="spinner" aria-hidden="true"></span>
+              <span>Generating your puzzle image...</span>
+            </div>
+            <p id="ai-error" class="inline-error" role="alert" hidden></p>
+
+            <div id="ai-preview-card" class="ai-preview-card" hidden>
+              <img id="ai-preview-img" alt="Generated puzzle preview">
+              <div class="ai-preview-actions">
+                <button type="button" id="btn-ai-start-puzzle" class="btn btn-primary">Start Puzzle</button>
+                <button type="button" id="btn-ai-save-image" class="btn btn-secondary">Add to My Images</button>
+                <button type="button" id="btn-ai-regenerate" class="btn btn-secondary">Regenerate</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ======================== TAB 4: COMPLETED PUZZLES & STATS ======================== -->
+        <section id="panel-completed" class="notebook-sheet tab-panel" aria-label="Completed puzzles and statistics" hidden>
+          <div class="binder-holes" aria-hidden="true"><span></span><span></span></div>
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Completed Puzzles &amp; Progress</h2>
+              <p class="panel-sub">Your personal puzzle journal saved locally on this device.</p>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-box"><strong id="stat-total-completed">0</strong><span>Total Completed</span></div>
+            <div class="stat-box"><strong id="stat-unique-completed">0 / 50</strong><span>Built-in Cleared</span></div>
+            <div class="stat-box"><strong id="stat-daily-completed">0</strong><span>Daily Solved</span></div>
+            <div class="stat-box"><strong id="stat-best-time">—</strong><span>Fastest Time</span></div>
+          </div>
+
+          <div id="recent-played-section" class="sub-block" hidden>
+            <h3 class="sub-heading">Recently Played</h3>
+            <div id="recent-played-list" class="recent-strip"></div>
+          </div>
+
+          <div class="sub-block">
+            <h3 class="sub-heading">Completed History</h3>
+            <div id="completed-list" class="completed-list"></div>
+            <div id="completed-empty" class="empty-box">
+              <p>Complete your first jigsaw puzzle to see your best times and move records here.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ======================== TAB 5: SETTINGS ======================== -->
+        <section id="panel-settings" class="notebook-sheet tab-panel" aria-label="Settings" hidden>
+          <div class="binder-holes" aria-hidden="true"><span></span><span></span></div>
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Settings</h2>
+              <p class="panel-sub">Customize audio, snapping feel, defaults, and local storage.</p>
+            </div>
+          </div>
+
+          <div class="settings-list">
+            <label class="setting-row" for="opt-sound">
+              <span><strong>Sound Effects</strong><small>Piece pickup, placement, snap, and completion chimes</small></span>
+              <input type="checkbox" id="opt-sound" class="toggle-input" checked>
+            </label>
+
+            <div class="setting-row">
+              <span><strong>Sound Volume</strong><small id="volume-label">65%</small></span>
+              <input type="range" id="opt-volume" min="0" max="100" step="5" value="65" aria-label="Sound volume">
+            </div>
+
+            <label class="setting-row" for="opt-snap-hint">
+              <span><strong>Visual Reference Overlay</strong><small>Show faint guide picture on the puzzle board by default</small></span>
+              <input type="checkbox" id="opt-snap-hint" class="toggle-input" checked>
+            </label>
+
+            <label class="setting-row" for="opt-default-rotate">
+              <span><strong>Rotate Pieces Challenge</strong><small>Start puzzles with rotated pieces (tap or press R to turn)</small></span>
+              <input type="checkbox" id="opt-default-rotate" class="toggle-input">
+            </label>
+
+            <div class="setting-row">
+              <span><strong>Snap Assist Tolerance</strong><small>How close a piece must be to snap into place</small></span>
+              <select id="opt-snap-tolerance" class="paper-select" aria-label="Snap tolerance">
+                <option value="0.28">Strict</option>
+                <option value="0.38" selected>Balanced</option>
+                <option value="0.50">Generous (Relaxed)</option>
+              </select>
+            </div>
+
+            <div class="setting-row">
+              <span><strong>Default Upload Size Limit</strong><small>Maximum file size for custom images (MB)</small></span>
+              <select id="opt-max-upload" class="paper-select" aria-label="Maximum upload size in MB">
+                <option value="5">5 MB</option>
+                <option value="10">10 MB</option>
+                <option value="15" selected>15 MB</option>
+                <option value="25">25 MB</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="danger-zone">
+            <div>
+              <strong>Reset Saved Data</strong>
+              <small>Clear completion stats, saved progress, and settings (keeps uploaded images unless checked).</small>
+            </div>
+            <button type="button" id="btn-reset-progress" class="btn btn-danger-outline">Reset Progress</button>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- ======================== GAMEPLAY SCREEN ======================== -->
+    <section id="screen-play" class="screen screen-play" aria-label="Jigsaw Puzzle gameplay" hidden>
+      <header class="game-topbar">
+        <div class="game-topbar-left">
+          <button type="button" id="btn-game-back" class="util-chip" aria-label="Back to menu">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/>
+            </svg>
+            <span class="hide-xs">Menu</span>
+          </button>
+          <div class="game-title-meta">
+            <strong id="hud-title">Puzzle</strong>
+            <small id="hud-meta">Normal &bull; Relax</small>
+          </div>
+        </div>
+
+        <div class="game-stats-bar" aria-live="polite">
+          <span class="hud-pill" title="Completion percentage"><strong id="hud-percent">0%</strong></span>
+          <span class="hud-pill" title="Moves"><span class="hide-xs">Moves </span><strong id="hud-moves">0</strong></span>
+          <span class="hud-pill" id="hud-timer-pill" title="Elapsed or remaining time"><strong id="hud-timer">00:00</strong></span>
+        </div>
+
+        <div class="game-topbar-right">
+          <button type="button" id="btn-game-sound" class="icon-btn" aria-label="Toggle sound effects" aria-pressed="true" title="Sound (M)">
+            <svg class="ico-sound-on" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+            </svg>
+            <svg class="ico-sound-off" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/>
+            </svg>
+          </button>
+          <button type="button" id="btn-game-fullscreen" class="icon-btn" aria-label="Enter fullscreen" aria-pressed="false" title="Fullscreen (F)">
+            <svg class="ico-fs-enter" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/>
+              <path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>
+            </svg>
+            <svg class="ico-fs-exit" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/>
+              <path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Workspace: Board + Reference Panel + Piece Tray -->
+      <main id="play-workspace" class="play-workspace">
+        <div id="board-pane" class="board-pane">
+          <div id="board-loading" class="board-loading" hidden>
+            <span class="spinner" aria-hidden="true"></span>
+            <span>Cutting puzzle pieces...</span>
+          </div>
+          <canvas id="puzzle-canvas" class="puzzle-canvas" tabindex="0" aria-label="Interactive jigsaw puzzle board. Drag pieces into place or use Tab and arrow keys."></canvas>
+          <div id="drag-ghost-layer" class="drag-ghost-layer" aria-hidden="true"></div>
+        </div>
+
+        <aside id="ref-sidebar" class="ref-sidebar" aria-label="Original image reference">
+          <div class="ref-head">
+            <span>Reference</span>
+            <button type="button" id="btn-ref-overlay" class="tiny-btn" aria-pressed="true" title="Toggle faint guide on board">Guide</button>
+          </div>
+          <div class="ref-img-wrap">
+            <img id="ref-image" alt="Original puzzle reference image">
+          </div>
+          <div class="ref-stats">
+            <div><strong id="side-placed">0</strong> / <span id="side-total">16</span> placed</div>
+            <div id="side-hints-row">Hints: <strong id="side-hints">&infin;</strong></div>
+          </div>
+          <div class="progress-track" role="progressbar" id="play-progress-bar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Puzzle completion">
+            <div class="progress-fill" id="play-progress-fill" style="width: 0%;"></div>
+          </div>
+        </aside>
+
+        <!-- Piece Tray -->
+        <section id="tray-pane" class="tray-pane" aria-label="Unplaced puzzle pieces tray">
+          <div class="tray-head">
+            <span id="tray-count">Pieces (16)</span>
+            <button type="button" id="btn-shuffle-tray" class="tiny-btn" title="Shuffle remaining pieces in tray">Shuffle</button>
+          </div>
+          <div id="piece-tray" class="piece-tray" role="list" aria-label="Drag pieces onto the puzzle board"></div>
+        </section>
+      </main>
+
+      <!-- Bottom Action Controls (accessible without scrolling on desktop & mobile) -->
+      <footer class="game-controls-bar" aria-label="Puzzle actions">
+        <button type="button" id="btn-undo" class="ctrl-btn" title="Undo last move (Z)" disabled>
+          <span aria-hidden="true">&#8630;</span><span>Undo</span>
+        </button>
+        <button type="button" id="btn-rotate-piece" class="ctrl-btn" title="Rotate selected piece (R)" hidden>
+          <span aria-hidden="true">&#8635;</span><span>Rotate</span>
+        </button>
+        <button type="button" id="btn-hint" class="ctrl-btn" title="Highlight a piece and its spot (H)">
+          <span aria-hidden="true">&#128161;</span><span>Hint <small id="ctrl-hints-badge"></small></span>
+        </button>
+        <button type="button" id="btn-preview-ref" class="ctrl-btn" title="Show or hide original reference image">
+          <span aria-hidden="true">&#128065;</span><span>Preview</span>
+        </button>
+        <button type="button" id="btn-pause" class="ctrl-btn" title="Pause puzzle (P)">
+          <span aria-hidden="true">&#10074;&#10074;</span><span>Pause</span>
+        </button>
+        <button type="button" id="btn-restart" class="ctrl-btn" title="Restart puzzle">
+          <span aria-hidden="true">&#8634;</span><span>Restart</span>
+        </button>
+      </footer>
+
+      <!-- Pause Veil -->
+      <div id="pause-overlay" class="pause-overlay gpg-modal-backdrop" hidden>
+        <div class="modal-card gpg-modal-sheet" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+          <h2 id="pause-title">Puzzle Paused</h2>
+          <p class="modal-desc">Take a breath — your progress is safely saved on this device.</p>
+          <div class="modal-actions">
+            <button type="button" id="btn-resume" class="btn btn-primary">Resume</button>
+            <button type="button" id="btn-pause-restart" class="btn btn-secondary">Restart</button>
+            <button type="button" id="btn-pause-menu" class="btn btn-secondary">Main Menu</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================== UPLOAD CROP / ROTATE MODAL ======================== -->
+    <div id="modal-crop" class="modal-backdrop gpg-modal-backdrop" hidden>
+      <div class="modal-card modal-wide gpg-modal-sheet" role="dialog" aria-modal="true" aria-labelledby="crop-title">
+        <div class="modal-header">
+          <h2 id="crop-title">Prepare Your Photo</h2>
+          <button type="button" class="close-btn" data-close-modal="modal-crop" aria-label="Close">&times;</button>
+        </div>
+        <div class="crop-body">
+          <div class="crop-stage" id="crop-stage" aria-label="Drag image to reposition">
+            <canvas id="crop-canvas" width="600" height="450"></canvas>
+          </div>
+          <div class="crop-controls">
+            <div class="crop-field">
+              <label for="crop-name" class="setup-label">Puzzle Name</label>
+              <input id="crop-name" type="text" class="search-input" maxlength="48" placeholder="My Photo Puzzle">
+            </div>
+            <div class="crop-field">
+              <label for="crop-zoom" class="setup-label">Zoom: <span id="crop-zoom-val">100%</span></label>
+              <input id="crop-zoom" type="range" min="100" max="260" step="2" value="100">
+            </div>
+            <div class="crop-field">
+              <label for="crop-aspect" class="setup-label">Framing</label>
+              <select id="crop-aspect" class="paper-select">
+                <option value="original" selected>Keep Original Ratio</option>
+                <option value="4:3">Landscape (4:3)</option>
+                <option value="1:1">Square (1:1)</option>
+                <option value="3:4">Portrait (3:4)</option>
+              </select>
+            </div>
+            <div class="crop-rotate-row">
+              <button type="button" id="btn-crop-rot-left" class="btn btn-secondary">&#8630; Rotate 90° L</button>
+              <button type="button" id="btn-crop-rot-right" class="btn btn-secondary">&#8631; Rotate 90° R</button>
+            </div>
+            <small class="help-text">Tip: Drag the preview to adjust positioning. Your photo stays 100% on your device.</small>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" data-close-modal="modal-crop">Cancel</button>
+          <button type="button" id="btn-crop-save" class="btn btn-secondary">Save to My Images</button>
+          <button type="button" id="btn-crop-start" class="btn btn-accent">Save &amp; Start Puzzle</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================== BATCH / FOLDER IMAGE PICKER MODAL ======================== -->
+    <div id="modal-batch-import" class="modal-backdrop gpg-modal-backdrop" hidden>
+      <div class="modal-card modal-wide gpg-modal-sheet" role="dialog" aria-modal="true" aria-labelledby="batch-title">
+        <div class="modal-header">
+          <h2 id="batch-title">Select Images to Import</h2>
+          <button type="button" class="close-btn" data-close-modal="modal-batch-import" aria-label="Close">&times;</button>
+        </div>
+        <p id="batch-summary" class="modal-desc"></p>
+        <div class="batch-toolbar">
+          <button type="button" id="btn-batch-select-all" class="btn btn-sm btn-secondary">Select All</button>
+          <button type="button" id="btn-batch-select-none" class="btn btn-sm btn-secondary">Select None</button>
+          <span id="batch-selected-count" class="batch-count">0 selected</span>
+        </div>
+        <p id="batch-skipped-note" class="inline-info" hidden></p>
+        <div id="batch-grid" class="batch-grid" role="list"></div>
+        <div id="batch-loading" class="loading-row" hidden>
+          <span class="spinner" aria-hidden="true"></span>
+          <span id="batch-loading-text">Saving images locally...</span>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" data-close-modal="modal-batch-import">Cancel</button>
+          <button type="button" id="btn-batch-import" class="btn btn-accent" disabled>Add Selected to My Images</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================== REFERENCE IMAGE PREVIEW MODAL (Mobile) ======================== -->
+    <div id="modal-preview" class="modal-backdrop gpg-modal-backdrop" hidden>
+      <div class="modal-card gpg-modal-sheet" role="dialog" aria-modal="true" aria-labelledby="preview-modal-title">
+        <div class="modal-header">
+          <h2 id="preview-modal-title">Original Picture</h2>
+          <button type="button" class="close-btn" data-close-modal="modal-preview" aria-label="Close">&times;</button>
+        </div>
+        <div class="preview-modal-body">
+          <img id="preview-modal-img" alt="Original puzzle picture">
+          <label class="check-chip" for="chk-modal-overlay">
+            <input type="checkbox" id="chk-modal-overlay" checked>
+            <span>Show faint guide behind board</span>
+          </label>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-primary" data-close-modal="modal-preview">Back to Puzzle</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================== CONFIRM DELETE / RESET MODAL ======================== -->
+    <div id="modal-confirm" class="modal-backdrop gpg-modal-backdrop" hidden>
+      <div class="modal-card gpg-modal-sheet" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+        <h2 id="confirm-title">Confirm</h2>
+        <p id="confirm-message" class="modal-desc"></p>
+        <div class="modal-actions">
+          <button type="button" id="btn-confirm-cancel" class="btn btn-secondary">Cancel</button>
+          <button type="button" id="btn-confirm-ok" class="btn btn-accent">Confirm</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================== COMPLETION / TIME-UP MODAL ======================== -->
+    <div id="modal-complete" class="modal-backdrop gpg-modal-backdrop" hidden>
+      <div class="modal-card result-card gpg-modal-sheet" role="dialog" aria-modal="true" aria-labelledby="complete-title">
+        <div id="complete-badge" class="result-badge" aria-hidden="true">&#127881;</div>
+        <h2 id="complete-title">Puzzle Complete!</h2>
+        <p id="complete-subtitle" class="modal-desc">Wonderful job putting every piece in place.</p>
+        <img id="complete-preview" class="complete-preview" alt="Completed puzzle image">
+        <div class="result-meta">
+          <span class="meta-chip">Time: <strong id="res-time">00:00</strong></span>
+          <span class="meta-chip">Moves: <strong id="res-moves">0</strong></span>
+          <span class="meta-chip" id="res-best-chip" hidden>&#11088; New Best!</span>
+        </div>
+        <div class="modal-actions result-actions">
+          <button type="button" id="btn-complete-next" class="btn btn-accent">Next Puzzle</button>
+          <button type="button" id="btn-complete-replay" class="btn btn-primary">Play Again</button>
+          <button type="button" id="btn-complete-menu" class="btn btn-secondary">Main Menu</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shared BrowserGames utilities -->
+  <script src="../shared/common.js"></script>
+  <script src="../shared/storage-manager.js"></script>
+  <script src="../shared/audio-manager.js"></script>
+  <script src="../shared/fullscreen.js"></script>
+  <script src="../shared/accessibility.js"></script>
+
+  <!-- Jigsaw Puzzle modules -->
+  <script src="./js/storage.js"></script>
+  <script src="./js/audio.js"></script>
+  <script src="./js/ai-adapter.js"></script>
+  <script src="./js/puzzle-math.js"></script>
+  <script src="./js/puzzle-engine.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

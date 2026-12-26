@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Jigsaw Puzzle">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f4f8fc"/>
+      <stop offset="100%" stop-color="#dce9f5"/>
+    </linearGradient>
+    <linearGradient id="p1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4e9af1"/>
+      <stop offset="100%" stop-color="#2262b8"/>
+    </linearGradient>
+    <linearGradient id="p2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffd166"/>
+      <stop offset="100%" stop-color="#e89a1c"/>
+    </linearGradient>
+    <linearGradient id="p3" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#58c78a"/>
+      <stop offset="100%" stop-color="#228c56"/>
+    </linearGradient>
+    <linearGradient id="p4" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f27d5f"/>
+      <stop offset="100%" stop-color="#c8431e"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="512" height="512" rx="96" fill="url(#bg)"/>
+  <g stroke="#c2d7ea" stroke-width="2.5" opacity="0.78">
+    <path d="M128 0V512M256 0V512M384 0V512M0 128H512M0 256H512M0 384H512"/>
+  </g>
+  <line x1="68" y1="0" x2="68" y2="512" stroke="#f2b7b2" stroke-width="4" opacity="0.75"/>
+
+  <!-- Soft drop shadow -->
+  <rect x="102" y="108" width="308" height="308" rx="28" fill="#1d2b53" opacity="0.14"/>
+
+  <!-- Top-left Blue piece (tab right, tab down) -->
+  <path d="M114 96 H256 V152 C256 144 268 136 280 136 C296 136 308 150 308 168 C308 186 296 200 280 200 C268 200 256 192 256 184 V256 H196 C204 256 212 268 212 280 C212 296 198 308 180 308 C162 308 148 296 148 280 C148 268 156 256 164 256 H114 A18 18 0 0 1 96 238 V114 A18 18 0 0 1 114 96 Z"
+        fill="url(#p1)" stroke="#1d2b53" stroke-width="8" stroke-linejoin="round"/>
+
+  <!-- Top-right Yellow piece (blank left, tab down) -->
+  <path d="M256 96 H398 A18 18 0 0 1 416 114 V256 H356 C364 256 372 268 372 280 C372 296 358 308 340 308 C322 308 308 296 308 280 C308 268 316 256 324 256 H256 V184 C256 192 268 200 280 200 C296 200 308 186 308 168 C308 150 296 136 280 136 C268 136 256 144 256 152 Z"
+        fill="url(#p2)" stroke="#1d2b53" stroke-width="8" stroke-linejoin="round"/>
+
+  <!-- Bottom-left Green piece (blank top, tab right) -->
+  <path d="M114 256 H164 C156 256 148 268 148 280 C148 296 162 308 180 308 C198 308 212 296 212 280 C212 268 204 256 196 256 H256 V324 C256 316 268 308 280 308 C296 308 308 322 308 340 C308 358 296 372 280 372 C268 372 256 364 256 356 V416 H114 A18 18 0 0 1 96 398 V274 A18 18 0 0 1 114 256 Z"
+        fill="url(#p3)" stroke="#1d2b53" stroke-width="8" stroke-linejoin="round"/>
+
+  <!-- Bottom-right Coral piece (lifted slightly to show it's being placed!) -->
+  <path d="M256 256 H324 C316 256 308 268 308 280 C308 296 322 308 340 308 C358 308 372 296 372 280 C372 268 364 256 356 256 H398 A18 18 0 0 1 416 274 V398 A18 18 0 0 1 398 416 H256 V356 C256 364 268 372 280 372 C296 372 308 358 308 340 C308 322 296 308 280 308 C268 308 256 316 256 324 Z"
+        fill="url(#p4)" stroke="#1d2b53" stroke-width="8" stroke-linejoin="round" transform="translate(14,14)"/>
+
+  <!-- Clean glossy highlights -->
+  <path d="M122 122 H214" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity="0.45"/>
+  <path d="M286 122 H382" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity="0.45"/>
+  <path d="M122 286 H134" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity="0.4"/>
+  <circle cx="394" cy="328" r="10" fill="#fff" opacity="0.38"/>
+</svg>

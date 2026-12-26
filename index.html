@@ -599,7 +599,7 @@
         <button type="button" class="cat-pill" data-cat="educational" aria-pressed="false">Educational</button>
         <button type="button" class="cat-pill" data-cat="driving" aria-pressed="false">Driving</button>
       </div>
-      <p id="results-count" class="results-count" role="status" aria-live="polite">Showing 12 of 12 games</p>
+      <p id="results-count" class="results-count" role="status" aria-live="polite">Showing 13 of 13 games</p>
     </section>
 
     <section id="games-grid" class="games-grid" aria-label="Available games">
@@ -842,6 +842,26 @@
         </ul>
         <a class="btn play-btn" href="./connect-four/index.html" data-play-game="connect-four" aria-labelledby="play-connect-four game-connect-four"><span id="play-connect-four">Play</span></a>
       </article>
+
+      <article class="game-card" data-game-id="jigsaw-puzzle" data-category="puzzle" data-search="jigsaw puzzle relaxing casual 50 images upload photo custom ai generator daily relax challenge 100 pieces drag drop touch mouse keyboard">
+        <div class="binder-holes" aria-hidden="true"><span></span><span></span></div>
+        <div class="game-head">
+          <img class="game-icon" src="./JigsawPuzzle/icons/icon-192.png" alt="" width="44" height="44" loading="lazy">
+          <div class="game-title-wrap">
+            <h2 class="game-title" id="game-jigsaw-puzzle">Jigsaw Puzzle</h2>
+            <div class="badge-row">
+              <span class="badge badge-cat">Puzzle</span>
+              <span class="badge">New</span>
+            </div>
+          </div>
+        </div>
+        <p class="game-desc">Relaxing jigsaw puzzle with 50 offline images, private custom photo uploads, 7 difficulties (4–100 pieces), Daily Puzzle, and auto-saved progress.</p>
+        <ul class="game-meta">
+          <li><strong>Platforms:</strong> Desktop &bull; Android Mobile &bull; Offline PWA</li>
+          <li><strong>Controls:</strong> Mouse/touch drag &amp; drop, R rotate, H hint, Z undo</li>
+        </ul>
+        <a class="btn play-btn" href="./JigsawPuzzle/index.html" data-play-game="jigsaw-puzzle" aria-labelledby="play-jigsaw-puzzle game-jigsaw-puzzle"><span id="play-jigsaw-puzzle">Play</span></a>
+      </article>
     </section>
 
     <section id="empty-state" class="empty-state notebook-sheet" hidden>
@@ -872,7 +892,8 @@
         solitaire: { title: "Solitaire", href: "./solitaire/index.html", icon: "./solitaire/icons/icon-192.png" },
         racing: { title: "Racing", href: "./Racing/index.html", icon: "./Racing/icons/icon-192.png" },
         "fruit-slice": { title: "Fruit Slice", href: "./Fruit-Slice/index.html", icon: "./Fruit-Slice/icons/icon-192.png" },
-        "connect-four": { title: "Connect Four", href: "./connect-four/index.html", icon: "./connect-four/icons/icon-192.png" }
+        "connect-four": { title: "Connect Four", href: "./connect-four/index.html", icon: "./connect-four/icons/icon-192.png" },
+        "jigsaw-puzzle": { title: "Jigsaw Puzzle", href: "./JigsawPuzzle/index.html", icon: "./JigsawPuzzle/icons/icon-192.png" }
       };
 
       const isStandalone = window.GPG && window.GPG.isStandalone

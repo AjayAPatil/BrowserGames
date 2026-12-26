@@ -86,6 +86,12 @@
       "short_name": "Connect Four",
       "url": "./connect-four/index.html",
       "icons": [{ "src": "./connect-four/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Jigsaw Puzzle",
+      "short_name": "Jigsaw",
+      "url": "./JigsawPuzzle/index.html",
+      "icons": [{ "src": "./JigsawPuzzle/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }

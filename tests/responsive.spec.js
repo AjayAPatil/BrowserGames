@@ -225,6 +225,13 @@ test.describe("Responsive layout matrix across all viewports", () => {
       await checkLayout(page, { kind: "gameplay", keySelectors: ["#btn-levels-back", "#btn-play-current-level", "#campaign-progress-bar"], label: `connect-four levels ${vp.width}x${vp.height}` });
       await page.click("#btn-play-current-level");
       await checkLayout(page, { kind: "gameplay", keySelectors: ["#btn-game-back", "#btn-game-restart", "#board-frame", "#btn-footer-restart", "#btn-footer-menu"], label: `connect-four gameplay ${vp.width}x${vp.height}` });
+
+      // Jigsaw Puzzle (menu & gameplay)
+      await page.goto("JigsawPuzzle/index.html", { waitUntil: "networkidle" });
+      await checkLayout(page, { kind: "scrollable", keySelectors: ["#nav-play", "#nav-uploads", "#nav-ai", "#btn-play-daily"], label: `jigsaw menu ${vp.width}x${vp.height}` });
+      await page.evaluate(() => window.__JIGSAW__.startBuiltInById("nature-01", { pieces: 4 }));
+      await page.waitForSelector("#screen-play:not([hidden])");
+      await checkLayout(page, { kind: "gameplay", keySelectors: ["#btn-game-back", "#hud-percent", "#puzzle-canvas", "#tray-pane", "#btn-undo", "#btn-hint", "#btn-pause"], label: `jigsaw gameplay ${vp.width}x${vp.height}` });
     });
   }
 });

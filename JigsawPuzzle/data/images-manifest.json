@@ -1,0 +1,456 @@
+{
+  "version": 1,
+  "total": 50,
+  "images": [
+    {
+      "id": "nature-01",
+      "name": "Alpine Sunrise Lake",
+      "category": "Nature and Landscapes",
+      "file": "./assets/images/nature-01.webp",
+      "thumb": "./assets/thumbs/nature-01.webp",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "id": "nature-02",
+      "name": "Emerald Waterfall Gorge",
+      "category": "Nature and Landscapes",
+      "file": "./assets/images/nature-02.webp",
+      "thumb": "./assets/thumbs/nature-02.webp",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "id": "nature-03",
+      "name": "Autumn Maple Valley",
+      "category": "Nature and Landscapes",
+      "file": "./assets/images/nature-03.webp",
+      "thumb": "./assets/thumbs/nature-03.webp",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "id": "nature-04",
+      "name": "Tropical Coral Lagoon",
+      "category": "Nature and Landscapes",
+      "file": "./assets/images/nature-04.webp",
+      "thumb": "./assets/thumbs/nature-04.webp",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "id": "nature-05",
+      "name": "Golden Desert Dunes",
+      "category": "Nature and Landscapes",
+      "file": "./assets/images/nature-05.webp",
+      "thumb": "./assets/thumbs/nature-05.webp",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "id": "nature-06",
+      "name": "Snowy Pine Forest",
+      "category": "Nature and Landscapes",
+      "file": "./assets/images/nature-06.webp",
+      "thumb": "./assets/thumbs/nature-06.webp",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "id": "nature-07",
+      "name": "Green Mountain Village",
+      "category": "Nature and Landscapes",
+      "file": "./assets/images/nature-07.webp",
+      "thumb": "./assets/thumbs/nature-07.webp",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "id": "nature-08",
+      "name": "Misty Bamboo River",
+      "category": "Nature and Landscapes",
+      "file": "./assets/images/nature-08.webp",
+      "thumb": "./assets/thumbs/nature-08.webp",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "id": "nature-09",
+      "name": "Twilight Canyon Arch",
+      "category": "Nature and Landscapes",
+      "file": "./assets/images/nature-09.webp",
+      "thumb": "./assets/thumbs/nature-09.webp",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "id": "nature-10",
+      "name": "Ocean Lighthouse Cliff",
+      "category": "Nature and Landscapes",
+      "file": "./assets/images/nature-10.webp",
+      "thumb": "./assets/thumbs/nature-10.webp",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "id": "animal-01",
+      "name": "Cute Garden Elephant",
+      "category": "Animals and Birds",
+      "file": "./assets/images/animal-01.webp",
+      "thumb": "./assets/thumbs/animal-01.webp",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "id": "animal-02",
+      "name": "Butterfly on Blossom",
+      "category": "Animals and Birds",
+      "file": "./assets/images/animal-02.webp",
+      "thumb": "./assets/thumbs/animal-02.webp",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "id": "animal-03",
+      "name": "Red Fox in Autumn",
+      "category": "Animals and Birds",
+      "file": "./assets/images/animal-03.webp",
+      "thumb": "./assets/thumbs/animal-03.webp",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "id": "animal-04",
+      "name": "Majestic Peacock",
+      "category": "Animals and Birds",
+      "file": "./assets/images/animal-04.webp",
+      "thumb": "./assets/thumbs/animal-04.webp",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "id": "animal-05",
+      "name": "Playful Dolphin Pod",
+      "category": "Animals and Birds",
+      "file": "./assets/images/animal-05.webp",
+      "thumb": "./assets/thumbs/animal-05.webp",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "id": "animal-06",
+      "name": "Cozy Owl on Branch",
+      "category": "Animals and Birds",
+      "file": "./assets/images/animal-06.webp",
+      "thumb": "./assets/thumbs/animal-06.webp",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "id": "animal-07",
+      "name": "Gentle Savanna Giraffes",
+      "category": "Animals and Birds",
+      "file": "./assets/images/animal-07.webp",
+      "thumb": "./assets/thumbs/animal-07.webp",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "id": "animal-08",
+      "name": "Polar Penguin Parade",
+      "category": "Animals and Birds",
+      "file": "./assets/images/animal-08.webp",
+      "thumb": "./assets/thumbs/animal-08.webp",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "id": "animal-09",
+      "name": "Scarlet Macaw Trio",
+      "category": "Animals and Birds",
+      "file": "./assets/images/animal-09.webp",
+      "thumb": "./assets/thumbs/animal-09.webp",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "id": "animal-10",
+      "name": "Koi Pond Reflection",
+      "category": "Animals and Birds",
+      "file": "./assets/images/animal-10.webp",
+      "thumb": "./assets/thumbs/animal-10.webp",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "id": "vehicle-01",
+      "name": "Red Sports Car Race",
+      "category": "Vehicles and Machines",
+      "file": "./assets/images/vehicle-01.webp",
+      "thumb": "./assets/thumbs/vehicle-01.webp",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "id": "vehicle-02",
+      "name": "Steam Train Viaduct",
+      "category": "Vehicles and Machines",
+      "file": "./assets/images/vehicle-02.webp",
+      "thumb": "./assets/thumbs/vehicle-02.webp",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "id": "vehicle-03",
+      "name": "Vintage Biplane Sky",
+      "category": "Vehicles and Machines",
+      "file": "./assets/images/vehicle-03.webp",
+      "thumb": "./assets/thumbs/vehicle-03.webp",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "id": "vehicle-04",
+      "name": "Farmyard Tractor",
+      "category": "Vehicles and Machines",
+      "file": "./assets/images/vehicle-04.webp",
+      "thumb": "./assets/thumbs/vehicle-04.webp",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "id": "vehicle-05",
+      "name": "Harbor Sailboat Fleet",
+      "category": "Vehicles and Machines",
+      "file": "./assets/images/vehicle-05.webp",
+      "thumb": "./assets/thumbs/vehicle-05.webp",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "id": "vehicle-06",
+      "name": "City Fire Engine",
+      "category": "Vehicles and Machines",
+      "file": "./assets/images/vehicle-06.webp",
+      "thumb": "./assets/thumbs/vehicle-06.webp",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "id": "vehicle-07",
+      "name": "Yellow Excavator Site",
+      "category": "Vehicles and Machines",
+      "file": "./assets/images/vehicle-07.webp",
+      "thumb": "./assets/thumbs/vehicle-07.webp",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "id": "vehicle-08",
+      "name": "Hot Air Balloon Fest",
+      "category": "Vehicles and Machines",
+      "file": "./assets/images/vehicle-08.webp",
+      "thumb": "./assets/thumbs/vehicle-08.webp",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "id": "flower-01",
+      "name": "Sunflower Field Glow",
+      "category": "Flowers and Gardens",
+      "file": "./assets/images/flower-01.webp",
+      "thumb": "./assets/thumbs/flower-01.webp",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "id": "flower-02",
+      "name": "Dutch Tulip Rows",
+      "category": "Flowers and Gardens",
+      "file": "./assets/images/flower-02.webp",
+      "thumb": "./assets/thumbs/flower-02.webp",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "id": "flower-03",
+      "name": "Cherry Blossom Path",
+      "category": "Flowers and Gardens",
+      "file": "./assets/images/flower-03.webp",
+      "thumb": "./assets/thumbs/flower-03.webp",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "id": "flower-04",
+      "name": "Lavender Sunset Hills",
+      "category": "Flowers and Gardens",
+      "file": "./assets/images/flower-04.webp",
+      "thumb": "./assets/thumbs/flower-04.webp",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "id": "flower-05",
+      "name": "Garden Rose Archway",
+      "category": "Flowers and Gardens",
+      "file": "./assets/images/flower-05.webp",
+      "thumb": "./assets/thumbs/flower-05.webp",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "id": "flower-06",
+      "name": "Wildflower Meadow",
+      "category": "Flowers and Gardens",
+      "file": "./assets/images/flower-06.webp",
+      "thumb": "./assets/thumbs/flower-06.webp",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "id": "flower-07",
+      "name": "Botanical Greenhouse",
+      "category": "Flowers and Gardens",
+      "file": "./assets/images/flower-07.webp",
+      "thumb": "./assets/thumbs/flower-07.webp",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "id": "building-01",
+      "name": "Storybook Windmill",
+      "category": "Buildings and Places",
+      "file": "./assets/images/building-01.webp",
+      "thumb": "./assets/thumbs/building-01.webp",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "id": "building-02",
+      "name": "Riverside Stone Bridge",
+      "category": "Buildings and Places",
+      "file": "./assets/images/building-02.webp",
+      "thumb": "./assets/thumbs/building-02.webp",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "id": "building-03",
+      "name": "Twilight City Skyline",
+      "category": "Buildings and Places",
+      "file": "./assets/images/building-03.webp",
+      "thumb": "./assets/thumbs/building-03.webp",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "id": "building-04",
+      "name": "Hilltop Castle Keep",
+      "category": "Buildings and Places",
+      "file": "./assets/images/building-04.webp",
+      "thumb": "./assets/thumbs/building-04.webp",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "id": "building-05",
+      "name": "Seaside Harbor Town",
+      "category": "Buildings and Places",
+      "file": "./assets/images/building-05.webp",
+      "thumb": "./assets/thumbs/building-05.webp",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "id": "cartoon-01",
+      "name": "Friendly Jungle Dino",
+      "category": "Cartoon-style Illustrations",
+      "file": "./assets/images/cartoon-01.webp",
+      "thumb": "./assets/thumbs/cartoon-01.webp",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "id": "cartoon-02",
+      "name": "Smiling Treehouse",
+      "category": "Cartoon-style Illustrations",
+      "file": "./assets/images/cartoon-02.webp",
+      "thumb": "./assets/thumbs/cartoon-02.webp",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "id": "cartoon-03",
+      "name": "Ice Cream Sundae Party",
+      "category": "Cartoon-style Illustrations",
+      "file": "./assets/images/cartoon-03.webp",
+      "thumb": "./assets/thumbs/cartoon-03.webp",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "id": "cartoon-04",
+      "name": "Underwater Reef Friends",
+      "category": "Cartoon-style Illustrations",
+      "file": "./assets/images/cartoon-04.webp",
+      "thumb": "./assets/thumbs/cartoon-04.webp",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "id": "cartoon-05",
+      "name": "Sunny Picnic Blanket",
+      "category": "Cartoon-style Illustrations",
+      "file": "./assets/images/cartoon-05.webp",
+      "thumb": "./assets/thumbs/cartoon-05.webp",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "id": "space-01",
+      "name": "Saturn Nebula Voyage",
+      "category": "Space and Fantasy",
+      "file": "./assets/images/space-01.webp",
+      "thumb": "./assets/thumbs/space-01.webp",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "id": "space-02",
+      "name": "Rocket Launch Orbit",
+      "category": "Space and Fantasy",
+      "file": "./assets/images/space-02.webp",
+      "thumb": "./assets/thumbs/space-02.webp",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "id": "space-03",
+      "name": "Aurora Borealis Night",
+      "category": "Space and Fantasy",
+      "file": "./assets/images/space-03.webp",
+      "thumb": "./assets/thumbs/space-03.webp",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "id": "space-04",
+      "name": "Floating Sky Island",
+      "category": "Space and Fantasy",
+      "file": "./assets/images/space-04.webp",
+      "thumb": "./assets/thumbs/space-04.webp",
+      "width": 800,
+      "height": 600
+    },
+    {
+      "id": "space-05",
+      "name": "Crystal Cavern Glow",
+      "category": "Space and Fantasy",
+      "file": "./assets/images/space-05.webp",
+      "thumb": "./assets/thumbs/space-05.webp",
+      "width": 800,
+      "height": 600
+    }
+  ]
+}

@@ -19,6 +19,7 @@ Zero-dependency graph-paper browser games you can play directly in the browser o
 | **Racing** | `./Racing/` | Driving | Desktop • Android Mobile • Offline PWA | [Play Racing](https://ajayapatil.github.io/BrowserGames/Racing/) |
 | **Fruit Slice** | `./Fruit-Slice/` | Arcade | Desktop • Android Mobile • Offline PWA | [Play Fruit Slice](https://ajayapatil.github.io/BrowserGames/Fruit-Slice/) |
 | **Connect Four** | `./connect-four/` | Strategy | Desktop • Android Mobile • Offline PWA | [Play Connect Four](https://ajayapatil.github.io/BrowserGames/connect-four/) |
+| **Jigsaw Puzzle** | `./JigsawPuzzle/` | Puzzle | Desktop • Android Mobile • Offline PWA | [Play Jigsaw Puzzle](https://ajayapatil.github.io/BrowserGames/JigsawPuzzle/) |
 
 ### Homepage Features
 - Search games by name, skill, or controls.
@@ -53,6 +54,7 @@ BrowserGames/
 ├── Racing/                     # 50-level 3D-style racing game with 12 vehicles & tilt/touch controls
 ├── Fruit-Slice/                # Relaxing endless arcade fruit slicing game with golden fruit & combos
 ├── connect-four/               # 7×6 Connect Four with 100-level campaign, local AI & 2-player mode
+├── JigsawPuzzle/               # Relaxing Jigsaw Puzzle (50 offline images, uploads, AI adapter, 7 difficulties)
 ├── tests/                      # Dev-only Playwright tests & static test server
 │   ├── serve.js                # Serves "/" and "/BrowserGames/" subpath
 │   └── browser-games.spec.js   # Desktop, mobile, corruption, gameplay & offline specs
@@ -79,10 +81,11 @@ BrowserGames/
 - **Graph Paper Solitaire (`./solitaire/`):** Classic 52-card Klondike Solitaire on a calm green graph-paper table with Draw 1 & Draw 3 modes, drag-and-drop & tap-to-move, double-click auto-foundation, multi-level Undo, smart Hints, Auto Complete, Pause veil, Score/Timer, Statistics, and optional Web Audio SFX.
 - **Fruit Slice (`./Fruit-Slice/`):** Relaxing endless fruit slicing arcade game featuring 12 Canvas-rendered fruits, a Special Golden Fruit (+50 points), smooth swipe trails, split-half animations, juice splash particles, multi-fruit combos, gentle Web Audio SFX + optional ambient chords, no timers or lives, and full desktop/mobile/offline PWA support.
 - **Connect Four (`./connect-four/`):** Relaxing 7×6 Connect Four board game with a **100-level campaign** (gradual 10-band progression from *Very Easy* to *Smart*), standalone **Play Against Computer** mode (**Easy**, **Normal**, **Smart** local JS alpha-beta minimax AI), **Two Players** pass-and-play mode, smooth disc drop animations, 4-direction win detection with pulsing highlight, confetti celebrations, gentle Web Audio SFX, and offline PWA support.
+- **Jigsaw Puzzle (`./JigsawPuzzle/`):** Relaxing graph-paper Jigsaw Puzzle featuring **50 bundled offline WebP artworks** across 7 categories (Nature, Animals, Vehicles, Flowers, Buildings, Cartoon, Space & Fantasy), **custom image uploads** (JPG/JPEG/PNG/WebP with crop, zoom, rotate & IndexedDB persistence), an **optional AI image-generation adapter** (no hardcoded keys; clear unavailable fallback), **7 difficulty levels** (4, 9, 16, 25, 36, 64, 100 pieces), interlocking Bézier piece shapes, optional Rotate Pieces challenge mode, Undo, Hints, Reference preview, **Relax / Challenge / Daily Puzzle** modes, auto-saved progress, Web Audio SFX with volume control, and offline PWA support.
 
 ## How PWA & Offline Caching Work
 
-1. Both the **root hub** and **each individual game** have their own `manifest.webmanifest`, bespoke icons, `service-worker.js`, and unique cache prefix (`graph-paper-games-`, `gpg-snake-`, `graph-paper-kids-academy-`, `gpg-memory-match-`, `gpg-paper-plane-`, `gpg-dots-boxes-`, `gpg-vehicle-parking-`, `gpg-tractor-trolley-`, `gpg-solitaire-`, `gpg-racing-`, `gpg-fruit-slice-`, `gpg-connect-four-`).
+1. Both the **root hub** and **each individual game** have their own `manifest.webmanifest`, bespoke icons, `service-worker.js`, and unique cache prefix (`graph-paper-games-`, `gpg-snake-`, `graph-paper-kids-academy-`, `gpg-memory-match-`, `gpg-paper-plane-`, `gpg-dots-boxes-`, `gpg-vehicle-parking-`, `gpg-tractor-trolley-`, `gpg-solitaire-`, `gpg-racing-`, `gpg-fruit-slice-`, `gpg-connect-four-`, `gpg-jigsaw-puzzle-`).
 2. **Essential vs. Optional Assets:** Each service worker separates `ESSENTIAL_ASSETS` from `OPTIONAL_ASSETS`. If any essential asset fails to fetch/cache during `install`, installation fails and logs the error loudly instead of silently caching a broken app.
 3. **Cache Update Strategy:**
    - **Navigations (`.html`) and code/style/manifest files (`.js`, `.css`, `.webmanifest`):** Network-first with cache fallback when offline, preventing stale HTML/JS mismatches after deployments.

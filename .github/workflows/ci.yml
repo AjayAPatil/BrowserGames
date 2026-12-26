@@ -28,7 +28,7 @@ jobs:
       - name: Validate JavaScript syntax
         run: |
           node --check service-worker.js
-          for f in shared/*.js */service-worker.js kids-academy/js/*.js kids-academy/js/data/*.js memory-match/*.js paper-plane-adventure/*.js dots-and-boxes/*.js vehicle-parking/*.js Tractor-Trolley-Parking/js/*.js solitaire/*.js solitaire/js/*.js; do
+          for f in shared/*.js */service-worker.js kids-academy/js/*.js kids-academy/js/data/*.js memory-match/*.js paper-plane-adventure/*.js dots-and-boxes/*.js vehicle-parking/*.js Tractor-Trolley-Parking/js/*.js solitaire/*.js solitaire/js/*.js connect-four/js/*.js JigsawPuzzle/js/*.js; do
             node --check "$f"
           done
 
