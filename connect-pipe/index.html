@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Connect Pipe — Relaxing 50-level graph-paper plumbing connection puzzle game across home, factory, farm, and animal farm systems. Zero-dependency offline PWA.">
+  <meta name="application-name" content="Connect Pipe">
+  <meta name="theme-color" content="#1d2b53">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Connect Pipe">
+  <title>Connect Pipe</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon-180.png">
+  <link rel="stylesheet" href="../shared/common.css">
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+  <div id="app" class="app-shell gpg-screen-fixed">
+    <div id="sr-status" class="gpg-sr-only" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- ======================== MAIN MENU SCREEN ======================== -->
+    <section id="screen-menu" class="screen screen-menu active" aria-labelledby="menu-title">
+      <div class="top-utility-bar">
+        <a href="../index.html" class="util-chip" aria-label="Back to Games Hub">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 12H5"/>
+            <path d="M12 19l-7-7 7-7"/>
+          </svg>
+          <span>Hub</span>
+        </a>
+        <div class="util-actions">
+          <button type="button" id="btn-menu-sound" class="icon-btn" aria-label="Toggle sound" aria-pressed="true" title="Sound">
+            <svg class="ico-on" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9.5 9.5 0 0 1 0 14"/></svg>
+            <svg class="ico-off" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
+          </button>
+          <button type="button" id="btn-menu-fullscreen" class="icon-btn" aria-label="Toggle fullscreen" aria-pressed="false" title="Fullscreen">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="menu-scroll-wrap">
+        <div class="notebook-card menu-card">
+          <div class="binder-holes" aria-hidden="true"><span></span><span></span><span></span></div>
+
+          <div class="menu-header">
+            <span class="kicker">Plumbing &bull; Puzzle &bull; 50 Levels</span>
+            <h1 id="menu-title" class="menu-title">CONNECT PIPE</h1>
+            <p class="menu-subtitle">Build relaxing water supply networks across homes, factories, farms, and animal ranches.</p>
+
+            <div class="menu-emblem" aria-hidden="true">
+              <img src="./icons/icon.svg" alt="" width="76" height="76">
+            </div>
+
+            <div class="menu-progress-pill" id="menu-progress-pill">0 / 50 Completed</div>
+          </div>
+
+          <nav class="menu-buttons" aria-label="Main menu">
+            <button type="button" id="btn-play" class="menu-btn btn-primary">
+              <span aria-hidden="true">&#9654;</span>
+              <span id="btn-play-label">Play Level 1</span>
+            </button>
+            <button type="button" id="btn-open-levels" class="menu-btn btn-secondary">
+              <span aria-hidden="true">&#128506;</span>
+              <span>Level Selection (50)</span>
+            </button>
+            <div class="menu-btn-row">
+              <button type="button" id="btn-open-howto" class="menu-btn btn-outline">
+                <span aria-hidden="true">&#10067;</span>
+                <span>How to Play</span>
+              </button>
+              <button type="button" id="btn-open-settings" class="menu-btn btn-outline">
+                <span aria-hidden="true">&#9881;</span>
+                <span>Settings</span>
+              </button>
+            </div>
+          </nav>
+
+          <div class="menu-legend" aria-hidden="true">
+            <span class="leg-chip"><i class="dot cold"></i> Cold</span>
+            <span class="leg-chip"><i class="dot hot"></i> Hot</span>
+            <span class="leg-chip"><i class="dot drain"></i> Drain</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================== LEVEL SELECT SCREEN ======================== -->
+    <section id="screen-levels" class="screen screen-levels" aria-labelledby="levels-title">
+      <header class="sub-header">
+        <button type="button" id="btn-levels-back" class="util-chip" aria-label="Back to main menu">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+          <span>Menu</span>
+        </button>
+        <div class="sub-title-wrap">
+          <h2 id="levels-title">Select Level</h2>
+          <span id="levels-progress-text" class="sub-meta">0 / 50 Done</span>
+        </div>
+        <a href="../index.html" class="icon-btn" aria-label="Back to games hub" title="Hub" style="text-decoration:none">⌂</a>
+      </header>
+
+      <div class="env-tabs" id="env-tabs" role="tablist" aria-label="Environments"></div>
+
+      <div class="levels-scroll" id="levels-scroll">
+        <div class="levels-grid" id="levels-grid"></div>
+      </div>
+    </section>
+
+    <!-- ======================== GAMEPLAY SCREEN ======================== -->
+    <section id="screen-game" class="screen screen-game" aria-label="Connect Pipe Gameplay">
+      <!-- Top HUD -->
+      <header class="game-header">
+        <div class="gh-left">
+          <button type="button" id="btn-game-levels" class="hud-btn" aria-label="Level selection" title="Levels">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+          </button>
+          <div class="level-badge">
+            <strong id="hud-level-num">Lv 1</strong>
+            <span id="hud-env-name">Home Plumbing</span>
+          </div>
+        </div>
+
+        <div class="gh-center">
+          <span class="progress-chip" id="hud-progress" title="Connected appliances">0/1</span>
+        </div>
+
+        <div class="gh-right">
+          <button type="button" id="btn-game-restart" class="hud-btn" aria-label="Restart level" title="Restart">↻</button>
+          <button type="button" id="btn-game-sound" class="hud-btn" aria-label="Toggle sound" aria-pressed="true" title="Sound">
+            <span class="snd-on" aria-hidden="true">🔊</span>
+            <span class="snd-off" aria-hidden="true">🔇</span>
+          </button>
+          <button type="button" id="btn-game-pause" class="hud-btn" aria-label="Pause game" title="Pause (Esc)">⏸</button>
+        </div>
+      </header>
+
+      <!-- Slim objective / status / simulation feedback bar -->
+      <div class="status-banner" id="status-banner" role="status" aria-live="polite">
+        <span class="status-dot" id="status-dot"></span>
+        <span class="status-text" id="status-text">Connect the tank to the kitchen tap.</span>
+      </div>
+
+      <!-- Graph Paper Canvas Stage -->
+      <main class="board-stage" id="board-stage">
+        <canvas id="pipe-canvas" class="pipe-canvas" aria-label="Plumbing grid canvas"></canvas>
+
+        <!-- Floating compact zoom controls -->
+        <div class="zoom-controls" aria-label="Zoom controls">
+          <button type="button" id="btn-zoom-in" class="zoom-btn" aria-label="Zoom in" title="Zoom in">+</button>
+          <button type="button" id="btn-zoom-out" class="zoom-btn" aria-label="Zoom out" title="Zoom out">−</button>
+          <button type="button" id="btn-zoom-fit" class="zoom-btn" aria-label="Fit grid to screen" title="Fit">⊡</button>
+        </div>
+
+        <!-- Floating Drag Ghost (for toolbar drag-to-grid on desktop) -->
+        <div id="drag-pill" class="drag-pill" hidden></div>
+      </main>
+
+      <!-- Bottom Dock: Action Controls + Scrollable Plumbing Toolbar -->
+      <footer class="bottom-dock" id="bottom-dock">
+        <!-- Row 1: Action Tools + START WATER FLOW -->
+        <div class="action-row">
+          <div class="tool-group" role="toolbar" aria-label="Editing tools">
+            <button type="button" class="act-btn" data-tool="move" id="tool-move" title="Move / Toggle Valve / Select (M)" aria-pressed="false">
+              <span class="act-ico" aria-hidden="true">✥</span>
+              <span class="act-lbl">Move</span>
+            </button>
+            <button type="button" class="act-btn" id="btn-rotate" title="Rotate (R)">
+              <span class="act-ico" aria-hidden="true">⟳</span>
+              <span class="act-lbl">Rotate</span>
+            </button>
+            <button type="button" class="act-btn" data-tool="cut" id="tool-cut" title="Cut Pipe (C)" aria-pressed="false">
+              <span class="act-ico" aria-hidden="true">✂</span>
+              <span class="act-lbl">Cut</span>
+            </button>
+            <button type="button" class="act-btn" data-tool="delete" id="tool-delete" title="Delete (X / Right-click)" aria-pressed="false">
+              <span class="act-ico" aria-hidden="true">🗑</span>
+              <span class="act-lbl">Del</span>
+            </button>
+            <button type="button" class="act-btn" id="btn-undo" title="Undo (Ctrl+Z)">
+              <span class="act-ico" aria-hidden="true">↩</span>
+              <span class="act-lbl">Undo</span>
+            </button>
+            <button type="button" class="act-btn" id="btn-redo" title="Redo (Ctrl+Y)">
+              <span class="act-ico" aria-hidden="true">↪</span>
+              <span class="act-lbl">Redo</span>
+            </button>
+            <button type="button" class="act-btn act-hint" id="btn-hint" title="Hint (H)">
+              <span class="act-ico" aria-hidden="true">💡</span>
+              <span class="act-lbl">Hint</span>
+            </button>
+          </div>
+
+          <!-- Water Flow Primary Control -->
+          <div class="flow-controls" id="flow-controls">
+            <button type="button" id="btn-start-flow" class="flow-btn flow-start">
+              <span class="flow-ico" aria-hidden="true">💧</span>
+              <span id="btn-start-flow-label" class="flow-lbl-long">START WATER FLOW</span>
+              <span class="flow-lbl-short" aria-hidden="true">FLOW ▶</span>
+            </button>
+            <button type="button" id="btn-flow-pause" class="flow-btn flow-sec" hidden title="Pause/Resume flow">⏸</button>
+            <button type="button" id="btn-flow-reset" class="flow-btn flow-sec" hidden title="Reset flow">↻</button>
+            <button type="button" id="btn-flow-stop" class="flow-btn flow-stop" hidden title="Stop & edit">■ Stop</button>
+          </div>
+        </div>
+
+        <!-- Row 2: Component Category Tabs + Scrollable Plumbing Palette -->
+        <div class="palette-wrap">
+          <div class="cat-tabs" role="tablist" aria-label="Component categories">
+            <button type="button" class="cat-tab active" data-cat="all" role="tab" aria-selected="true">All</button>
+            <button type="button" class="cat-tab" data-cat="pipes" role="tab" aria-selected="false">Pipes</button>
+            <button type="button" class="cat-tab" data-cat="joints" role="tab" aria-selected="false">Joints</button>
+            <button type="button" class="cat-tab" data-cat="parts" role="tab" aria-selected="false">Parts</button>
+          </div>
+          <div class="palette-scroll" id="palette-scroll" role="list" aria-label="Plumbing components"></div>
+        </div>
+      </footer>
+    </section>
+
+    <!-- ======================== MODALS ======================== -->
+    <!-- How to Play -->
+    <div id="modal-howto" class="modal-backdrop gpg-modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="howto-title">
+      <div class="modal-sheet gpg-modal-sheet">
+        <div class="modal-head">
+          <h3 id="howto-title">How to Play</h3>
+          <button type="button" class="modal-close" data-close-modal="modal-howto" aria-label="Close">✕</button>
+        </div>
+        <div class="modal-body howto-list">
+          <div class="howto-row"><span class="h-badge cold">BLUE</span><div><strong>Cold Water:</strong> Connects tanks/wells to taps, basins, toilets, washers, filters, crops &amp; geyser inlet.</div></div>
+          <div class="howto-row"><span class="h-badge hot">RED</span><div><strong>Hot Water:</strong> Comes from a Geyser outlet or Boiler. Connects to showers &amp; hot taps.</div></div>
+          <div class="howto-row"><span class="h-badge drain">GREY</span><div><strong>Drainage:</strong> Separate waste pipes leading to floor drains. Never mix with drinking lines!</div></div>
+          <div class="howto-row"><span class="h-badge brass">✂</span><div><strong>Cut Pipe:</strong> Pick Cut, then tap any dotted joint on a multi-cell pipe to split it into two sections.</div></div>
+          <div class="howto-row"><span class="h-badge green">⤢</span><div><strong>Cross Bridge:</strong> Need Red &amp; Blue to cross? Place a Cross Joint and tap it in Move mode for Crossover Bridge mode!</div></div>
+          <div class="howto-row"><span class="h-badge amber">⚙</span><div><strong>Valves &amp; Filters:</strong> Tap Valves/Stopcocks to Open (green) or Close (red). Destinations marked <b>F</b> need a Water Filter upstream.</div></div>
+          <div class="howto-row"><span class="h-badge sky">💧</span><div><strong>Flow Simulation:</strong> Press <b>START WATER FLOW</b> to watch water travel through your pipes and spot any leaks or mismatches.</div></div>
+          <p class="howto-tip"><strong>Controls:</strong> Desktop supports click, drag-and-drop, right-click delete, scroll zoom &amp; shortcuts (<code>R</code> Rotate, <code>C</code> Cut, <code>H</code> Hint, <code>Space</code> Flow). Mobile supports tap-to-place, drag-to-move, pinch zoom &amp; two-finger pan.</p>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="menu-btn btn-primary" data-close-modal="modal-howto">Got It!</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings -->
+    <div id="modal-settings" class="modal-backdrop gpg-modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="modal-sheet gpg-modal-sheet">
+        <div class="modal-head">
+          <h3 id="settings-title">Settings</h3>
+          <button type="button" class="modal-close" data-close-modal="modal-settings" aria-label="Close">✕</button>
+        </div>
+        <div class="modal-body settings-list">
+          <label class="setting-row">
+            <span>Sound Effects</span>
+            <input type="checkbox" id="set-sound" checked>
+          </label>
+          <label class="setting-row">
+            <span>Fixture Labels</span>
+            <input type="checkbox" id="set-labels" checked>
+          </label>
+          <label class="setting-row">
+            <span>Helpful Tutorial Tips</span>
+            <input type="checkbox" id="set-tips" checked>
+          </label>
+          <label class="setting-row">
+            <span>Water Flow Speed</span>
+            <select id="set-speed">
+              <option value="0.75">Relaxed (0.75×)</option>
+              <option value="1" selected>Normal (1×)</option>
+              <option value="1.5">Brisk (1.5×)</option>
+              <option value="2">Fast (2×)</option>
+            </select>
+          </label>
+          <div class="setting-divider"></div>
+          <button type="button" id="btn-reset-progress" class="btn-danger-outline">Reset All Level Progress</button>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="menu-btn btn-primary" data-close-modal="modal-settings">Done</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Modal -->
+    <div id="modal-pause" class="modal-backdrop gpg-modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <div class="modal-sheet gpg-modal-sheet modal-compact">
+        <div class="modal-head">
+          <h3 id="pause-title">Paused</h3>
+          <button type="button" class="modal-close" data-close-modal="modal-pause" aria-label="Resume">✕</button>
+        </div>
+        <div class="modal-body pause-actions">
+          <button type="button" id="btn-pause-resume" class="menu-btn btn-primary">Resume Level</button>
+          <button type="button" id="btn-pause-restart" class="menu-btn btn-secondary">Restart Level</button>
+          <button type="button" id="btn-pause-howto" class="menu-btn btn-outline">How to Play</button>
+          <button type="button" id="btn-pause-levels" class="menu-btn btn-outline">Level Selection</button>
+          <button type="button" id="btn-pause-menu" class="menu-btn btn-outline">Main Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Level Complete Modal -->
+    <div id="modal-win" class="modal-backdrop gpg-modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="win-title">
+      <div class="modal-sheet gpg-modal-sheet modal-compact">
+        <div class="win-hero">
+          <div class="win-badge" aria-hidden="true">💧✓</div>
+          <h3 id="win-title">Level Complete!</h3>
+          <p id="win-subtitle">Every appliance received clean water with zero leaks!</p>
+        </div>
+        <div class="win-stats">
+          <div class="win-stat"><span>Level</span><strong id="win-level">1 / 50</strong></div>
+          <div class="win-stat"><span>Parts Used</span><strong id="win-parts">0</strong></div>
+          <div class="win-stat"><span>Best</span><strong id="win-best">0</strong></div>
+        </div>
+        <div class="modal-body pause-actions">
+          <button type="button" id="btn-win-next" class="menu-btn btn-primary">Next Level ▶</button>
+          <button type="button" id="btn-win-replay" class="menu-btn btn-outline">Replay Level</button>
+          <button type="button" id="btn-win-levels" class="menu-btn btn-outline">All Levels</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shared Repository Utilities (optional safe wrappers) -->
+  <script src="../shared/common.js"></script>
+  <script src="../shared/storage-manager.js"></script>
+  <script src="../shared/fullscreen.js"></script>
+  <script src="../shared/accessibility.js"></script>
+
+  <!-- Connect Pipe Modules -->
+  <script src="./js/storage.js"></script>
+  <script src="./js/audio.js"></script>
+  <script src="./js/catalog.js"></script>
+  <script src="./js/network.js"></script>
+  <script src="./js/levels.js"></script>
+  <script src="./js/renderer.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

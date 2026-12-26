@@ -92,6 +92,12 @@
       "short_name": "Jigsaw",
       "url": "./JigsawPuzzle/index.html",
       "icons": [{ "src": "./JigsawPuzzle/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Connect Pipe",
+      "short_name": "Connect Pipe",
+      "url": "./connect-pipe/index.html",
+      "icons": [{ "src": "./connect-pipe/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }
