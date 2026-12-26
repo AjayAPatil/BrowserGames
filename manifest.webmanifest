@@ -74,6 +74,18 @@
       "short_name": "Racing",
       "url": "./Racing/index.html",
       "icons": [{ "src": "./Racing/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Fruit Slice",
+      "short_name": "Fruit Slice",
+      "url": "./Fruit-Slice/index.html",
+      "icons": [{ "src": "./Fruit-Slice/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Connect Four",
+      "short_name": "Connect Four",
+      "url": "./connect-four/index.html",
+      "icons": [{ "src": "./connect-four/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }

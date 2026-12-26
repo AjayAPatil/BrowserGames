@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Connect Four">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f4f8fc"/>
+      <stop offset="100%" stop-color="#dce9f5"/>
+    </linearGradient>
+    <linearGradient id="board" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2253a6"/>
+      <stop offset="100%" stop-color="#13316b"/>
+    </linearGradient>
+    <radialGradient id="redDisc" cx="35%" cy="32%" r="68%">
+      <stop offset="0%" stop-color="#ff7a70"/>
+      <stop offset="55%" stop-color="#e53935"/>
+      <stop offset="100%" stop-color="#a51d1a"/>
+    </radialGradient>
+    <radialGradient id="yellowDisc" cx="35%" cy="32%" r="68%">
+      <stop offset="0%" stop-color="#fff284"/>
+      <stop offset="55%" stop-color="#f7c519"/>
+      <stop offset="100%" stop-color="#be8900"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="512" height="512" rx="96" fill="url(#bg)"/>
+  <g stroke="#c6daec" stroke-width="2" opacity="0.7">
+    <path d="M128 0V512M256 0V512M384 0V512M0 128H512M0 256H512M0 384H512"/>
+  </g>
+
+  <!-- Deep blue 4x4 board -->
+  <rect x="64" y="72" width="384" height="380" rx="34" fill="#0d224a" transform="translate(0,10)"/>
+  <rect x="64" y="72" width="384" height="380" rx="34" fill="url(#board)" stroke="#0d224a" stroke-width="6"/>
+
+  <!-- Centers: x = 128, 213, 299, 384; y = 136, 220, 304, 388 -->
+  <!-- Row 0 -->
+  <circle cx="128" cy="136" r="30" fill="#eef3f8"/>
+  <circle cx="213" cy="136" r="30" fill="#eef3f8"/>
+  <circle cx="299" cy="136" r="30" fill="#eef3f8"/>
+  <circle cx="384" cy="136" r="30" fill="url(#redDisc)" stroke="#fff7c2" stroke-width="5"/>
+
+  <!-- Row 1 -->
+  <circle cx="128" cy="220" r="30" fill="#eef3f8"/>
+  <circle cx="213" cy="220" r="30" fill="url(#yellowDisc)"/>
+  <circle cx="299" cy="220" r="30" fill="url(#redDisc)" stroke="#fff7c2" stroke-width="5"/>
+  <circle cx="384" cy="220" r="30" fill="url(#yellowDisc)"/>
+
+  <!-- Row 2 -->
+  <circle cx="128" cy="304" r="30" fill="url(#yellowDisc)"/>
+  <circle cx="213" cy="304" r="30" fill="url(#redDisc)" stroke="#fff7c2" stroke-width="5"/>
+  <circle cx="299" cy="304" r="30" fill="url(#yellowDisc)"/>
+  <circle cx="384" cy="304" r="30" fill="url(#redDisc)"/>
+
+  <!-- Row 3 -->
+  <circle cx="128" cy="388" r="30" fill="url(#redDisc)" stroke="#fff7c2" stroke-width="5"/>
+  <circle cx="213" cy="388" r="30" fill="url(#yellowDisc)"/>
+  <circle cx="299" cy="388" r="30" fill="url(#yellowDisc)"/>
+  <circle cx="384" cy="388" r="30" fill="url(#redDisc)"/>
+
+  <!-- Subtle diagonal winning line through true 4-in-a-row -->
+  <line x1="128" y1="388" x2="384" y2="136" stroke="#fff7c2" stroke-width="5" stroke-linecap="round" opacity="0.62"/>
+</svg>

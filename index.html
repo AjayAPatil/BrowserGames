@@ -599,7 +599,7 @@
         <button type="button" class="cat-pill" data-cat="educational" aria-pressed="false">Educational</button>
         <button type="button" class="cat-pill" data-cat="driving" aria-pressed="false">Driving</button>
       </div>
-      <p id="results-count" class="results-count" role="status" aria-live="polite">Showing 10 of 10 games</p>
+      <p id="results-count" class="results-count" role="status" aria-live="polite">Showing 12 of 12 games</p>
     </section>
 
     <section id="games-grid" class="games-grid" aria-label="Available games">
@@ -802,6 +802,46 @@
         </ul>
         <a class="btn play-btn" href="./Racing/index.html" data-play-game="racing" aria-labelledby="play-racing game-racing"><span id="play-racing">Play</span></a>
       </article>
+
+      <article class="game-card" data-game-id="fruit-slice" data-category="arcade" data-search="fruit slice arcade endless relaxing watermelon apple banana orange pineapple strawberry grapes mango coconut kiwi lemon peach golden swipe touch mouse">
+        <div class="binder-holes" aria-hidden="true"><span></span><span></span></div>
+        <div class="game-head">
+          <img class="game-icon" src="./Fruit-Slice/icons/icon-192.png" alt="" width="44" height="44" loading="lazy">
+          <div class="game-title-wrap">
+            <h2 class="game-title" id="game-fruit-slice">Fruit Slice</h2>
+            <div class="badge-row">
+              <span class="badge badge-cat">Arcade</span>
+              <span class="badge">New</span>
+            </div>
+          </div>
+        </div>
+        <p class="game-desc">Slice fruits with smooth swipes. Relax, score points and enjoy endless gameplay!</p>
+        <ul class="game-meta">
+          <li><strong>Platforms:</strong> Desktop &bull; Android Mobile &bull; Offline PWA</li>
+          <li><strong>Controls:</strong> Swipe or mouse drag to slice, Esc pause &amp; combos</li>
+        </ul>
+        <a class="btn play-btn" href="./Fruit-Slice/index.html" data-play-game="fruit-slice" aria-labelledby="play-fruit-slice game-fruit-slice"><span id="play-fruit-slice">Play</span></a>
+      </article>
+
+      <article class="game-card" data-game-id="connect-four" data-category="strategy" data-search="connect four board puzzle strategy 4 in a row disc column ai computer easy normal smart two players 100 levels campaign mouse touch keyboard">
+        <div class="binder-holes" aria-hidden="true"><span></span><span></span></div>
+        <div class="game-head">
+          <img class="game-icon" src="./connect-four/icons/icon-192.png" alt="" width="44" height="44" loading="lazy">
+          <div class="game-title-wrap">
+            <h2 class="game-title" id="game-connect-four">Connect Four</h2>
+            <div class="badge-row">
+              <span class="badge badge-cat">Strategy</span>
+              <span class="badge">100 Levels</span>
+            </div>
+          </div>
+        </div>
+        <p class="game-desc">Connect four discs and enjoy a relaxing strategy game with a 100-level campaign, smart local AI, and Two Players mode.</p>
+        <ul class="game-meta">
+          <li><strong>Platforms:</strong> Desktop &bull; Android Mobile &bull; Offline PWA</li>
+          <li><strong>Controls:</strong> Click/tap column, or Arrows/1–7 + Enter/Space</li>
+        </ul>
+        <a class="btn play-btn" href="./connect-four/index.html" data-play-game="connect-four" aria-labelledby="play-connect-four game-connect-four"><span id="play-connect-four">Play</span></a>
+      </article>
     </section>
 
     <section id="empty-state" class="empty-state notebook-sheet" hidden>
@@ -829,7 +869,10 @@
         "vehicle-parking": { title: "Vehicle Parking", href: "./vehicle-parking/index.html", icon: "./vehicle-parking/icons/icon-192.png" },
         "tractor-trolley-parking": { title: "Tractor Trolley Parking", href: "./Tractor-Trolley-Parking/index.html", icon: "./Tractor-Trolley-Parking/icons/icon-192.png" },
         "typing-master": { title: "Typing Master", href: "./TypingMaster/index.html", icon: "./TypingMaster/assets/images/logo.svg" },
-        solitaire: { title: "Solitaire", href: "./solitaire/index.html", icon: "./solitaire/icons/icon-192.png" }
+        solitaire: { title: "Solitaire", href: "./solitaire/index.html", icon: "./solitaire/icons/icon-192.png" },
+        racing: { title: "Racing", href: "./Racing/index.html", icon: "./Racing/icons/icon-192.png" },
+        "fruit-slice": { title: "Fruit Slice", href: "./Fruit-Slice/index.html", icon: "./Fruit-Slice/icons/icon-192.png" },
+        "connect-four": { title: "Connect Four", href: "./connect-four/index.html", icon: "./connect-four/icons/icon-192.png" }
       };
 
       const isStandalone = window.GPG && window.GPG.isStandalone

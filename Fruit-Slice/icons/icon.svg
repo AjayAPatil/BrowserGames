@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Fruit Slice icon">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1e3a5f"/>
+      <stop offset="55%" stop-color="#2c5364"/>
+      <stop offset="100%" stop-color="#1b4332"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="46%" r="48%">
+      <stop offset="0%" stop-color="#ffe599" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#ffe599" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="slash" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="35%" stop-color="#ffffff" stop-opacity="0.95"/>
+      <stop offset="70%" stop-color="#fef08a" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="512" height="512" rx="108" fill="url(#bg)"/>
+  <circle cx="256" cy="240" r="220" fill="url(#glow)"/>
+
+  <!-- Upper-left watermelon half -->
+  <g transform="translate(238 232) rotate(-32)">
+    <path d="M-135 0 A135 135 0 0 1 135 0 Z" fill="#15803d"/>
+    <path d="M-118 0 A118 118 0 0 1 118 0 Z" fill="#dcfce7"/>
+    <path d="M-106 0 A106 106 0 0 1 106 0 Z" fill="#f43f5e"/>
+    <path d="M-106 0 A106 106 0 0 1 106 0 Z" fill="none" stroke="#be123c" stroke-width="4" opacity="0.35"/>
+    <!-- Seeds -->
+    <ellipse cx="-52" cy="-34" rx="7" ry="11" transform="rotate(-24 -52 -34)" fill="#1f2937"/>
+    <ellipse cx="0" cy="-58" rx="7" ry="11" fill="#1f2937"/>
+    <ellipse cx="52" cy="-34" rx="7" ry="11" transform="rotate(24 52 -34)" fill="#1f2937"/>
+    <ellipse cx="-24" cy="-24" rx="6" ry="9" transform="rotate(-12 -24 -24)" fill="#1f2937"/>
+    <ellipse cx="24" cy="-24" rx="6" ry="9" transform="rotate(12 24 -24)" fill="#1f2937"/>
+  </g>
+
+  <!-- Lower-right watermelon half -->
+  <g transform="translate(274 282) rotate(-32)">
+    <path d="M-135 0 A135 135 0 0 0 135 0 Z" fill="#166534"/>
+    <path d="M-118 0 A118 118 0 0 0 118 0 Z" fill="#bbf7d0"/>
+    <path d="M-106 0 A106 106 0 0 0 106 0 Z" fill="#fb7185"/>
+    <ellipse cx="-52" cy="34" rx="7" ry="11" transform="rotate(24 -52 34)" fill="#1f2937"/>
+    <ellipse cx="0" cy="58" rx="7" ry="11" fill="#1f2937"/>
+    <ellipse cx="52" cy="34" rx="7" ry="11" transform="rotate(-24 52 34)" fill="#1f2937"/>
+  </g>
+
+  <!-- Juice droplets -->
+  <circle cx="148" cy="306" r="14" fill="#fb7185"/>
+  <circle cx="118" cy="344" r="8" fill="#fda4af"/>
+  <circle cx="378" cy="184" r="13" fill="#fb7185"/>
+  <circle cx="408" cy="148" r="7" fill="#fde047"/>
+  <circle cx="348" cy="134" r="9" fill="#fda4af"/>
+
+  <!-- Smooth slice trail -->
+  <path d="M84 368 Q256 266 436 142" fill="none" stroke="url(#slash)" stroke-width="18" stroke-linecap="round"/>
+  <path d="M98 358 Q256 266 422 152" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round" opacity="0.92"/>
+
+  <!-- Subtle golden star sparkle -->
+  <path d="M372 104 L378 122 L396 128 L378 134 L372 152 L366 134 L348 128 L366 122 Z" fill="#fef08a"/>
+</svg>

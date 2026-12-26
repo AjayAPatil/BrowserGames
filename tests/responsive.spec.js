@@ -209,6 +209,22 @@ test.describe("Responsive layout matrix across all viewports", () => {
       // Typing Master (dashboard & learn)
       await page.goto("TypingMaster/index.html", { waitUntil: "networkidle" });
       await checkLayout(page, { kind: "scrollable", label: `typing-master dashboard ${vp.width}x${vp.height}` });
+
+      // Fruit Slice (start, gameplay, pause, summary)
+      await page.goto("Fruit-Slice/index.html", { waitUntil: "networkidle" });
+      await checkLayout(page, { kind: "fixed-menu", modalSelector: ".start-card", keySelectors: ["#btn-play", "#btn-start-sound"], label: `fruit-slice start ${vp.width}x${vp.height}` });
+      await page.click("#btn-play");
+      await checkLayout(page, { kind: "gameplay", keySelectors: ["#hud-score", "#btn-hud-sound", "#btn-hud-pause"], label: `fruit-slice gameplay ${vp.width}x${vp.height}` });
+      await page.click("#btn-hud-pause");
+      await checkLayout(page, { kind: "fixed-menu", modalSelector: "#screen-pause .modal-card", keySelectors: ["#btn-resume", "#btn-restart", "#btn-end-session"], label: `fruit-slice pause ${vp.width}x${vp.height}` });
+
+      // Connect Four (menu, 100 levels, gameplay)
+      await page.goto("connect-four/index.html", { waitUntil: "networkidle" });
+      await checkLayout(page, { kind: "fixed-menu", keySelectors: ["#btn-open-campaign", "#btn-open-ai", "#btn-start-2p", "#btn-open-howto", "#btn-open-settings"], label: `connect-four menu ${vp.width}x${vp.height}` });
+      await page.click("#btn-open-campaign");
+      await checkLayout(page, { kind: "gameplay", keySelectors: ["#btn-levels-back", "#btn-play-current-level", "#campaign-progress-bar"], label: `connect-four levels ${vp.width}x${vp.height}` });
+      await page.click("#btn-play-current-level");
+      await checkLayout(page, { kind: "gameplay", keySelectors: ["#btn-game-back", "#btn-game-restart", "#board-frame", "#btn-footer-restart", "#btn-footer-menu"], label: `connect-four gameplay ${vp.width}x${vp.height}` });
     });
   }
 });

@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="description" content="Slice juicy fruits with smooth swipes. Relax, score points, chain combos, and enjoy endless stress-free gameplay.">
+  <meta name="application-name" content="Fruit Slice">
+  <meta name="theme-color" content="#132a2e">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Fruit Slice">
+  <title>Fruit Slice</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon-180.png">
+  <link rel="stylesheet" href="../shared/common.css">
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+  <div id="app" class="app-shell gpg-screen-fixed">
+    <!-- Full-Viewport Interactive Gameplay Canvas -->
+    <canvas id="game-canvas" aria-label="Fruit Slice play area. Swipe or drag to slice fruits." role="img"></canvas>
+
+    <!-- Accessible live announcements -->
+    <div id="sr-status" class="gpg-sr-only" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- ======================== GAMEPLAY HUD ======================== -->
+    <header id="hud" class="hud" hidden>
+      <div class="hud-left">
+        <div class="score-pill" aria-label="Current score">
+          <span class="score-label">Score</span>
+          <span id="hud-score" class="score-value">0</span>
+        </div>
+        <div class="best-pill" aria-label="Best score">
+          <span class="best-icon" aria-hidden="true">&#9733;</span>
+          <span class="best-label">Best</span>
+          <span id="hud-best" class="best-value">0</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <button type="button" id="btn-hud-sound" class="icon-btn" aria-label="Toggle sound effects" aria-pressed="true" title="Sound (M)">
+          <svg class="ico-sound-on" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+            <path d="M19 5a9.5 9.5 0 0 1 0 14"/>
+          </svg>
+          <svg class="ico-sound-off" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <line x1="22" y1="9" x2="16" y2="15"/>
+            <line x1="16" y1="9" x2="22" y2="15"/>
+          </svg>
+        </button>
+
+        <button type="button" id="btn-hud-fullscreen" class="icon-btn" aria-label="Enter fullscreen" aria-pressed="false" title="Fullscreen (F)">
+          <svg class="ico-fs-enter" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3"/>
+            <path d="M21 8V5a2 2 0 0 0-2-2h-3"/>
+            <path d="M3 16v3a2 2 0 0 0 2 2h3"/>
+            <path d="M16 21h3a2 2 0 0 0 2-2v-3"/>
+          </svg>
+          <svg class="ico-fs-exit" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8 3v3a2 2 0 0 1-2 2H3"/>
+            <path d="M21 8h-3a2 2 0 0 1-2-2V3"/>
+            <path d="M3 16h3a2 2 0 0 1 2 2v3"/>
+            <path d="M16 21v-3a2 2 0 0 1 2-2h3"/>
+          </svg>
+        </button>
+
+        <button type="button" id="btn-hud-pause" class="icon-btn pause-btn" aria-label="Pause game" title="Pause (Esc)">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+            <rect x="6" y="4" width="4.5" height="16" rx="1.5"/>
+            <rect x="13.5" y="4" width="4.5" height="16" rx="1.5"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Gentle hint shown briefly when a new session begins -->
+    <div id="swipe-hint" class="swipe-hint" aria-hidden="true" hidden>
+      <span class="swipe-hint-dot"></span>
+      <span>Swipe to slice fruits</span>
+    </div>
+
+    <!-- ======================== START SCREEN ======================== -->
+    <section id="screen-start" class="overlay-screen" aria-labelledby="start-title">
+      <div class="start-topbar">
+        <a href="../index.html" class="chip-link" aria-label="Back to Games Hub">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 12H5"/>
+            <path d="M12 19l-7-7 7-7"/>
+          </svg>
+          <span>Menu</span>
+        </a>
+
+        <button type="button" id="btn-start-fullscreen" class="icon-btn" aria-label="Enter fullscreen" aria-pressed="false" title="Fullscreen (F)">
+          <svg class="ico-fs-enter" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3"/>
+            <path d="M21 8V5a2 2 0 0 0-2-2h-3"/>
+            <path d="M3 16v3a2 2 0 0 0 2 2h3"/>
+            <path d="M16 21h3a2 2 0 0 0 2-2v-3"/>
+          </svg>
+          <svg class="ico-fs-exit" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8 3v3a2 2 0 0 1-2 2H3"/>
+            <path d="M21 8h-3a2 2 0 0 1-2-2V3"/>
+            <path d="M3 16h3a2 2 0 0 1 2 2v3"/>
+            <path d="M16 21v-3a2 2 0 0 1 2-2h3"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="start-card gpg-modal-sheet">
+        <span class="kicker">Relaxing Endless Arcade</span>
+        <h1 id="start-title" class="game-title">FRUIT SLICE</h1>
+        <p class="start-instruction">Swipe to slice fruits.</p>
+
+        <div class="best-badge">
+          <span class="best-badge-star" aria-hidden="true">&#9733;</span>
+          <span>Best Score</span>
+          <strong id="start-best">0</strong>
+        </div>
+
+        <button type="button" id="btn-play" class="btn-primary">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+            <polygon points="6,4 20,12 6,20"/>
+          </svg>
+          <span>Play</span>
+        </button>
+
+        <div class="toggle-row" role="group" aria-label="Audio preferences">
+          <button type="button" id="btn-start-sound" class="pill-toggle" aria-pressed="true">
+            <span class="toggle-dot" aria-hidden="true"></span>
+            <span id="start-sound-label">Sound: ON</span>
+          </button>
+          <button type="button" id="btn-start-music" class="pill-toggle" aria-pressed="false">
+            <span class="toggle-dot" aria-hidden="true"></span>
+            <span id="start-music-label">Music: OFF</span>
+          </button>
+        </div>
+
+        <p class="start-tip">12 fresh fruits &bull; Golden fruit +50 &bull; No timers or lives</p>
+      </div>
+    </section>
+
+    <!-- ======================== PAUSE SCREEN ======================== -->
+    <section id="screen-pause" class="modal-backdrop gpg-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
+      <div class="modal-card gpg-modal-sheet">
+        <h2 id="pause-title" class="modal-title">Paused</h2>
+        <p class="modal-subtitle">Take a breath &mdash; your fruits are waiting.</p>
+
+        <div class="modal-stat-row">
+          <div class="modal-stat">
+            <span>Score</span>
+            <strong id="pause-score">0</strong>
+          </div>
+          <div class="modal-stat">
+            <span>Best</span>
+            <strong id="pause-best">0</strong>
+          </div>
+          <div class="modal-stat">
+            <span>Sliced</span>
+            <strong id="pause-sliced">0</strong>
+          </div>
+        </div>
+
+        <div class="toggle-row" role="group" aria-label="Audio preferences">
+          <button type="button" id="btn-pause-sound" class="pill-toggle" aria-pressed="true">
+            <span class="toggle-dot" aria-hidden="true"></span>
+            <span id="pause-sound-label">Sound: ON</span>
+          </button>
+          <button type="button" id="btn-pause-music" class="pill-toggle" aria-pressed="false">
+            <span class="toggle-dot" aria-hidden="true"></span>
+            <span id="pause-music-label">Music: OFF</span>
+          </button>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="btn-resume" class="btn-primary">Resume</button>
+          <button type="button" id="btn-restart" class="btn-secondary">Restart</button>
+          <button type="button" id="btn-end-session" class="btn-subtle">End Session</button>
+          <a href="../index.html" id="btn-pause-menu" class="btn-link">Main Menu</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================== SESSION ENDED SCREEN ======================== -->
+    <section id="screen-summary" class="modal-backdrop gpg-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="summary-title" hidden>
+      <div class="modal-card gpg-modal-sheet">
+        <span id="summary-badge" class="kicker" hidden>New Best Score!</span>
+        <h2 id="summary-title" class="modal-title">Lovely Session!</h2>
+        <p class="modal-subtitle">Thanks for relaxing with Fruit Slice.</p>
+
+        <div class="summary-score-hero">
+          <span>Final Score</span>
+          <strong id="summary-score">0</strong>
+        </div>
+
+        <div class="modal-stat-row">
+          <div class="modal-stat">
+            <span>Best Score</span>
+            <strong id="summary-best">0</strong>
+          </div>
+          <div class="modal-stat">
+            <span>Sliced</span>
+            <strong id="summary-sliced">0</strong>
+          </div>
+          <div class="modal-stat">
+            <span>Best Combo</span>
+            <strong id="summary-combo">&mdash;</strong>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="btn-play-again" class="btn-primary">Play Again</button>
+          <a href="../index.html" id="btn-summary-menu" class="btn-link">Main Menu</a>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="../shared/common.js"></script>
+  <script src="../shared/storage-manager.js"></script>
+  <script src="../shared/fullscreen.js"></script>
+  <script src="../shared/accessibility.js"></script>
+  <script src="./js/storage.js"></script>
+  <script src="./js/audio.js"></script>
+  <script src="./js/fruit.js"></script>
+  <script src="./js/effects.js"></script>
+  <script src="./js/controls.js"></script>
+  <script src="./js/game.js"></script>
+</body>
+</html>

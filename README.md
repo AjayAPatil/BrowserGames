@@ -17,6 +17,8 @@ Zero-dependency graph-paper browser games you can play directly in the browser o
 | **Tractor Trolley Parking** | `./Tractor-Trolley-Parking/` | Driving | Desktop • Mobile Landscape • Offline PWA | [Play Tractor Trolley Parking](https://ajayapatil.github.io/BrowserGames/Tractor-Trolley-Parking/) |
 | **Graph Paper Solitaire** | `./solitaire/` | Puzzle | Desktop • Android • iOS • Offline PWA | [Play Solitaire](https://ajayapatil.github.io/BrowserGames/solitaire/) |
 | **Racing** | `./Racing/` | Driving | Desktop • Android Mobile • Offline PWA | [Play Racing](https://ajayapatil.github.io/BrowserGames/Racing/) |
+| **Fruit Slice** | `./Fruit-Slice/` | Arcade | Desktop • Android Mobile • Offline PWA | [Play Fruit Slice](https://ajayapatil.github.io/BrowserGames/Fruit-Slice/) |
+| **Connect Four** | `./connect-four/` | Strategy | Desktop • Android Mobile • Offline PWA | [Play Connect Four](https://ajayapatil.github.io/BrowserGames/connect-four/) |
 
 ### Homepage Features
 - Search games by name, skill, or controls.
@@ -49,6 +51,8 @@ BrowserGames/
 ├── Tractor-Trolley-Parking/    # 12-level articulated tractor-trolley parking game
 ├── solitaire/                  # Classic Klondike Solitaire (Draw 1 & Draw 3)
 ├── Racing/                     # 50-level 3D-style racing game with 12 vehicles & tilt/touch controls
+├── Fruit-Slice/                # Relaxing endless arcade fruit slicing game with golden fruit & combos
+├── connect-four/               # 7×6 Connect Four with 100-level campaign, local AI & 2-player mode
 ├── tests/                      # Dev-only Playwright tests & static test server
 │   ├── serve.js                # Serves "/" and "/BrowserGames/" subpath
 │   └── browser-games.spec.js   # Desktop, mobile, corruption, gameplay & offline specs
@@ -73,10 +77,12 @@ BrowserGames/
 - **Vehicle Parking (`./vehicle-parking/`):** 30 levels across 5 environments with multiple vehicles, enforced reverse-in bays, Career / Time Trial / Precision modes, multi-touch steering/pedals, fullscreen + landscape guidance, and SAT collision detection.
 - **Tractor Trolley Parking (`./Tractor-Trolley-Parking/`):** 12 progressive farmyard levels (Standard, Long, and X-Long trolleys) featuring a fixed-timestep (120 Hz) single-hitch articulated kinematic bicycle model, exact hitch-preserving SAT collision detection, jackknife warnings/failure/recovery, strict 6-condition parking validation with reverse-entry enforcement, live steering & hitch angle HUD, reverse trajectory guide, smooth auto-zoom camera, procedural Web Audio tractor SFX, multi-touch controls (including Pause/Restart), and mobile portrait-to-landscape rotate overlay.
 - **Graph Paper Solitaire (`./solitaire/`):** Classic 52-card Klondike Solitaire on a calm green graph-paper table with Draw 1 & Draw 3 modes, drag-and-drop & tap-to-move, double-click auto-foundation, multi-level Undo, smart Hints, Auto Complete, Pause veil, Score/Timer, Statistics, and optional Web Audio SFX.
+- **Fruit Slice (`./Fruit-Slice/`):** Relaxing endless fruit slicing arcade game featuring 12 Canvas-rendered fruits, a Special Golden Fruit (+50 points), smooth swipe trails, split-half animations, juice splash particles, multi-fruit combos, gentle Web Audio SFX + optional ambient chords, no timers or lives, and full desktop/mobile/offline PWA support.
+- **Connect Four (`./connect-four/`):** Relaxing 7×6 Connect Four board game with a **100-level campaign** (gradual 10-band progression from *Very Easy* to *Smart*), standalone **Play Against Computer** mode (**Easy**, **Normal**, **Smart** local JS alpha-beta minimax AI), **Two Players** pass-and-play mode, smooth disc drop animations, 4-direction win detection with pulsing highlight, confetti celebrations, gentle Web Audio SFX, and offline PWA support.
 
 ## How PWA & Offline Caching Work
 
-1. Both the **root hub** and **each individual game** have their own `manifest.webmanifest`, bespoke icons, `service-worker.js`, and unique cache prefix (`graph-paper-games-`, `gpg-snake-`, `graph-paper-kids-academy-`, `gpg-memory-match-`, `gpg-paper-plane-`, `gpg-dots-boxes-`, `gpg-vehicle-parking-`, `gpg-tractor-trolley-`, `gpg-solitaire-`).
+1. Both the **root hub** and **each individual game** have their own `manifest.webmanifest`, bespoke icons, `service-worker.js`, and unique cache prefix (`graph-paper-games-`, `gpg-snake-`, `graph-paper-kids-academy-`, `gpg-memory-match-`, `gpg-paper-plane-`, `gpg-dots-boxes-`, `gpg-vehicle-parking-`, `gpg-tractor-trolley-`, `gpg-solitaire-`, `gpg-racing-`, `gpg-fruit-slice-`, `gpg-connect-four-`).
 2. **Essential vs. Optional Assets:** Each service worker separates `ESSENTIAL_ASSETS` from `OPTIONAL_ASSETS`. If any essential asset fails to fetch/cache during `install`, installation fails and logs the error loudly instead of silently caching a broken app.
 3. **Cache Update Strategy:**
    - **Navigations (`.html`) and code/style/manifest files (`.js`, `.css`, `.webmanifest`):** Network-first with cache fallback when offline, preventing stale HTML/JS mismatches after deployments.
