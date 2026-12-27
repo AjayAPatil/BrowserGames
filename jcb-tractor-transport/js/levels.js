@@ -177,21 +177,21 @@
 
   function getBandInfo(levelNum) {
     if (levelNum <= 5) {
-      return { band: "1–5", siteSize: "Small", trafficLabel: "Very Low", trafficDensity: 0.22, convoyMin: 1, convoyMax: 2, roadWidth: 224, bayW: 112, bayH: 204 };
+      return { band: "1–5", siteSize: "Small", trafficLabel: "Very Low", trafficDensity: 0.22, convoyMin: 2, convoyMax: 2, roadWidth: 226, bayW: 118, bayH: 214 };
     }
     if (levelNum <= 10) {
-      return { band: "6–10", siteSize: "Small/Medium", trafficLabel: "Low", trafficDensity: 0.36, convoyMin: 2, convoyMax: 2, roadWidth: 214, bayW: 104, bayH: 198 };
+      return { band: "6–10", siteSize: "Small/Medium", trafficLabel: "Low", trafficDensity: 0.36, convoyMin: 2, convoyMax: 3, roadWidth: 216, bayW: 110, bayH: 206 };
     }
     if (levelNum <= 20) {
-      return { band: "11–20", siteSize: "Medium", trafficLabel: "Moderate", trafficDensity: 0.52, convoyMin: 2, convoyMax: 3, roadWidth: 202, bayW: 96, bayH: 194 };
+      return { band: "11–20", siteSize: "Medium", trafficLabel: "Moderate", trafficDensity: 0.52, convoyMin: 2, convoyMax: 3, roadWidth: 204, bayW: 102, bayH: 200 };
     }
     if (levelNum <= 30) {
-      return { band: "21–30", siteSize: "Large", trafficLabel: "Moderate/High", trafficDensity: 0.68, convoyMin: 3, convoyMax: 4, roadWidth: 192, bayW: 90, bayH: 190 };
+      return { band: "21–30", siteSize: "Large", trafficLabel: "Moderate/High", trafficDensity: 0.68, convoyMin: 3, convoyMax: 4, roadWidth: 194, bayW: 96, bayH: 196 };
     }
     if (levelNum <= 40) {
-      return { band: "31–40", siteSize: "Very Large", trafficLabel: "High", trafficDensity: 0.84, convoyMin: 4, convoyMax: 5, roadWidth: 184, bayW: 84, bayH: 186 };
+      return { band: "31–40", siteSize: "Very Large", trafficLabel: "High", trafficDensity: 0.84, convoyMin: 4, convoyMax: 5, roadWidth: 186, bayW: 90, bayH: 192 };
     }
-    return { band: "41–50", siteSize: "Huge", trafficLabel: "Challenging", trafficDensity: 1.0, convoyMin: 5, convoyMax: 5, roadWidth: 176, bayW: 78, bayH: 182 };
+    return { band: "41–50", siteSize: "Huge", trafficLabel: "Challenging", trafficDensity: 1.0, convoyMin: 5, convoyMax: 5, roadWidth: 178, bayW: 84, bayH: 188 };
   }
 
   function subdivideRoundedPath(ctrlPts, cornerRadius, stepLen) {
@@ -538,16 +538,28 @@
       piles: []
     };
 
-    // Place soil piles in front/left arc of the JCB excavator
+    // Place soil piles in front/left arc of the JCB excavator (multiple digging positions)
+    digSite.pileCount = Math.max(3, 3 + Math.min(3, Math.floor(id / 12)));
     for (let i = 0; i < digSite.pileCount; i++) {
-      const a = Math.PI + (i - (digSite.pileCount - 1) / 2) * 0.42;
+      const a = Math.PI * 0.78 + (i / Math.max(1, digSite.pileCount - 1)) * (Math.PI * 0.58);
+      const dist = 104 + (i % 2) * 18;
       digSite.piles.push({
-        x: Math.round(digSite.jcbX + Math.cos(a) * (108 + (i % 2) * 26)),
-        y: Math.round(digSite.jcbY - 22 + Math.sin(a) * 66),
-        r: Math.round((46 + (i % 2) * 14) * (0.95 + digScale * 0.2)),
-        amount: 1.0
+        id: "pile_" + (i + 1),
+        x: Math.round(digSite.jcbX + Math.cos(a) * dist),
+        y: Math.round(digSite.jcbY - 12 + Math.sin(a) * (dist * 0.72)),
+        r: Math.round((44 + (i % 2) * 10) * (0.94 + digScale * 0.16)),
+        amount: 1.0,
+        maxAmount: 1.0,
+        depth: 0.0
       });
     }
+    digSite.totalInitialSoil = digSite.piles.length;
+    digSite.removedSoil = 0;
+    digSite.digPositions = [
+      { id: 0, label: "Left", x: digSite.jcbX, y: digSite.jcbY },
+      { id: 1, label: "Center", x: digSite.jcbX - 24, y: digSite.jcbY - 18 },
+      { id: 2, label: "Deep Pit", x: digSite.jcbX - 42, y: digSite.jcbY + 6 }
+    ];
 
     // Target Unloading Site (at end of route) — bay accepts forward OR reverse parking
     const targetScale = 1 + Math.min(0.55, (id - 1) * 0.011);
@@ -573,6 +585,61 @@
     const convoyCount =
       band.convoyMin + Math.floor(rng() * (band.convoyMax - band.convoyMin + 1));
     const props = buildProps(routeInfo.worldW, routeInfo.worldH, routePts, intersections, digSite, targetSite, env, rng);
+
+    // Add scenic construction barriers, cones, equipment & traffic signs (non-blocking visual details)
+    const signs = [];
+    for (const ix of intersections) {
+      const nx = -ix.mainDirY;
+      const ny = ix.mainDirX;
+      const signDist = ix.stopOffset + 155;
+      signs.push({
+        kind: "signal_ahead",
+        x: Math.round(ix.x - ix.mainDirX * signDist + nx * (roadWidth * 0.5 + 32)),
+        y: Math.round(ix.y - ix.mainDirY * signDist + ny * (roadWidth * 0.5 + 32)),
+        label: "SIGNAL"
+      });
+      signs.push({
+        kind: "stop",
+        x: Math.round(ix.x - ix.mainDirX * (ix.stopOffset + 26) + nx * (roadWidth * 0.5 + 26)),
+        y: Math.round(ix.y - ix.mainDirY * (ix.stopOffset + 26) + ny * (roadWidth * 0.5 + 26)),
+        label: "STOP"
+      });
+    }
+    if (meta.totalLength > 750) {
+      const sMid = samplePolyline(routePts, meta.cumLen, 360);
+      signs.push({
+        kind: "speed",
+        x: Math.round(sMid.x - Math.sin(sMid.angle) * (roadWidth * 0.5 + 32)),
+        y: Math.round(sMid.y + Math.cos(sMid.angle) * (roadWidth * 0.5 + 32)),
+        label: id >= 25 ? "30" : "40"
+      });
+    }
+    const workSignPt = samplePolyline(routePts, meta.cumLen, Math.max(200, meta.totalLength - 320));
+    signs.push({
+      kind: "work",
+      x: Math.round(workSignPt.x - Math.sin(workSignPt.angle) * (roadWidth * 0.5 + 34)),
+      y: Math.round(workSignPt.y + Math.cos(workSignPt.angle) * (roadWidth * 0.5 + 34)),
+      label: "WORK"
+    });
+
+    const barriers = [
+      // Digging site perimeter barriers/cones
+      { kind: "barrier", x: digSite.x - digSite.radius * 0.72, y: digSite.y - digSite.radius * 0.62, angle: -0.35 },
+      { kind: "barrier", x: digSite.x + 86, y: digSite.y - digSite.radius * 0.68, angle: 0.15 },
+      { kind: "cone", x: digSite.bayX - 112, y: digSite.bayY - 62 },
+      { kind: "cone", x: digSite.bayX - 112, y: digSite.bayY + 62 },
+      { kind: "cone", x: digSite.bayX + 112, y: digSite.bayY - 62 },
+      { kind: "cone", x: digSite.bayX + 112, y: digSite.bayY + 62 },
+      // Target unloading site barriers & equipment
+      { kind: "barrier", x: targetSite.pitX - 24, y: targetSite.pitY - targetSite.pitH * 0.5 - 32, angle: 0 },
+      { kind: "barrier", x: targetSite.pitX - 24, y: targetSite.pitY + targetSite.pitH * 0.5 + 32, angle: 0 },
+      { kind: "roller", x: targetSite.pitX + targetSite.pitW * 0.5 + 48, y: targetSite.pitY - 46, angle: 0.2 },
+      { kind: "mixer", x: targetSite.x - 42, y: targetSite.y - targetSite.radius * 0.56, angle: -0.15 },
+      { kind: "cone", x: targetSite.bayX - targetSite.bayW * 0.5 - 8, y: targetSite.bayY - targetSite.bayH * 0.5 - 8 },
+      { kind: "cone", x: targetSite.bayX - targetSite.bayW * 0.5 - 8, y: targetSite.bayY + targetSite.bayH * 0.5 + 8 },
+      { kind: "cone", x: targetSite.bayX + targetSite.bayW * 0.5 + 8, y: targetSite.bayY - targetSite.bayH * 0.5 - 8 },
+      { kind: "cone", x: targetSite.bayX + targetSite.bayW * 0.5 + 8, y: targetSite.bayY + targetSite.bayH * 0.5 + 8 }
+    ];
 
     // Physical obstacles: only large solid buildings/warehouses far off-road + perimeter walls
     const obstacles = [];
@@ -634,6 +701,8 @@
         hitchAngleDeg: 0
       },
       props,
+      signs,
+      barriers,
       obstacles,
       bumps,
       trolleyCapacity: 100,
@@ -657,7 +726,9 @@
   function cloneLevelRuntime(level) {
     return Object.assign({}, level, {
       digSite: Object.assign({}, level.digSite, {
-        piles: level.digSite.piles.map((p) => Object.assign({}, p))
+        piles: level.digSite.piles.map((p) => Object.assign({}, p)),
+        digPositions: level.digSite.digPositions ? level.digSite.digPositions.map((d) => Object.assign({}, d)) : [],
+        removedSoil: 0
       }),
       targetSite: Object.assign({}, level.targetSite, { fillProgress: 0 })
     });

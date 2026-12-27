@@ -2,7 +2,7 @@
    JCB Tractor Transport — Offline Service Worker (subpath-safe)
    ============================================================================ */
 
-const CACHE_VERSION = "v1.0.0";
+const CACHE_VERSION = "v1.1.0";
 const CACHE_PREFIX = "gpg-jcb-transport-";
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 

@@ -37,12 +37,23 @@
     return arr[Math.floor(Math.random() * arr.length)];
   }
 
-  function createTraffic(level, signals) {
+  function isNearPoint(level, dist, laneOffset, px, py, minClear) {
+    const s = L.samplePolyline(level.routePts, level.cumLen, dist);
+    const nx = -Math.sin(s.angle);
+    const ny = Math.cos(s.angle);
+    const vx = s.x + nx * laneOffset;
+    const vy = s.y + ny * laneOffset;
+    return Math.hypot(vx - px, vy - py) < minClear;
+  }
+
+  function createTraffic(level, signals, avoidRig) {
     const vehicles = [];
     const pedestrians = [];
     const density = level.trafficDensity || 0.3;
     const roadHalf = level.roadWidth * 0.5;
     const laneOffset = Math.max(36, roadHalf * 0.48);
+    const avoidX = avoidRig ? avoidRig.tx : (level.spawn ? level.spawn.x : 0);
+    const avoidY = avoidRig ? avoidRig.ty : (level.spawn ? level.spawn.y : 0);
 
     // Main route traffic (both directions: +1 outbound, -1 oncoming)
     const countMain = Math.max(3, Math.round((level.totalRouteLength / 420) * (0.55 + density * 1.15)));
@@ -50,10 +61,17 @@
       const type = pick(TYPE_POOL);
       const spec = VEHICLE_SPECS[type];
       const dir = i % 2 === 0 ? -1 : 1;
-      // Keep starting digging yard clear on spawn
-      const minD = 320;
-      const maxD = Math.max(minD + 200, level.totalRouteLength - 260);
-      const dist = minD + ((i + rand(0.15, 0.85)) / countMain) * (maxD - minD);
+      // Keep starting digging yard & player vicinity clear on spawn
+      const minD = 340;
+      const maxD = Math.max(minD + 220, level.totalRouteLength - 280);
+      let dist = minD + ((i + rand(0.15, 0.85)) / countMain) * (maxD - minD);
+      const lo = dir === 1 ? laneOffset : -laneOffset;
+      for (let tries = 0; tries < 6; tries++) {
+        const tooCloseToPlayer = isNearPoint(level, dist, lo, avoidX, avoidY, 340);
+        const tooCloseToOther = vehicles.some((o) => !o.isCross && o.dir === dir && Math.abs(o.dist - dist) < 165);
+        if (!tooCloseToPlayer && !tooCloseToOther) break;
+        dist = rand(minD, maxD);
+      }
       const color = pick(spec.colors);
       const baseSpeed = spec.speed * rand(0.86, 1.12);
 
@@ -63,8 +81,8 @@
         isCross: false,
         dir,
         dist,
-        laneOffset: dir === 1 ? laneOffset : -laneOffset, // left-hand / right-hand visual consistency: outbound sits bottom/right side visually
-        targetLaneOffset: dir === 1 ? laneOffset : -laneOffset,
+        laneOffset: lo,
+        targetLaneOffset: lo,
         overtakeTimer: 0,
         len: spec.len,
         width: spec.width,
@@ -74,6 +92,7 @@
         color,
         hasTrolley: Boolean(spec.hasTrolley),
         trolleyLoaded: Math.random() > 0.4,
+        wheelSpin: 0,
         x: 0,
         y: 0,
         angle: 0,
@@ -81,6 +100,7 @@
         trX: 0,
         trY: 0,
         braking: false,
+        signalState: "none",
         waitTimer: 0,
         hornCooldown: 0,
         bumpFreeze: 0,
@@ -204,9 +224,10 @@
     v.angle = Math.atan2(crossDirY * v.dir, crossDirX * v.dir);
   }
 
-  function stepTraffic(traffic, level, signals, rig, dt, callbacks) {
+  function stepTraffic(traffic, level, signals, rig, dt, callbacks, convoy) {
     const vehicles = traffic.vehicles;
     const cb = callbacks || {};
+    const convoyList = convoy || [];
     const roadHalf = level.roadWidth * 0.5;
     const baseLane = Math.max(36, roadHalf * 0.48);
 
@@ -223,22 +244,35 @@
       if (!v.isCross) {
         let mustStop = false;
         let targetSpeed = v.maxSpeed;
+        let nearIntersection = false;
+        v.signalState = "green";
 
-        // 1. Obey traffic signals on main route
+        // 1. Obey traffic signals on main route (Red: Stop, Yellow: Slow & prepare to stop, Green: Move)
         for (let k = 0; k < signals.length; k++) {
           const s = signals[k];
-          if (s.mainState === "green") continue;
           const ix = s.ix;
           const dx = v.x - ix.x;
           const dy = v.y - ix.y;
           const along = dx * ix.mainDirX + dy * ix.mainDirY;
           const perp = Math.abs(-dx * ix.mainDirY + dy * ix.mainDirX);
-          if (perp > roadHalf + 24) continue;
-          // Distance from vehicle front to stop line in travel direction
-          const mainTravel = v.dir * (ix.mainDirX * Math.cos(v.angle) + ix.mainDirY * Math.sin(v.angle));
+          if (perp > roadHalf + 26) continue;
+          if (Math.abs(along) < ix.stopOffset + 185) nearIntersection = true;
+          if (s.mainState === "green") continue;
+
           const sign = along * v.dir;
-          if (mainTravel > -2 && sign < -ix.stopOffset + 12 && sign > -ix.stopOffset - 115) {
-            mustStop = true;
+          if (sign < -ix.stopOffset + 12 && sign > -ix.stopOffset - 175) {
+            const distToStop = (-ix.stopOffset) - sign;
+            v.signalState = s.mainState;
+            if (s.mainState === "red") {
+              if (distToStop <= 26) mustStop = true;
+              else targetSpeed = Math.min(targetSpeed, Math.max(0, (distToStop - 14) * 0.95));
+            } else if (s.mainState === "yellow") {
+              // Yellow: slow down & stop if still safely behind stop line
+              if (distToStop > 18 && distToStop < 110) {
+                targetSpeed = Math.min(targetSpeed, Math.max(0, (distToStop - 12) * 0.72));
+                if (distToStop < 32 && v.speed < 75) mustStop = true;
+              }
+            }
             break;
           }
         }
@@ -251,18 +285,26 @@
         const fwdY = Math.sin(v.angle);
         const pAhead = pdx * fwdX + pdy * fwdY;
         const pPerp = Math.abs(-pdx * fwdY + pdy * fwdX);
-        if (pAhead > 0 && pAhead < v.len * 0.5 + 115 && pPerp < (v.width + 44) * 0.65) {
-          targetSpeed = Math.min(targetSpeed, Math.max(0, rig.speed * (v.dir === 1 ? 0.9 : 0)));
-          if (pAhead < v.len * 0.5 + 78) {
+        if (pAhead > 0 && pAhead < v.len * 0.5 + 125 && pPerp < (v.width + 44) * 0.68) {
+          targetSpeed = Math.min(targetSpeed, Math.max(0, rig.speed * (v.dir === 1 ? 0.85 : 0)));
+          if (pAhead < v.len * 0.5 + 82) {
             mustStop = true;
-            if (pDist < 120 && v.hornCooldown <= 0 && Math.random() < dt * 0.55) {
-              v.hornCooldown = 5.5;
+            if (pDist < 120 && v.hornCooldown <= 0 && Math.random() < dt * 0.45) {
+              v.hornCooldown = 6.0;
               if (cb.onHorn) cb.onHorn(v.kind);
             }
           }
         }
+        // Also yield to player trolley behind tractor
+        const ptdx = rig.trolleyCX - v.x;
+        const ptdy = rig.trolleyCY - v.y;
+        const ptAhead = ptdx * fwdX + ptdy * fwdY;
+        const ptPerp = Math.abs(-ptdx * fwdY + ptdy * fwdX);
+        if (ptAhead > 0 && ptAhead < v.len * 0.5 + 82 && ptPerp < (v.width + 46) * 0.68) {
+          mustStop = true;
+        }
 
-        // 3. Safe headway against other main vehicles + gentle overtaking for fast cars/bikes
+        // 3. Safe headway against other main vehicles + convoy tractors
         let blocker = null;
         let oncomingClear = true;
         for (let j = 0; j < vehicles.length; j++) {
@@ -272,23 +314,43 @@
           const ody = o.y - v.y;
           const ahead = odx * fwdX + ody * fwdY;
           const perp = Math.abs(-odx * fwdY + ody * fwdX);
-          if (!o.isCross && o.dir !== v.dir && ahead > -60 && ahead < 290) {
+          if (!o.isCross && o.dir !== v.dir && ahead > -70 && ahead < 320) {
             oncomingClear = false;
           }
-          if (ahead > 0 && ahead < (v.len + o.len) * 0.5 + 68 && perp < (v.width + o.width) * 0.58) {
+          const minBuf = (v.len + o.len) * 0.5 + 38;
+          if (ahead > 0 && ahead < minBuf + 56 && perp < (v.width + o.width) * 0.60) {
             blocker = o;
-            if (ahead < (v.len + o.len) * 0.5 + 38) mustStop = true;
-            else targetSpeed = Math.min(targetSpeed, Math.max(0, o.speed * 0.92));
+            if (ahead < minBuf) mustStop = true;
+            else targetSpeed = Math.min(targetSpeed, Math.max(0, o.speed * 0.90));
+          }
+        }
+        for (let j = 0; j < convoyList.length; j++) {
+          const npc = convoyList[j];
+          const odx = npc.x - v.x;
+          const ody = npc.y - v.y;
+          const ahead = odx * fwdX + ody * fwdY;
+          const perp = Math.abs(-odx * fwdY + ody * fwdX);
+          if (npc.dir !== v.dir && ahead > -70 && ahead < 320) oncomingClear = false;
+          if (ahead > 0 && ahead < (v.len + npc.len) * 0.5 + 62 && perp < (v.width + npc.width) * 0.65) {
+            mustStop = true;
           }
         }
 
-        // Gentle overtaking when a fast car/bike catches a slow truck/bus/tractor
-        if (blocker && (v.kind === "car" || v.kind === "bike") && oncomingClear && blocker.speed < v.maxSpeed * 0.72 && !mustStop && v.overtakeTimer <= 0) {
-          v.targetLaneOffset = v.dir === 1 ? baseLane * 0.25 : -baseLane * 0.25;
+        // Safe overtaking only away from intersections, with clear oncoming lane & fast vehicle
+        if (
+          blocker &&
+          !nearIntersection &&
+          (v.kind === "car" || v.kind === "bike") &&
+          oncomingClear &&
+          blocker.speed < v.maxSpeed * 0.72 &&
+          !mustStop &&
+          v.overtakeTimer <= 0
+        ) {
+          v.targetLaneOffset = v.dir === 1 ? baseLane * 0.22 : -baseLane * 0.22;
           v.overtakeTimer = 2.8;
         } else if (v.overtakeTimer > 0) {
           v.overtakeTimer -= dt;
-          if (v.overtakeTimer <= 0) {
+          if (v.overtakeTimer <= 0 || nearIntersection) {
             v.targetLaneOffset = v.dir === 1 ? baseLane : -baseLane;
           }
         } else {
@@ -296,43 +358,64 @@
         }
 
         // Smooth lateral lane transition
-        v.laneOffset += (v.targetLaneOffset - v.laneOffset) * Math.min(1, dt * 3.0);
+        v.laneOffset += (v.targetLaneOffset - v.laneOffset) * Math.min(1, dt * 3.2);
 
         if (mustStop) {
-          v.speed = Math.max(0, v.speed - 210 * dt);
+          v.speed = Math.max(0, v.speed - 220 * dt);
           v.braking = true;
+          v.waitTimer += dt;
         } else if (v.speed < targetSpeed) {
           v.speed = Math.min(targetSpeed, v.speed + v.accel * dt);
           v.braking = false;
+          v.waitTimer = 0;
         } else {
-          v.speed = Math.max(targetSpeed, v.speed - 140 * dt);
+          v.speed = Math.max(targetSpeed, v.speed - 145 * dt);
           v.braking = v.speed > targetSpeed + 8;
         }
 
         v.dist += v.dir * v.speed * dt;
-        // Wrap smoothly keeping ends outside digging/target yards
-        const minD = 220;
-        const maxD = Math.max(minD + 200, level.totalRouteLength - 220);
+        v.wheelSpin += v.speed * dt * 0.08;
+        // Wrap smoothly keeping ends outside digging/target yards AND never directly in front of player
+        const minD = 240;
+        const maxD = Math.max(minD + 220, level.totalRouteLength - 240);
         if (v.dir === 1 && v.dist > maxD) {
-          v.dist = minD;
-          v.speed = v.maxSpeed * 0.7;
+          const cand = minD;
+          if (!isNearPoint(level, cand, v.laneOffset, rig.tx, rig.ty, 300)) {
+            v.dist = cand;
+            v.speed = v.maxSpeed * 0.65;
+          } else {
+            v.dist = maxD;
+            v.speed = 0;
+          }
         } else if (v.dir === -1 && v.dist < minD) {
-          v.dist = maxD;
-          v.speed = v.maxSpeed * 0.7;
+          const cand = maxD;
+          if (!isNearPoint(level, cand, v.laneOffset, rig.tx, rig.ty, 300)) {
+            v.dist = cand;
+            v.speed = v.maxSpeed * 0.65;
+          } else {
+            v.dist = minD;
+            v.speed = 0;
+          }
         }
         placeMainVehicle(v, level);
       } else {
-        // Cross-street traffic obeying crossState
+        // Cross-street traffic obeying crossState (Red: Stop, Yellow: Slow/Stop, Green: Go)
         const s = signals[v.ixIdx];
         const ix = s.ix;
         let mustStop = false;
+        let targetSpeed = v.maxSpeed;
         const posSigned = v.crossPos * v.dir;
-        if (s.crossState !== "green" && posSigned < -ix.stopOffset + 12 && posSigned > -ix.stopOffset - 105) {
-          mustStop = true;
+        if (s.crossState !== "green" && posSigned < -ix.stopOffset + 12 && posSigned > -ix.stopOffset - 135) {
+          const dStop = (-ix.stopOffset) - posSigned;
+          if (s.crossState === "red" || (s.crossState === "yellow" && dStop > 18)) {
+            if (dStop <= 24) mustStop = true;
+            else targetSpeed = Math.min(targetSpeed, Math.max(0, (dStop - 10) * 0.85));
+          }
         }
-        // Yield if player is inside the intersection box
-        const pInBox = Math.hypot(rig.tractorCX - ix.x, rig.tractorCY - ix.y) < ix.crossWidth * 0.9;
-        if (pInBox && posSigned < -ix.stopOffset + 15 && posSigned > -ix.stopOffset - 95) {
+        // Yield if player or convoy tractor is inside intersection box
+        const pInBox = Math.hypot(rig.tractorCX - ix.x, rig.tractorCY - ix.y) < ix.crossWidth * 0.95;
+        const cInBox = convoyList.some((n) => Math.hypot(n.x - ix.x, n.y - ix.y) < ix.crossWidth * 0.95);
+        if ((pInBox || cInBox) && posSigned < -ix.stopOffset + 18 && posSigned > -ix.stopOffset - 95) {
           mustStop = true;
         }
         // Headway with other cross vehicles
@@ -347,11 +430,14 @@
           }
         }
         if (mustStop) {
-          v.speed = Math.max(0, v.speed - 190 * dt);
+          v.speed = Math.max(0, v.speed - 200 * dt);
           v.braking = true;
-        } else {
-          v.speed = Math.min(v.maxSpeed, v.speed + v.accel * dt);
+        } else if (v.speed < targetSpeed) {
+          v.speed = Math.min(targetSpeed, v.speed + v.accel * dt);
           v.braking = false;
+        } else {
+          v.speed = Math.max(targetSpeed, v.speed - 140 * dt);
+          v.braking = v.speed > targetSpeed + 8;
         }
         v.crossPos += v.dir * v.speed * dt;
         if (Math.abs(v.crossPos) > ix.crossLen) {

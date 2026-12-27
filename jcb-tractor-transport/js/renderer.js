@@ -14,6 +14,7 @@
       this.width = 960;
       this.height = 540;
       this.dpr = 1;
+      this.quality = "high"; // "low" | "medium" | "high"
       this.cam = { x: 480, y: 800, zoom: 1.0, angle: 0, initialized: false };
       this.particles = [];
       this.clouds = [];
@@ -29,11 +30,21 @@
       this.resize();
     }
 
+    setQuality(q) {
+      this.quality = q === "low" || q === "medium" ? q : "high";
+      this.resize();
+    }
+
+    getMaxParticles() {
+      return this.quality === "low" ? 60 : this.quality === "medium" ? 130 : 240;
+    }
+
     resize() {
       const rect = this.canvas.getBoundingClientRect();
       this.width = Math.max(300, Math.round(rect.width || window.innerWidth));
       this.height = Math.max(240, Math.round(rect.height || window.innerHeight));
-      this.dpr = Math.min(2, window.devicePixelRatio || 1);
+      const dprCap = this.quality === "low" ? 1 : this.quality === "medium" ? 1.5 : 2;
+      this.dpr = Math.min(dprCap, window.devicePixelRatio || 1);
       this.canvas.width = Math.round(this.width * this.dpr);
       this.canvas.height = Math.round(this.height * this.dpr);
     }
@@ -48,7 +59,7 @@
     }
 
     spawnDust(x, y, vx, vy, color, size) {
-      if (this.particles.length > 220) return;
+      if (this.particles.length >= this.getMaxParticles()) return;
       this.particles.push({
         kind: "dust",
         x, y,
@@ -63,9 +74,10 @@
     }
 
     spawnSoil(x, y, tx, ty, count) {
-      const n = count || 4;
+      const cap = this.getMaxParticles() + 20;
+      const n = this.quality === "low" ? Math.max(1, Math.floor((count || 4) * 0.5)) : (count || 4);
       for (let i = 0; i < n; i++) {
-        if (this.particles.length > 260) break;
+        if (this.particles.length >= cap) break;
         const dx = (tx - x) + (Math.random() - 0.5) * 24;
         const dy = (ty - y) + (Math.random() - 0.5) * 24;
         const dur = 0.34 + Math.random() * 0.2;
@@ -84,7 +96,7 @@
     }
 
     spawnExhaust(x, y) {
-      if (this.particles.length > 240) return;
+      if (this.particles.length >= this.getMaxParticles()) return;
       this.particles.push({
         kind: "dust",
         x, y,
@@ -99,20 +111,26 @@
     }
 
     updateParticles(dt) {
-      for (let i = this.particles.length - 1; i >= 0; i--) {
+      let i = this.particles.length;
+      while (i > 0) {
+        i--;
         const p = this.particles[i];
         p.life -= dt;
         if (p.life <= 0) {
-          this.particles.splice(i, 1);
+          // O(1) swap-remove avoids array shifting GC spikes
+          const last = this.particles.pop();
+          if (i < this.particles.length) this.particles[i] = last;
           continue;
         }
         p.x += p.vx * dt;
         p.y += p.vy * dt;
         if (p.kind === "dust") p.r += (p.grow || 8) * dt;
       }
-      for (let i = 0; i < this.clouds.length; i++) {
-        this.clouds[i].x += this.clouds[i].speed * dt;
-        if (this.clouds[i].x > 4600) this.clouds[i].x = -300;
+      if (this.quality !== "low") {
+        for (let c = 0; c < this.clouds.length; c++) {
+          this.clouds[c].x += this.clouds[c].speed * dt;
+          if (this.clouds[c].x > 4600) this.clouds[c].x = -300;
+        }
       }
     }
 
@@ -132,19 +150,34 @@
         tz = isMobile ? 0.72 : 0.96;
       } else {
         const speedNorm = Math.min(1, Math.abs(rig.speed) / 225);
-        const lookDist = rig.reversing ? -58 : 75 + speedNorm * 65;
-        tx = rig.tx + Math.cos(rig.tAngle) * lookDist;
-        ty = rig.ty + Math.sin(rig.tAngle) * lookDist;
+        // Midpoint keeps BOTH tractor and trolley nicely visible in third-person
+        const midX = (rig.tractorCX * 0.56 + rig.trolleyCX * 0.44);
+        const midY = (rig.tractorCY * 0.56 + rig.trolleyCY * 0.44);
 
         if (cameraMode === "overhead") {
-          tz = isMobile ? 0.42 : 0.54;
+          tx = midX + Math.cos(rig.tAngle) * (rig.reversing ? -30 : 35);
+          ty = midY + Math.sin(rig.tAngle) * (rig.reversing ? -30 : 35);
+          tz = isMobile ? 0.40 : 0.50;
+        } else if (cameraMode === "first_person") {
+          // Hood / cab view looking directly ahead along tractor nose
+          tx = rig.tx + Math.cos(rig.tAngle) * 140;
+          ty = rig.ty + Math.sin(rig.tAngle) * 140;
+          tz = isMobile ? 1.12 : 1.38;
+          tAngle = -P.normalizeAngle(rig.tAngle + Math.PI / 2);
         } else if (cameraMode === "chase") {
-          tz = isMobile ? 0.78 - speedNorm * 0.1 : 0.96 - speedNorm * 0.12;
-          // Gentle subtle angle follow (not dizzying!)
-          tAngle = -P.normalizeAngle(rig.tAngle + Math.PI / 2) * 0.32;
+          const lookDist = rig.reversing ? -70 : 62 + speedNorm * 58;
+          tx = midX + Math.cos(rig.tAngle) * lookDist;
+          ty = midY + Math.sin(rig.tAngle) * lookDist;
+          tz = isMobile ? 0.76 - speedNorm * 0.08 : 0.94 - speedNorm * 0.10;
+          tAngle = -P.normalizeAngle(rig.tAngle + Math.PI / 2) * 0.42;
         } else {
-          // follow (default relaxing camera)
-          tz = isMobile ? 0.64 - speedNorm * 0.1 : 0.84 - speedNorm * 0.14;
+          // Default "follow": smooth third-person framing both tractor & trolley, adjusts while reversing
+          const lookDist = rig.reversing ? -74 : 58 + speedNorm * 62;
+          tx = midX + Math.cos(rig.tAngle) * lookDist;
+          ty = midY + Math.sin(rig.tAngle) * lookDist;
+          tz = rig.reversing
+            ? (isMobile ? 0.58 : 0.76)
+            : (isMobile ? 0.64 - speedNorm * 0.08 : 0.84 - speedNorm * 0.12);
         }
       }
 
@@ -202,13 +235,22 @@
       this.drawDigSite(ctx, level.digSite, level.env, stage === "excavate" || stage === "return_to_dig", state.zoneAlign, timeSec);
       this.drawTargetSite(ctx, level.targetSite, level.env, state.targetFillRatio, stage === "drive_to_site" || stage === "unload", state.zoneAlign, timeSec);
 
-      // 4. Route guide arrows
+      // 4. Route guide arrows (evenly spaced along route polyline)
       if (guideEnabled && (stage === "drive_to_site" || stage === "return_to_dig")) {
-        this.drawGuideArrows(ctx, stage === "return_to_dig" ? level.returnPts : level.routePts, stage === "return_to_dig" ? "#0284c7" : "#f59e0b", timeSec);
+        const isRet = stage === "return_to_dig";
+        this.drawGuideArrows(
+          ctx,
+          isRet ? level.returnPts : level.routePts,
+          isRet ? level.returnCumLen : level.cumLen,
+          isRet ? "#0284c7" : "#f59e0b",
+          timeSec
+        );
       }
 
-      // 5. Off-road decorative props (culled)
+      // 5. Off-road decorative props, barriers, equipment & road signs (culled)
       this.drawProps(ctx, level.props, level.env, cullMinX, cullMinY, cullMaxX, cullMaxY);
+      this.drawBarriersAndEquipment(ctx, level.barriers, cullMinX, cullMinY, cullMaxX, cullMaxY);
+      this.drawRoadSigns(ctx, level.signs, cullMinX, cullMinY, cullMaxX, cullMaxY);
 
       // 6. Pedestrians
       for (let i = 0; i < traffic.pedestrians.length; i++) {
@@ -243,8 +285,8 @@
       // 12. Traffic signal poles & live countdown badges
       this.drawTrafficSignals(ctx, signals, level.weather.headlights);
 
-      // 13. Cloud shadows
-      if (level.weather.clouds > 0.1) {
+      // 13. Cloud shadows (skip on low graphics for mobile FPS)
+      if (this.quality !== "low" && level.weather.clouds > 0.1) {
         ctx.fillStyle = `rgba(30, 45, 65, ${0.06 + level.weather.clouds * 0.08})`;
         for (let i = 0; i < this.clouds.length; i++) {
           const c = this.clouds[i];
@@ -255,6 +297,11 @@
       }
 
       ctx.restore(); // end camera transform
+
+      // First-person cab windshield frame overlay
+      if (state.cameraMode === "first_person" && (stage === "drive_to_site" || stage === "return_to_dig")) {
+        this.drawFirstPersonCabFrame(ctx, rig);
+      }
 
       // Weather lighting tint (Golden evening / Cloudy sky)
       if (level.weather.overlay) {
@@ -460,27 +507,43 @@
       ctx.fill();
       ctx.stroke();
 
-      // Inner excavated pit ring
+      // Inner excavated pit ring (visibly deepens/expands as soil is removed)
+      const removed = Math.min(3, dig.removedSoil || 0);
       ctx.fillStyle = env.soilDark;
       ctx.beginPath();
-      ctx.ellipse(dig.jcbX - 96, dig.jcbY - 22, 115, 84, -0.1, 0, Math.PI * 2);
+      ctx.ellipse(dig.jcbX - 102, dig.jcbY - 14, 118 + removed * 10, 86 + removed * 8, -0.08, 0, Math.PI * 2);
       ctx.fill();
-
-      // Soil piles (shrink subtly with excavation amount)
-      for (const p of dig.piles) {
-        const rr = p.r * (0.72 + p.amount * 0.3);
-        ctx.fillStyle = "rgba(0,0,0,0.18)";
+      if (removed > 0.2) {
+        ctx.fillStyle = "rgba(38, 22, 10, 0.42)";
         ctx.beginPath();
-        ctx.ellipse(p.x + 6, p.y + 8, rr, rr * 0.8, 0, 0, Math.PI * 2);
+        ctx.ellipse(dig.jcbX - 108, dig.jcbY - 10, 62 + removed * 16, 42 + removed * 12, -0.08, 0, Math.PI * 2);
         ctx.fill();
+      }
 
-        const grad = ctx.createRadialGradient(p.x - rr * 0.25, p.y - rr * 0.25, 4, p.x, p.y, rr);
+      // Soil piles (visibly shrink as soil is dug out across multiple digging positions)
+      for (const p of dig.piles) {
+        const rr = p.r * (0.24 + (p.amount || 0) * 0.78);
+        if (this.quality !== "low") {
+          ctx.fillStyle = "rgba(0,0,0,0.20)";
+          ctx.beginPath();
+          ctx.ellipse(p.x + 6, p.y + 8, rr, rr * 0.8, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Excavation crater mark beneath shrinking pile
+        if (p.amount < 0.88) {
+          ctx.fillStyle = "rgba(42, 24, 12, 0.5)";
+          ctx.beginPath();
+          ctx.ellipse(p.x, p.y, p.r * 0.92, p.r * 0.72, 0.1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        const grad = ctx.createRadialGradient(p.x - rr * 0.25, p.y - rr * 0.25, 3, p.x, p.y, Math.max(6, rr));
         grad.addColorStop(0, env.soilLight);
         grad.addColorStop(0.65, env.soil);
         grad.addColorStop(1, env.soilDark);
         ctx.fillStyle = grad;
         ctx.beginPath();
-        ctx.ellipse(p.x, p.y, rr, rr * 0.82, 0.15, 0, Math.PI * 2);
+        ctx.ellipse(p.x, p.y, Math.max(8, rr), Math.max(7, rr * 0.82), 0.15, 0, Math.PI * 2);
         ctx.fill();
       }
 
@@ -563,7 +626,7 @@
       ctx.strokeRect(px, py, target.pitW, target.pitH);
       ctx.setLineDash([]);
 
-      // Target parking / unloading bay
+      // Target parking / unloading bay with alignment & reverse parking guide
       const ready = active && zoneAlign && zoneAlign.inZone;
       const pulse = 0.55 + Math.sin(timeSec * 5) * 0.25;
       ctx.fillStyle = ready ? `rgba(34, 197, 94, ${0.28 + pulse * 0.14})` : active ? `rgba(56, 189, 248, ${0.14 + pulse * 0.08})` : "rgba(255,255,255,0.08)";
@@ -573,6 +636,30 @@
       ctx.fillRect(target.bayX - target.bayW * 0.5, target.bayY - target.bayH * 0.5, target.bayW, target.bayH);
       ctx.strokeRect(target.bayX - target.bayW * 0.5, target.bayY - target.bayH * 0.5, target.bayW, target.bayH);
       ctx.setLineDash([]);
+
+      // Parking guide centerline & target trolley/tractor silhouette
+      if (active) {
+        ctx.strokeStyle = ready ? "rgba(34, 197, 94, 0.72)" : "rgba(250, 204, 21, 0.6)";
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([8, 8]);
+        ctx.beginPath();
+        ctx.moveTo(target.bayX - target.bayW * 0.9, target.bayY);
+        ctx.lineTo(target.bayX + target.bayW * 0.45, target.bayY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Reverse parking chevrons guiding trolley tail toward pit
+        ctx.strokeStyle = ready ? "#22c55e" : "#facc15";
+        ctx.lineWidth = 3;
+        for (let c = 0; c < 3; c++) {
+          const cx = target.bayX - 18 + c * 24 + ((timeSec * 24) % 24);
+          ctx.beginPath();
+          ctx.moveTo(cx - 8, target.bayY - 12);
+          ctx.lineTo(cx, target.bayY);
+          ctx.lineTo(cx - 8, target.bayY + 12);
+          ctx.stroke();
+        }
+      }
 
       // Corner markers
       ctx.fillStyle = ready ? "#16a34a" : "#f59e0b";
@@ -585,36 +672,168 @@
       ctx.restore();
     }
 
-    drawGuideArrows(ctx, pts, color, timeSec) {
+    drawGuideArrows(ctx, pts, cumLen, color, timeSec) {
+      if (!pts || pts.length < 2 || !cumLen) return;
+      const total = cumLen[cumLen.length - 1] || 0;
+      const spacing = 160;
+      const shift = (timeSec * 54) % spacing;
       ctx.save();
       ctx.fillStyle = color;
-      const shift = (timeSec * 52) % 150;
-      let acc = 0;
-      for (let i = 1; i < pts.length; i++) {
-        const a = pts[i - 1];
-        const b = pts[i];
-        const d = Math.hypot(b.x - a.x, b.y - a.y);
-        if (acc + d >= shift) {
-          const ang = Math.atan2(b.y - a.y, b.x - a.x);
-          const mx = a.x + (b.x - a.x) * 0.5;
-          const my = a.y + (b.y - a.y) * 0.5;
-          ctx.save();
-          ctx.translate(mx, my);
-          ctx.rotate(ang);
-          ctx.globalAlpha = 0.72;
+      ctx.globalAlpha = 0.72;
+      for (let d = shift; d < total - 120; d += spacing) {
+        const s = root.JCBLevels.samplePolyline(pts, cumLen, d);
+        ctx.save();
+        ctx.translate(s.x, s.y);
+        ctx.rotate(s.angle);
+        ctx.beginPath();
+        ctx.moveTo(15, 0);
+        ctx.lineTo(-9, -11);
+        ctx.lineTo(-3, 0);
+        ctx.lineTo(-9, 11);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    drawBarriersAndEquipment(ctx, barriers, minX, minY, maxX, maxY) {
+      if (!barriers) return;
+      for (let i = 0; i < barriers.length; i++) {
+        const b = barriers[i];
+        if (b.x < minX - 60 || b.x > maxX + 60 || b.y < minY - 60 || b.y > maxY + 60) continue;
+        ctx.save();
+        ctx.translate(b.x, b.y);
+        ctx.rotate(b.angle || 0);
+        if (b.kind === "cone") {
+          ctx.fillStyle = "rgba(0,0,0,0.2)";
+          ctx.beginPath(); ctx.arc(2, 3, 7, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#f97316";
+          ctx.strokeStyle = "#1f2937";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath(); ctx.arc(0, 0, 3.2, 0, Math.PI * 2); ctx.fill();
+        } else if (b.kind === "barrier") {
+          ctx.fillStyle = "#ffffff";
+          ctx.strokeStyle = "#1f2937";
+          ctx.lineWidth = 2;
+          ctx.fillRect(-26, -6, 52, 12);
+          ctx.strokeRect(-26, -6, 52, 12);
+          ctx.fillStyle = "#dc2626";
+          ctx.fillRect(-24, -5, 12, 10);
+          ctx.fillRect(0, -5, 12, 10);
+        } else if (b.kind === "roller") {
+          // Compact static road roller at construction site
+          ctx.fillStyle = "rgba(0,0,0,0.22)";
+          ctx.beginPath(); ctx.roundRect(-24, -14, 52, 32, 5); ctx.fill();
+          ctx.fillStyle = "#64748b";
+          ctx.fillRect(10, -16, 16, 32);
+          ctx.fillStyle = "#eab308";
+          ctx.strokeStyle = "#1f2937";
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.roundRect(-24, -13, 34, 26, 4); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#1e293b";
+          ctx.fillRect(-16, -9, 14, 18);
+        } else if (b.kind === "mixer") {
+          // Small orange concrete mixer
+          ctx.fillStyle = "rgba(0,0,0,0.2)";
+          ctx.beginPath(); ctx.arc(3, 4, 16, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#ea580c";
+          ctx.strokeStyle = "#1f2937";
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#334155";
+          ctx.fillRect(-18, -4, 36, 8);
+        }
+        ctx.restore();
+      }
+    }
+
+    drawRoadSigns(ctx, signs, minX, minY, maxX, maxY) {
+      if (!signs) return;
+      for (let i = 0; i < signs.length; i++) {
+        const s = signs[i];
+        if (s.x < minX - 40 || s.x > maxX + 40 || s.y < minY - 40 || s.y > maxY + 40) continue;
+        ctx.save();
+        ctx.translate(s.x, s.y);
+        ctx.fillStyle = "rgba(0,0,0,0.22)";
+        ctx.beginPath(); ctx.arc(3, 4, 14, 0, Math.PI * 2); ctx.fill();
+        if (s.kind === "stop") {
+          ctx.fillStyle = "#dc2626";
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "900 7.5px 'Trebuchet MS', sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("STOP", 0, 3);
+        } else if (s.kind === "speed") {
+          ctx.fillStyle = "#ffffff";
+          ctx.strokeStyle = "#dc2626";
+          ctx.lineWidth = 3.5;
+          ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#111827";
+          ctx.font = "900 10px 'Trebuchet MS', sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(s.label, 0, 4);
+        } else {
+          ctx.fillStyle = "#facc15";
+          ctx.strokeStyle = "#111827";
+          ctx.lineWidth = 2;
           ctx.beginPath();
-          ctx.moveTo(14, 0);
-          ctx.lineTo(-8, -11);
-          ctx.lineTo(-3, 0);
-          ctx.lineTo(-8, 11);
+          ctx.moveTo(0, -14);
+          ctx.lineTo(14, 11);
+          ctx.lineTo(-14, 11);
           ctx.closePath();
           ctx.fill();
-          ctx.restore();
-          acc = 0;
-        } else {
-          acc += d;
+          ctx.stroke();
+          ctx.fillStyle = "#111827";
+          ctx.font = "900 10px 'Trebuchet MS', sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("!", 0, 8);
         }
+        ctx.restore();
       }
+    }
+
+    drawFirstPersonCabFrame(ctx, rig) {
+      const w = this.width;
+      const h = this.height;
+      ctx.save();
+      // Subtle cab roof visor & side A-pillars
+      ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
+      ctx.fillRect(0, 0, w, 24);
+      ctx.beginPath();
+      ctx.moveTo(0, 0); ctx.lineTo(24, 0); ctx.lineTo(62, h); ctx.lineTo(0, h); ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(w, 0); ctx.lineTo(w - 24, 0); ctx.lineTo(w - 62, h); ctx.lineTo(w, h); ctx.closePath();
+      ctx.fill();
+      // Tractor hood nose in lower center
+      ctx.fillStyle = "#be123c";
+      ctx.strokeStyle = "#111827";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(w * 0.36, h);
+      ctx.lineTo(w * 0.43, h - 84);
+      ctx.lineTo(w * 0.57, h - 84);
+      ctx.lineTo(w * 0.64, h);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Steering wheel rim hint
+      const steerDeg = (rig.steerAngle / rig.cfg.maxSteer) * 0.9;
+      ctx.save();
+      ctx.translate(w * 0.5, h - 18);
+      ctx.rotate(steerDeg);
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = 10;
+      ctx.beginPath(); ctx.arc(0, 0, 48, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+      ctx.strokeStyle = "#facc15";
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(0, -48); ctx.lineTo(0, -34); ctx.stroke();
+      ctx.restore();
       ctx.restore();
     }
 
@@ -858,20 +1077,32 @@
     }
 
     drawTractorBody(ctx, bodyColor, roofColor, steerAngle, wheelSpin, isPlayer) {
+      // Front axle beam
+      ctx.strokeStyle = "#1f2937";
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(42, -16); ctx.lineTo(42, 16); ctx.stroke();
+
       // Rear large lugged wheels
       ctx.fillStyle = "#18181b";
-      ctx.beginPath(); ctx.roundRect(-18, -22, 24, 9, 3); ctx.fill();
-      ctx.beginPath(); ctx.roundRect(-18, 13, 24, 9, 3); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(-18, -23, 25, 10, 3); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(-18, 13, 25, 10, 3); ctx.fill();
       // Wheel tread lines
-      ctx.strokeStyle = "#3f3f46";
+      ctx.strokeStyle = "#475569";
       ctx.lineWidth = 2;
       const treadOff = ((wheelSpin % 1) + 1) % 1 * 6;
-      for (let t = -15 + treadOff; t < 5; t += 6) {
+      for (let t = -15 + treadOff; t < 6; t += 6) {
         ctx.beginPath();
-        ctx.moveTo(t, -22); ctx.lineTo(t, -13);
-        ctx.moveTo(t, 13); ctx.lineTo(t, 22);
+        ctx.moveTo(t, -23); ctx.lineTo(t, -13);
+        ctx.moveTo(t, 13); ctx.lineTo(t, 23);
         ctx.stroke();
       }
+
+      // Rear curved mudguards / fenders
+      ctx.fillStyle = bodyColor;
+      ctx.strokeStyle = "#111827";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.roundRect(-16, -21, 22, 7, 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(-16, 14, 22, 7, 2); ctx.fill(); ctx.stroke();
 
       // Front steerable wheels
       for (const side of [-1, 1]) {
@@ -882,6 +1113,8 @@
         ctx.beginPath();
         ctx.roundRect(-8, -4.5, 16, 9, 2.5);
         ctx.fill();
+        ctx.fillStyle = "#cbd5e1";
+        ctx.fillRect(-2, -1.5, 4, 3);
         ctx.restore();
       }
 
@@ -894,18 +1127,32 @@
       ctx.fill();
       ctx.stroke();
 
-      // Hood stripes & front grille
+      // Hood side louver vents, stripes & front radiator grille
       ctx.fillStyle = "rgba(255,255,255,0.28)";
       ctx.fillRect(14, -8, 34, 4);
       ctx.fillRect(14, 4, 34, 4);
       ctx.fillStyle = "#1e293b";
       ctx.fillRect(49, -11, 5, 22);
+      ctx.fillStyle = "#fef08a"; // twin headlights
+      ctx.fillRect(52, -9, 3, 4);
+      ctx.fillRect(52, 5, 3, 4);
+
+      // Side mirrors
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(12, -13); ctx.lineTo(14, -20);
+      ctx.moveTo(12, 13); ctx.lineTo(14, 20);
+      ctx.stroke();
 
       // Exhaust stack
       ctx.fillStyle = "#334155";
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.arc(28, -11, 3.2, 0, Math.PI * 2);
+      ctx.arc(28, -11, 3.5, 0, Math.PI * 2);
       ctx.fill();
+      ctx.stroke();
 
       // Canopy / seat
       ctx.fillStyle = roofColor;
@@ -915,39 +1162,57 @@
       ctx.roundRect(-12, -13, 24, 26, 5);
       ctx.fill();
       ctx.stroke();
+      // Roof cross highlight
+      ctx.fillStyle = "rgba(255,255,255,0.22)";
+      ctx.fillRect(-8, -9, 16, 8);
       if (isPlayer) {
         ctx.fillStyle = "#facc15";
         ctx.beginPath();
-        ctx.arc(-1, 0, 3.5, 0, Math.PI * 2);
+        ctx.arc(-1, 0, 3.8, 0, Math.PI * 2);
         ctx.fill();
       }
     }
 
-    drawSimpleTrolley(ctx, cx, cy, angle, loadPct, env, tipAngle) {
+    drawSimpleTrolley(ctx, cx, cy, angle, loadPct, env, tipAngle, wheelSpin) {
       ctx.save();
       ctx.translate(cx, cy);
       ctx.rotate(angle);
-      const len = 76;
+      const len = 80; // matches physics cfg.trolleyLen
       const wid = 42;
       const tipShift = -(tipAngle || 0) * 14;
+      const spinOff = (((wheelSpin || 0) % 1) + 1) % 1 * 5;
 
       // Shadow
-      ctx.fillStyle = "rgba(0,0,0,0.25)";
-      ctx.beginPath();
-      ctx.roundRect(-len / 2 + 5, -wid / 2 + 6, len, wid, 4);
-      ctx.fill();
+      if (this.quality !== "low") {
+        ctx.fillStyle = "rgba(0,0,0,0.25)";
+        ctx.beginPath();
+        ctx.roundRect(-len / 2 + 5, -wid / 2 + 6, len, wid, 4);
+        ctx.fill();
+      }
 
-      // Twin axle wheels
+      // Twin axle rotating wheels with tread marks
       ctx.fillStyle = "#18181b";
       ctx.fillRect(-16, -wid / 2 - 4, 18, 6);
       ctx.fillRect(-16, wid / 2 - 2, 18, 6);
       ctx.fillRect(6, -wid / 2 - 4, 18, 6);
       ctx.fillRect(6, wid / 2 - 2, 18, 6);
+      ctx.strokeStyle = "#64748b";
+      ctx.lineWidth = 1.5;
+      for (let t = -14 + spinOff; t < 2; t += 5) {
+        ctx.beginPath();
+        ctx.moveTo(t, -wid / 2 - 4); ctx.lineTo(t, -wid / 2 + 2);
+        ctx.moveTo(t + 22, -wid / 2 - 4); ctx.lineTo(t + 22, -wid / 2 + 2);
+        ctx.moveTo(t, wid / 2 - 2); ctx.lineTo(t, wid / 2 + 4);
+        ctx.moveTo(t + 22, wid / 2 - 2); ctx.lineTo(t + 22, wid / 2 + 4);
+        ctx.stroke();
+      }
 
       // Hydraulic ram visible when tipping
       if (tipAngle > 0.05) {
-        ctx.fillStyle = "#94a3b8";
-        ctx.fillRect(10, -4, 18, 8);
+        ctx.fillStyle = "#cbd5e1";
+        ctx.fillRect(10, -4, 22, 8);
+        ctx.fillStyle = "#475569";
+        ctx.fillRect(12, -2.5, 10, 5);
       }
 
       // Bed shifts back slightly while hydraulically lifting
@@ -960,11 +1225,16 @@
       ctx.fill();
       ctx.stroke();
 
-      // Wooden/steel side rails
+      // Corrugated steel side rails & ribs
       ctx.fillStyle = "#0ea5e9";
       ctx.fillRect(-len / 2, -wid / 2, len, 5);
       ctx.fillRect(-len / 2, wid / 2 - 5, len, 5);
       ctx.fillRect(len / 2 - 5, -wid / 2, 5, wid);
+      ctx.fillStyle = "#0369a1";
+      for (let rx = -len / 2 + 12; rx < len / 2 - 8; rx += 14) {
+        ctx.fillRect(rx, -wid / 2, 3, 5);
+        ctx.fillRect(rx, wid / 2 - 5, 3, 5);
+      }
 
       // Inner dark bed floor
       ctx.fillStyle = "#334155";
@@ -973,9 +1243,9 @@
       // Soil load mound scaled by percentage
       const f = P.clamp((loadPct || 0) / 100, 0, 1);
       if (f > 0.01) {
-        const mh = (len - 12) * Math.max(0.2, Math.sqrt(f));
-        const mw = (wid - 12) * Math.max(0.35, Math.sqrt(f));
-        const grad = ctx.createRadialGradient(-2, -2, 3, 0, 0, mh * 0.6);
+        const mh = (len - 12) * Math.max(0.22, Math.sqrt(f));
+        const mw = (wid - 12) * Math.max(0.38, Math.sqrt(f));
+        const grad = ctx.createRadialGradient(-2, -2, 3, 0, 0, Math.max(8, mh * 0.6));
         grad.addColorStop(0, env.soilLight);
         grad.addColorStop(0.65, env.soil);
         grad.addColorStop(1, env.soilDark);
@@ -985,9 +1255,13 @@
         ctx.fill();
       }
 
-      // Tailgate swings open while tipping
+      // Tailgate with reflective red/white hazard stripes
+      const tgX = -len / 2 - (tipAngle > 0.1 ? 6 : 0);
       ctx.fillStyle = tipAngle > 0.1 ? "#facc15" : "#0284c7";
-      ctx.fillRect(-len / 2 - (tipAngle > 0.1 ? 6 : 0), -wid / 2, 5, wid);
+      ctx.fillRect(tgX, -wid / 2, 5, wid);
+      ctx.fillStyle = "#dc2626";
+      ctx.fillRect(tgX, -wid / 2 + 2, 3, 8);
+      ctx.fillRect(tgX, wid / 2 - 10, 3, 8);
 
       ctx.restore();
     }
@@ -1001,7 +1275,7 @@
       ctx.lineTo(npc.trX + Math.cos(npc.trAngle) * 34, npc.trY + Math.sin(npc.trAngle) * 34);
       ctx.stroke();
 
-      this.drawSimpleTrolley(ctx, npc.trX, npc.trY, npc.trAngle, npc.loadAmount, env, 0);
+      this.drawSimpleTrolley(ctx, npc.trX, npc.trY, npc.trAngle, npc.loadAmount, env, 0, npc.trolleyWheelSpin);
 
       ctx.save();
       ctx.translate(npc.x, npc.y);
@@ -1016,19 +1290,24 @@
         ctx.closePath();
         ctx.fill();
       }
-      this.drawTractorBody(ctx, npc.color, npc.roofColor, 0, npc.wheelSpin, false);
+      this.drawTractorBody(ctx, npc.color, npc.roofColor, npc.steerAngle || 0, npc.wheelSpin, false);
+      if (npc.braking) {
+        ctx.fillStyle = "#ff2e2e";
+        ctx.fillRect(-16, -12, 4, 5);
+        ctx.fillRect(-16, 7, 4, 5);
+      }
       ctx.restore();
 
-      // Subtle convoy tag
+      // Subtle convoy tag showing load state / behavior
       ctx.save();
-      ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
+      ctx.fillStyle = npc.hazardBlink ? "rgba(180, 83, 9, 0.85)" : "rgba(15, 23, 42, 0.72)";
       ctx.beginPath();
-      ctx.roundRect(npc.x - 24, npc.y - 40, 48, 16, 4);
+      ctx.roundRect(npc.x - 28, npc.y - 40, 56, 16, 4);
       ctx.fill();
       ctx.fillStyle = "#facc15";
-      ctx.font = "700 10px 'Trebuchet MS', sans-serif";
+      ctx.font = "700 9.5px 'Trebuchet MS', sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(npc.loaded ? "CONVOY" : "EMPTY", npc.x, npc.y - 29);
+      ctx.fillText(npc.hazardBlink ? "WAIT" : npc.loaded ? (npc.behaviorLabel || "CONVOY") : "EMPTY", npc.x, npc.y - 29);
       ctx.restore();
     }
 
@@ -1049,13 +1328,17 @@
       ctx.arc(rig.hitchX, rig.hitchY, 5.5, 0, Math.PI * 2);
       ctx.fill();
 
-      // Trolley with live soil load & hydraulic tip
-      this.drawSimpleTrolley(ctx, rig.trolleyCX, rig.trolleyCY, rig.trAngle, rig.trolleyLoad, env, rig.tipAngle);
+      // Trolley with live soil load, independent wheel spin & hydraulic tip
+      this.drawSimpleTrolley(ctx, rig.trolleyCX, rig.trolleyCY, rig.trAngle, rig.trolleyLoad, env, rig.tipAngle, rig.trolleyWheelSpin);
 
-      // Player tractor
+      // Player tractor with subtle body pitch/roll & suspension bounce
       ctx.save();
-      ctx.translate(rig.tx, rig.ty);
+      ctx.translate(rig.tx, rig.ty + (rig.suspBounce || 0) * 0.65);
       ctx.rotate(rig.tAngle);
+      const pitchScaleX = 1 - Math.abs(rig.bodyPitch || 0) * 0.025;
+      const rollShiftY = (rig.bodyRoll || 0) * 1.6;
+      ctx.translate(0, rollShiftY);
+      ctx.scale(pitchScaleX, 1);
 
       // Headlights cone in evening mode
       if (headlights) {
@@ -1152,57 +1435,87 @@
       ctx.fillRect(-2, -13, 18, 18);
       ctx.fillStyle = "#7dd3fc";
       ctx.fillRect(1, -10, 12, 12);
+      // Flashing amber safety beacon on roof
+      const beaconOn = Math.sin(timeSec * 8) > 0;
+      ctx.fillStyle = beaconOn ? "#f59e0b" : "#78350f";
+      ctx.beginPath(); ctx.arc(-6, -8, 3.6, 0, Math.PI * 2); ctx.fill();
+      if (beaconOn && this.quality === "high") {
+        ctx.fillStyle = "rgba(245, 158, 11, 0.35)";
+        ctx.beginPath(); ctx.arc(-6, -8, 10, 0, Math.PI * 2); ctx.fill();
+      }
 
-      // Boom & Stick articulated extension
-      const reach = 42 + jcb.boomExtend * 78;
-      const midX = reach * 0.56;
-      // Boom shadow
-      ctx.strokeStyle = "rgba(0,0,0,0.22)";
-      ctx.lineWidth = 14;
-      ctx.lineCap = "round";
-      ctx.beginPath(); ctx.moveTo(8, 8); ctx.lineTo(midX + 6, 12); ctx.lineTo(reach + 4, 8); ctx.stroke();
+      // Independent Boom + Stick articulated extension with lowering depth visual
+      const midX = jcb.boomLen || (28 + jcb.boomExtend * 42);
+      const reach = jcb.reach || (midX + 22 + jcb.stickExtend * 40);
+      const liftOff = 3 + (jcb.boomRaise || 0.48) * 10;
+
+      // Boom & stick shadow shifts closer when bucket is lowered into soil
+      if (this.quality !== "low") {
+        ctx.strokeStyle = "rgba(0,0,0,0.22)";
+        ctx.lineWidth = 13;
+        ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(8, liftOff); ctx.lineTo(midX + 4, liftOff + 3); ctx.lineTo(reach + 3, liftOff); ctx.stroke();
+      }
 
       // Main boom
       ctx.strokeStyle = "#facc15";
       ctx.lineWidth = 13;
+      ctx.lineCap = "round";
       ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(midX, -3); ctx.stroke();
       ctx.strokeStyle = "#18181b";
       ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(10, -5); ctx.lineTo(midX, -8); ctx.stroke();
 
-      // Hydraulic cylinder piston
+      // Hydraulic cylinder piston (boom)
       ctx.strokeStyle = "#cbd5e1";
       ctx.lineWidth = 4;
       ctx.beginPath(); ctx.moveTo(12, 8); ctx.lineTo(midX * 0.85, 4); ctx.stroke();
 
-      // Stick arm
+      // Boom/stick pivot pin
+      ctx.fillStyle = "#334155";
+      ctx.beginPath(); ctx.arc(midX, -3, 5, 0, Math.PI * 2); ctx.fill();
+
+      // Independent Stick arm
       ctx.strokeStyle = "#eab308";
       ctx.lineWidth = 10;
       ctx.beginPath(); ctx.moveTo(midX, -3); ctx.lineTo(reach, 0); ctx.stroke();
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(midX + 2, 4); ctx.lineTo(midX + (reach - midX) * 0.72, 4); ctx.stroke();
 
-      // Bucket at end of stick
+      // Bucket at end of stick with digging teeth & soil mound
       ctx.save();
       ctx.translate(reach, 0);
-      ctx.rotate(-0.45 + jcb.bucketCurl * 1.1);
+      ctx.rotate(-0.55 + jcb.bucketCurl * 1.25);
       ctx.fillStyle = "#334155";
       ctx.strokeStyle = "#0f172a";
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(0, -14);
       ctx.lineTo(22, -11);
-      ctx.lineTo(26, 0);
+      ctx.lineTo(27, 0);
       ctx.lineTo(22, 11);
       ctx.lineTo(0, 14);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
-      // Soil visible inside bucket
-      if (jcb.bucketSoil > 0.05) {
-        const sr = 5 + jcb.bucketSoil * 9;
+      // Bucket digging teeth
+      ctx.fillStyle = "#e2e8f0";
+      ctx.fillRect(22, -9, 5, 3);
+      ctx.fillRect(25, -1.5, 5, 3);
+      ctx.fillRect(22, 6, 5, 3);
+
+      // Soil visible inside bucket proportional to bucketSoil
+      if (jcb.bucketSoil > 0.04) {
+        const sr = 5 + jcb.bucketSoil * 9.5;
         ctx.fillStyle = env.soilLight;
         ctx.beginPath();
         ctx.arc(10, 0, sr, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = env.soilDark;
+        ctx.beginPath();
+        ctx.arc(12, 2, sr * 0.45, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();

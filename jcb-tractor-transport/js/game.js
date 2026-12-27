@@ -54,10 +54,14 @@
     // Inputs
     keys: Object.create(null),
     touch: { left: false, right: false, forward: false, reverse: false, brake: false },
-    jcbTouch: { swingLeft: false, swingRight: false, extendOut: false, extendIn: false, dig: false, dump: false },
+    jcbTouch: { swingLeft: false, swingRight: false, extendOut: false, extendIn: false, stickOut: false, stickIn: false, dig: false, dump: false, cyclePos: false },
+    spaceActionMode: "dig",
     wheelSteer: 0,
     wheelActive: false
   };
+
+  // Pre-allocated dynamic obstacle buffer to avoid per-frame GC allocations
+  const dynObsBuf = [];
 
   let canvas, renderer, audio;
   let rafId = 0;
@@ -96,8 +100,13 @@
     state.elapsedSec = 0;
     state.unloading = false;
     state.unloadTimer = 0;
+    state.unloadReverseBonus = false;
     state.stage = "excavate";
     state.safeDriveTimer = 0;
+    state.returnHintReady = false;
+    state.targetDistM = 0;
+    state.jcbHint = "";
+    state.nearestSignal = null;
     state.zoneAlign = P.getZoneAlignment(state.rig, {
       x: state.level.targetSite.bayX,
       y: state.level.targetSite.bayY,
@@ -119,7 +128,14 @@
 
   function spawnJourneyTraffic(randomizeSignals) {
     state.signals = P.createSignalStates(state.level.intersections, randomizeSignals);
-    state.traffic = T.createTraffic(state.level, state.signals);
+    state.traffic = T.createTraffic(state.level, state.signals, state.rig);
+  }
+
+  function refreshMenuProgress() {
+    const summaryEl = $("menu-progress");
+    if (summaryEl && state.progress) {
+      summaryEl.textContent = `Unlocked: Level ${state.progress.unlockedLevel} / ${L.TOTAL_LEVELS} • Deliveries: ${state.progress.totalDeliveries} • Score: ${state.progress.totalScore}`;
+    }
   }
 
   function setScreen(next) {
@@ -138,9 +154,11 @@
     });
     const hud = $("hud");
     if (hud) hud.classList.toggle("hidden", next !== "playing" && next !== "paused");
+    if (next === "menu") refreshMenuProgress();
     if (next === "levels") renderLevelGrid();
     if (next === "playing") {
       audio.unlock();
+      if (!state.progress.settings.musicMuted) audio.startMusic();
       if (canvas) canvas.focus({ preventScroll: true });
       syncHud(true);
     } else if (audio) {
@@ -156,7 +174,12 @@
     const isPlaying = state.screen === "playing";
     const isExcavate = state.stage === "excavate";
 
-    if (driveBar) driveBar.classList.toggle("hidden", !isPlaying || isExcavate);
+    if (driveBar) {
+      driveBar.classList.toggle("hidden", !isPlaying || isExcavate);
+      const layout = state.progress.settings.controlLayout || "standard";
+      driveBar.classList.toggle("layout-mirrored", layout === "mirrored");
+      driveBar.classList.toggle("layout-compact", layout === "compact");
+    }
     if (jcbBar) jcbBar.classList.toggle("hidden", !isPlaying || !isExcavate);
 
     const steeringMode = state.progress.settings.steeringMode;
@@ -326,13 +349,20 @@
   function getJcbInput() {
     const k = state.keys;
     const t = state.jcbTouch;
+    const cyclePos = Boolean(t.cyclePos);
+    t.cyclePos = false;
     return {
       swingLeft: Boolean(k.ArrowLeft || k.KeyA || t.swingLeft),
       swingRight: Boolean(k.ArrowRight || k.KeyD || t.swingRight),
       extendOut: Boolean(k.ArrowUp || k.KeyW || t.extendOut),
       extendIn: Boolean(k.ArrowDown || k.KeyS || t.extendIn),
-      dig: Boolean(k.Space && state.jcb.bucketSoil < 0.85) || Boolean(t.dig),
-      dump: Boolean(k.Space && state.jcb.bucketSoil >= 0.85) || Boolean(t.dump)
+      stickOut: Boolean(k.KeyQ || t.stickOut),
+      stickIn: Boolean(k.KeyZ || t.stickIn),
+      bucketCurl: Boolean(k.KeyB),
+      bucketOpen: Boolean(k.KeyN),
+      cyclePos,
+      dig: Boolean(k.Space && state.spaceActionMode === "dig") || Boolean(t.dig),
+      dump: Boolean(k.Space && state.spaceActionMode === "dump") || Boolean(t.dump)
     };
   }
 
@@ -349,7 +379,7 @@
     if (state.screen === "menu") {
       // Gentle living background preview while on main menu
       P.stepSignals(state.signals, dt);
-      T.stepTraffic(state.traffic, state.level, state.signals, state.rig, dt);
+      T.stepTraffic(state.traffic, state.level, state.signals, state.rig, dt, null, state.convoy);
       C.stepConvoy(state.convoy, state.level, state.signals, state.rig, state.traffic.vehicles, "drive_to_site", dt);
       return;
     }
@@ -367,7 +397,7 @@
     // 2. Stage-specific physics
     if (state.stage === "excavate") {
       const jcbIn = getJcbInput();
-      if (jcbIn.swingLeft || jcbIn.swingRight || jcbIn.dig || jcbIn.dump) {
+      if (jcbIn.swingLeft || jcbIn.swingRight || jcbIn.stickIn || jcbIn.stickOut || jcbIn.bucketCurl || jcbIn.bucketOpen || jcbIn.dig || jcbIn.dump) {
         state.jcb.autoCycle = false;
       }
       const res = P.stepJcb(state.jcb, jcbIn, state.rig, state.level.digSite, dt, {
@@ -379,6 +409,9 @@
         onSoilFall: (bx, by, tx, ty) => {
           audio.playSoilFall();
           renderer.spawnSoil(bx, by, tx, ty, 3);
+        },
+        onTrolleyOverload: () => {
+          showToast("Trolley is full (100%)!", "warn");
         },
         onTrolleyFull: () => {
           state.score += 75;
@@ -392,8 +425,8 @@
 
       state.jcbHint =
         state.rig.trolleyLoad >= 100 ? "FULL!" :
-        state.jcb.bucketSoil >= 0.9 && res.overTrolley ? "DUMP!" :
-        state.jcb.bucketSoil >= 0.9 ? "SWING TO TROLLEY" :
+        state.jcb.bucketSoil >= 0.85 && res.overTrolley ? "DUMP!" :
+        state.jcb.bucketSoil >= 0.85 ? "SWING TO TROLLEY" :
         res.overPile ? "HOLD DIG" : "SWING TO PILE";
     } else if (state.stage === "unload") {
       state.unloadTimer += dt;
@@ -418,11 +451,11 @@
     } else {
       // Driving stages: drive_to_site or return_to_dig
       const driveIn = getDriveInput();
-      const dynObs = [];
-      for (let i = 0; i < state.traffic.vehicles.length; i++) dynObs.push(state.traffic.vehicles[i]);
-      for (let i = 0; i < state.convoy.length; i++) dynObs.push(state.convoy[i]);
+      dynObsBuf.length = 0;
+      for (let i = 0; i < state.traffic.vehicles.length; i++) dynObsBuf.push(state.traffic.vehicles[i]);
+      for (let i = 0; i < state.convoy.length; i++) dynObsBuf.push(state.convoy[i]);
 
-      const stepRes = P.stepRig(state.rig, driveIn, state.level, dt, dynObs);
+      const stepRes = P.stepRig(state.rig, driveIn, state.level, dt, dynObsBuf);
       if (stepRes.gearChanged) audio.playGearShift();
 
       if (stepRes.collision && stepRes.collision.impactSpeed > 18) {
@@ -518,11 +551,21 @@
     }
     state.nearestSignal = bestD < 520 ? bestSig : null;
 
-    // 4. Update traffic & NPC convoy
+    // 4. Update traffic & NPC convoy (with cross-street convoy yielding & pass-by audio)
     T.stepTraffic(state.traffic, state.level, state.signals, state.rig, dt, {
       onHorn: () => audio.playHorn()
-    });
+    }, state.convoy);
     C.stepConvoy(state.convoy, state.level, state.signals, state.rig, state.traffic.vehicles, state.stage, dt);
+
+    if (Math.abs(state.rig.speed) > 25 && state.stage !== "excavate") {
+      for (let i = 0; i < state.traffic.vehicles.length; i++) {
+        const v = state.traffic.vehicles[i];
+        if (v.speed > 40 && Math.hypot(v.x - state.rig.tx, v.y - state.rig.ty) < 95) {
+          audio.playTrafficPass();
+          break;
+        }
+      }
+    }
 
     // 5. Update audio
     audio.updateEngine(state.rig, state.stage, dt);
@@ -545,10 +588,48 @@
     $("hud-score").textContent = String(state.score);
     $("hud-speed").textContent = `${Math.round(Math.abs(state.rig.speed) * 0.28)} km/h`;
     $("hud-gear").textContent = state.rig.gear;
+    const revBadge = $("hud-rev");
+    if (revBadge) revBadge.classList.toggle("hidden", !(state.rig.reversing && state.stage !== "excavate"));
+    const distEl = $("hud-dist");
+    if (distEl) distEl.textContent = state.stage === "excavate" || state.stage === "unload" ? "0 m" : `${state.targetDistM} m`;
     $("hud-fuel").textContent = `${Math.round(state.rig.fuel)}%`;
 
     const pct = Math.min(100, Math.round(((done + (state.stage === "drive_to_site" || state.stage === "unload" ? state.rig.trolleyLoad / 100 * 0.45 : 0)) / req) * 100));
     $("hud-progress-fill").style.width = `${pct}%`;
+
+    // Stage progress pills (1.DIG -> 2.HAUL -> 3.PARK -> 4.UNLOAD -> 5.RETURN)
+    const stepsWrap = $("hud-stage-steps");
+    if (stepsWrap) {
+      const order = ["excavate", "drive_to_site", "park", "unload", "return_to_dig"];
+      const activeKey =
+        state.stage === "drive_to_site" && state.zoneAlign && state.zoneAlign.nearZone
+          ? "park"
+          : state.stage;
+      const activeIdx = order.indexOf(activeKey);
+      const chips = stepsWrap.children;
+      for (let i = 0; i < chips.length; i++) {
+        chips[i].classList.toggle("active", i === activeIdx);
+        chips[i].classList.toggle("done", activeIdx > i || state.stage === "complete");
+      }
+    }
+
+    // Target alignment indicator panel when near unloading bay
+    const alignWrap = $("hud-align-wrap");
+    if (alignWrap) {
+      const showAlign = state.stage === "drive_to_site" && state.zoneAlign && state.zoneAlign.nearZone;
+      alignWrap.classList.toggle("hidden", !showAlign);
+      if (showAlign) {
+        const a = state.zoneAlign;
+        alignWrap.classList.toggle("ready", a.inZone);
+        $("align-tractor-fill").style.width = `${a.tractorAlignPct}%`;
+        $("align-trolley-fill").style.width = `${a.trolleyAlignPct}%`;
+        $("align-status-text").textContent = a.inZone
+          ? (a.isReversePark ? "REVERSE PERFECT! UNLOAD (E)" : "ALIGNED! UNLOAD (E)")
+          : !a.trolleyPosOk ? "Move trolley inside bay"
+          : !a.tractorPosOk ? "Bring tractor into bay"
+          : "Straighten tractor & trolley";
+      }
+    }
 
     const objMap = {
       excavate: `Load trolley (${Math.round(state.rig.trolleyLoad)}%)`,
@@ -638,9 +719,9 @@
       btn.disabled = !isUnlocked;
       btn.innerHTML =
         `<span class="lv-num">${i}</span>` +
-        `<span class="lv-trips">${i} ${i === 1 ? "trip" : "trips"}</span>` +
+        `<span class="lv-trips">${rec ? `${i}/${i}` : `0/${i}`} ${i === 1 ? "trip" : "trips"}</span>` +
         `<span class="lv-env">${lv.env.name.split(" ")[0]}</span>` +
-        (rec ? `<span class="lv-stars">${"★".repeat(rec.stars)}${"☆".repeat(3 - rec.stars)}</span>` : isUnlocked ? `<span class="lv-stars">Play</span>` : `<span class="lv-stars">🔒</span>`);
+        (rec ? `<span class="lv-score">${rec.bestScore} pts</span><span class="lv-stars">${"★".repeat(rec.stars)}${"☆".repeat(3 - rec.stars)}</span>` : isUnlocked ? `<span class="lv-stars">Play</span>` : `<span class="lv-stars">🔒</span>`);
       btn.addEventListener("click", () => {
         audio.unlock();
         loadLevel(i, true);
@@ -703,9 +784,20 @@
   function syncSettingsUI() {
     const s = state.progress.settings;
     audio.setMuted(s.muted);
-    $("btn-toggle-sound").textContent = s.muted ? "Sound: OFF" : "Sound: ON";
+    audio.setMusicMuted(s.musicMuted);
+    if (renderer) renderer.setQuality(s.graphicsQuality || "high");
+    $("btn-toggle-sound").textContent = s.muted ? "SFX Sound: OFF" : "SFX Sound: ON";
+    const musicBtn = $("btn-toggle-music");
+    if (musicBtn) musicBtn.textContent = s.musicMuted ? "Music: OFF" : "Music: ON";
     $("btn-toggle-steer").textContent = `Steering: ${s.steeringMode === "wheel" ? "Wheel" : "Buttons"}`;
-    $("btn-toggle-cam").textContent = `Camera: ${s.cameraMode.toUpperCase()}`;
+    const layoutBtn = $("btn-toggle-layout");
+    if (layoutBtn) {
+      const lName = (s.controlLayout || "standard");
+      layoutBtn.textContent = `Controls Layout: ${lName[0].toUpperCase() + lName.slice(1)}`;
+    }
+    $("btn-toggle-cam").textContent = `Camera: ${s.cameraMode.replace("_", " ").toUpperCase()}`;
+    const qualBtn = $("btn-toggle-quality");
+    if (qualBtn) qualBtn.textContent = `Graphics: ${(s.graphicsQuality || "high").toUpperCase()}`;
     $("btn-toggle-guide").textContent = `Route Guide: ${s.showGuide ? "ON" : "OFF"}`;
     $("btn-toggle-minimap").textContent = `Mini-Map: ${s.showMinimap ? "ON" : "OFF"}`;
     const soundIconBtn = $("hud-sound-btn");
@@ -713,21 +805,34 @@
       soundIconBtn.setAttribute("aria-pressed", String(!s.muted));
       soundIconBtn.textContent = s.muted ? "🔇" : "🔊";
     }
+    const musicIconBtn = $("hud-music-btn");
+    if (musicIconBtn) {
+      musicIconBtn.setAttribute("aria-pressed", String(!s.musicMuted));
+      musicIconBtn.textContent = s.musicMuted ? "🔕" : "🎵";
+    }
     syncControlBars();
   }
 
   function cycleCamera() {
-    const order = ["follow", "chase", "overhead"];
+    const order = ["follow", "first_person", "overhead"];
     const cur = state.progress.settings.cameraMode;
-    const next = order[(order.indexOf(cur) + 1) % order.length];
+    const idx = order.indexOf(cur);
+    const next = order[(idx >= 0 ? idx + 1 : 0) % order.length];
     state.progress = S.updateSettings({ cameraMode: next });
     syncSettingsUI();
-    showToast(`Camera: ${next.toUpperCase()}`, "info");
+    showToast(`Camera: ${next.replace("_", " ").toUpperCase()}`, "info");
   }
 
   function toggleMute() {
     const next = !state.progress.settings.muted;
     state.progress = S.updateSettings({ muted: next });
+    syncSettingsUI();
+  }
+
+  function toggleMusic() {
+    audio.unlock();
+    const next = !state.progress.settings.musicMuted;
+    state.progress = S.updateSettings({ musicMuted: next });
     syncSettingsUI();
   }
 
@@ -737,8 +842,15 @@
     });
 
     window.addEventListener("keydown", (e) => {
-      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {
+      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space", "Tab"].includes(e.code)) {
         if (state.screen === "playing") e.preventDefault();
+      }
+      if (e.code === "Space" && !state.keys.Space && state.stage === "excavate") {
+        // Lock dig/dump intent for duration of key hold to prevent rapid oscillation
+        state.spaceActionMode = state.jcb && state.jcb.bucketSoil >= 0.72 ? "dump" : "dig";
+      }
+      if (e.code === "Tab" && !e.repeat && state.stage === "excavate" && state.screen === "playing") {
+        state.jcbTouch.cyclePos = true;
       }
       state.keys[e.code] = true;
       if (e.repeat) return;
@@ -800,6 +912,8 @@
     $("hud-pause-btn").addEventListener("click", () => setScreen("paused"));
     $("hud-restart-btn").addEventListener("click", () => loadLevel(state.levelNum, true));
     $("hud-cam-btn").addEventListener("click", cycleCamera);
+    const hudMusicBtn = $("hud-music-btn");
+    if (hudMusicBtn) hudMusicBtn.addEventListener("click", toggleMusic);
     $("hud-sound-btn").addEventListener("click", toggleMute);
     $("hud-horn-btn").addEventListener("click", () => {
       audio.unlock();
@@ -809,12 +923,34 @@
 
     // Settings toggles
     $("btn-toggle-sound").addEventListener("click", toggleMute);
+    const btnMusic = $("btn-toggle-music");
+    if (btnMusic) btnMusic.addEventListener("click", toggleMusic);
     $("btn-toggle-steer").addEventListener("click", () => {
       const next = state.progress.settings.steeringMode === "wheel" ? "buttons" : "wheel";
       state.progress = S.updateSettings({ steeringMode: next });
       syncSettingsUI();
     });
+    const btnLayout = $("btn-toggle-layout");
+    if (btnLayout) {
+      btnLayout.addEventListener("click", () => {
+        const order = ["standard", "compact", "mirrored"];
+        const cur = state.progress.settings.controlLayout || "standard";
+        const next = order[(order.indexOf(cur) + 1) % order.length];
+        state.progress = S.updateSettings({ controlLayout: next });
+        syncSettingsUI();
+      });
+    }
     $("btn-toggle-cam").addEventListener("click", cycleCamera);
+    const btnQuality = $("btn-toggle-quality");
+    if (btnQuality) {
+      btnQuality.addEventListener("click", () => {
+        const order = ["low", "medium", "high"];
+        const cur = state.progress.settings.graphicsQuality || "high";
+        const next = order[(order.indexOf(cur) + 1) % order.length];
+        state.progress = S.updateSettings({ graphicsQuality: next });
+        syncSettingsUI();
+      });
+    }
     $("btn-toggle-guide").addEventListener("click", () => {
       state.progress = S.updateSettings({ showGuide: !state.progress.settings.showGuide });
       syncSettingsUI();
@@ -827,6 +963,7 @@
       if (window.confirm("Reset all unlocked levels and scores?")) {
         state.progress = S.resetProgress();
         loadLevel(1, false);
+        refreshMenuProgress();
         showToast("Progress reset.", "info");
       }
     });
@@ -844,9 +981,23 @@
     bindHoldButton($("jcb-right"), state.jcbTouch, "swingRight");
     bindHoldButton($("jcb-in"), state.jcbTouch, "extendIn");
     bindHoldButton($("jcb-out"), state.jcbTouch, "extendOut");
+    bindHoldButton($("jcb-stick-in"), state.jcbTouch, "stickIn");
+    bindHoldButton($("jcb-stick-out"), state.jcbTouch, "stickOut");
     bindHoldButton($("jcb-dig"), state.jcbTouch, "dig");
     bindHoldButton($("jcb-dump"), state.jcbTouch, "dump");
+    const jcbPosBtn = $("jcb-pos");
+    if (jcbPosBtn) {
+      jcbPosBtn.addEventListener("click", () => {
+        audio.unlock();
+        state.jcbTouch.cyclePos = true;
+      });
+    }
     $("btn-jcb-auto").addEventListener("click", triggerInteract);
+
+    window.addEventListener("beforeunload", () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      if (audio) audio.dispose();
+    });
   }
 
   function init() {
@@ -856,10 +1007,7 @@
     state.progress = S.load();
 
     // Sync subtitle stats on menu
-    const summaryEl = $("menu-progress");
-    if (summaryEl) {
-      summaryEl.textContent = `Unlocked: Level ${state.progress.unlockedLevel} / ${L.TOTAL_LEVELS} • Deliveries: ${state.progress.totalDeliveries}`;
-    }
+    refreshMenuProgress();
 
     syncSettingsUI();
     bindEvents();

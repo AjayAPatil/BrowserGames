@@ -26,7 +26,7 @@ test.describe("JCB Tractor Transport — full simulation, 50 levels, physics, tr
         if (lv.requiredDeliveries !== i) fails.push(`level ${i} requiredDeliveries=${lv.requiredDeliveries}`);
         if (!lv.routePts || lv.routePts.length < 4) fails.push(`level ${i} missing route`);
         if (!lv.intersections || lv.intersections.length < 1) fails.push(`level ${i} missing intersections`);
-        if (lv.convoyCount < 1 || lv.convoyCount > 5) fails.push(`level ${i} convoyCount=${lv.convoyCount}`);
+        if (lv.convoyCount < 2 || lv.convoyCount > 5) fails.push(`level ${i} convoyCount=${lv.convoyCount}`);
       }
       const l1 = L.getLevel(1);
       const l50 = L.getLevel(50);
@@ -243,6 +243,72 @@ test.describe("JCB Tractor Transport — full simulation, 50 levels, physics, tr
     });
     await page.goto("jcb-tractor-transport/index.html", { waitUntil: "networkidle" });
     await expect(page.locator("#menu-overlay")).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test("New mechanics: independent JCB boom/stick/bucket, pile depletion, loaded vs empty physics, trailer wheels, convoy behaviors & settings", async ({ page }) => {
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto("jcb-tractor-transport/index.html", { waitUntil: "networkidle" });
+
+    const out = await page.evaluate(() => {
+      const G = window.JCBTransport;
+      const P = window.JCBPhysics;
+      const C = window.JCBConvoy;
+      const L = window.JCBLevels;
+      const S = window.JCBStorage;
+
+      // 1. Independent JCB boom, stick, bucket & dig position switching + pile depletion
+      G.loadLevel(1, true);
+      const st = G.getState();
+      const b0 = st.jcb.boomExtend;
+      const s0 = st.jcb.stickExtend;
+      const c0 = st.jcb.bucketCurl;
+      const p0 = st.jcb.digPosIdx;
+      P.stepJcb(st.jcb, { extendOut: true, stickOut: true, bucketCurl: true, cyclePos: true }, st.rig, st.level.digSite, 0.25);
+      const jcbIndependent = st.jcb.boomExtend > b0 && st.jcb.stickExtend > s0 && st.jcb.bucketCurl > c0 && st.jcb.digPosIdx !== p0;
+
+      // Auto-scoop should visibly deplete soil piles
+      const initialSoil = st.level.digSite.piles.reduce((acc, p) => acc + p.amount, 0);
+      G.triggerInteract();
+      for (let f = 0; f < 300 && st.jcb.autoCycle; f++) G.stepSimulation(1 / 60);
+      const afterSoil = st.level.digSite.piles.reduce((acc, p) => acc + p.amount, 0);
+      const pilesDepleted = afterSoil < initialSoil - 0.1 && st.level.digSite.removedSoil > 0;
+
+      // 2. Loaded vs empty tractor feel + independent trailer wheel spin
+      const emptyRig = P.createRig(st.level.spawn);
+      const loadedRig = P.createRig(st.level.spawn);
+      loadedRig.trolleyLoad = 100;
+      for (let f = 0; f < 60; f++) {
+        P.stepRig(emptyRig, { forward: true }, st.level, 1 / 60, []);
+        P.stepRig(loadedRig, { forward: true }, st.level, 1 / 60, []);
+      }
+      const loadedFeelsHeavier = loadedRig.speed < emptyRig.speed - 5;
+      const trailerWheelsSpin = Math.abs(loadedRig.trolleyWheelSpin) > 1.0;
+
+      // 3. Convoy has multiple distinct behaviors on Level 50 (5 NPC tractors)
+      const convoy50 = C.createConvoy(L.getLevel(50));
+      const uniqueBehaviors = new Set(convoy50.map((n) => n.behavior)).size;
+
+      // 4. Settings persistence for music, graphicsQuality, controlLayout & first_person camera
+      S.updateSettings({ musicMuted: true, graphicsQuality: "low", controlLayout: "mirrored", cameraMode: "first_person" });
+      const saved = S.load();
+      const settingsPersisted =
+        saved.settings.musicMuted === true &&
+        saved.settings.graphicsQuality === "low" &&
+        saved.settings.controlLayout === "mirrored" &&
+        saved.settings.cameraMode === "first_person";
+
+      return { jcbIndependent, pilesDepleted, loadedFeelsHeavier, trailerWheelsSpin, convoy50Count: convoy50.length, uniqueBehaviors, settingsPersisted };
+    });
+
+    expect(out.jcbIndependent).toBe(true);
+    expect(out.pilesDepleted).toBe(true);
+    expect(out.loadedFeelsHeavier).toBe(true);
+    expect(out.trailerWheelsSpin).toBe(true);
+    expect(out.convoy50Count).toBe(5);
+    expect(out.uniqueBehaviors).toBe(5);
+    expect(out.settingsPersisted).toBe(true);
     expect(errors).toEqual([]);
   });
 });

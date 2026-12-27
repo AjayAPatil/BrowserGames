@@ -19,8 +19,16 @@
     { body: "#0d9488", roof: "#ccfbf1", name: "Canal Crew" }
   ];
 
+  const BEHAVIORS = [
+    { id: "normal", label: "FOLLOW", speed: 92, safeGap: 175, stopChance: false },
+    { id: "slow", label: "SLOW", speed: 68, safeGap: 185, stopChance: false },
+    { id: "fast", label: "FAST", speed: 112, safeGap: 165, stopChance: false },
+    { id: "occasional_stop", label: "STOP-GO", speed: 84, safeGap: 180, stopChance: true },
+    { id: "long_distance", label: "WIDE GAP", speed: 88, safeGap: 270, stopChance: false }
+  ];
+
   function createConvoy(level) {
-    const count = Math.max(1, Math.min(5, level.convoyCount || 2));
+    const count = Math.max(2, Math.min(5, level.convoyCount || 2));
     const convoy = [];
     const totalLen = level.totalRouteLength;
     const roadHalf = level.roadWidth * 0.5;
@@ -28,15 +36,17 @@
 
     for (let i = 0; i < count; i++) {
       const palette = CONVOY_COLORS[i % CONVOY_COLORS.length];
-      // First 1-2 tractors trail behind player / follow player's route closely; others spread ahead along convoy loop
-      const startDist =
-        i === 0 ? Math.min(totalLen - 280, 390) :
-        i === 1 ? Math.min(totalLen - 260, 620) :
-        Math.min(totalLen - 240, 420 + (i / count) * (totalLen * 0.55));
+      const beh = BEHAVIORS[i % BEHAVIORS.length];
+      // Guarantee non-overlapping spacing >= 230px along route in same direction
+      const usableSpan = Math.max(240, totalLen - 580);
+      const step = count > 1 ? Math.max(230, usableSpan / count) : 0;
+      const startDist = Math.min(totalLen - 240, 340 + i * step);
       const goingOut = i % 2 === 0 || i < 2;
       const npc = {
         id: "npc_" + (i + 1),
         kind: "convoy",
+        behavior: beh.id,
+        behaviorLabel: beh.label,
         label: `Convoy #${i + 1}`,
         color: palette.body,
         roofColor: palette.roof,
@@ -45,8 +55,10 @@
         laneOffset: goingOut ? laneOffset : -laneOffset,
         len: 68,
         width: 34,
-        maxSpeed: 88 + (i % 3) * 8,
+        maxSpeed: beh.speed,
+        safeGap: beh.safeGap,
         speed: 0,
+        steerAngle: 0,
         loaded: goingOut,
         loadAmount: goingOut ? 100 : 0,
         x: 0,
@@ -57,7 +69,11 @@
         trAngle: 0,
         braking: false,
         wheelSpin: 0,
+        trolleyWheelSpin: 0,
         stopTimer: 0,
+        pauseCooldown: beh.stopChance ? 10 + i * 3 : 999,
+        stuckTimer: 0,
+        hazardBlink: false,
         onPlayerBump: null
       };
       npc.onPlayerBump = () => {
@@ -72,11 +88,14 @@
 
   function placeConvoyTractor(npc, level) {
     const s = L.samplePolyline(level.routePts, level.cumLen, npc.dist);
+    const sAhead = L.samplePolyline(level.routePts, level.cumLen, P.clamp(npc.dist + npc.dir * 55, 0, level.totalRouteLength));
     const nx = -Math.sin(s.angle);
     const ny = Math.cos(s.angle);
     npc.x = s.x + nx * npc.laneOffset;
     npc.y = s.y + ny * npc.laneOffset;
     npc.angle = npc.dir === 1 ? s.angle : P.normalizeAngle(s.angle + Math.PI);
+    const angAhead = npc.dir === 1 ? sAhead.angle : P.normalizeAngle(sAhead.angle + Math.PI);
+    npc.steerAngle = P.clamp(P.normalizeAngle(angAhead - npc.angle) * 1.4, -0.45, 0.45);
 
     // Exact trailer position trailing along the route behind the NPC tractor
     const trDist = P.clamp(npc.dist - npc.dir * 74, 0, level.totalRouteLength);
@@ -102,10 +121,26 @@
         npc.stopTimer -= dt;
         npc.speed = 0;
         npc.braking = true;
+        npc.hazardBlink = true;
         continue;
+      }
+      npc.hazardBlink = false;
+
+      // Occasional stop behavior
+      if (npc.behavior === "occasional_stop") {
+        npc.pauseCooldown -= dt;
+        if (npc.pauseCooldown <= 0 && npc.speed > 20) {
+          npc.pauseCooldown = 16 + Math.random() * 10;
+          npc.stopTimer = 2.6 + Math.random() * 1.4;
+          npc.speed = 0;
+          npc.braking = true;
+          npc.hazardBlink = true;
+          continue;
+        }
       }
 
       let mustStop = false;
+      let atRedLight = false;
       let targetSpeed = npc.maxSpeed;
 
       // Convoy escort behaviour: NPC #1 matches player's stage direction during driving stages
@@ -113,16 +148,16 @@
         const playerProj = P.projectOntoRoute(rig.tractorCX, rig.tractorCY, level.routePts, level.cumLen);
         const gapToPlayer = (playerProj.distAlong - npc.dist) * npc.dir;
         if (npc.dir === playerFollowDir) {
-          if (gapToPlayer > 220 && gapToPlayer < 650) {
-            targetSpeed = Math.min(npc.maxSpeed + 28, Math.max(70, Math.abs(rig.speed) * 1.1));
-          } else if (gapToPlayer > 0 && gapToPlayer < 165) {
+          if (gapToPlayer > 240 && gapToPlayer < 720) {
+            targetSpeed = Math.min(npc.maxSpeed + 26, Math.max(70, Math.abs(rig.speed) * 1.08));
+          } else if (gapToPlayer > 0 && gapToPlayer < npc.safeGap) {
             targetSpeed = Math.max(0, Math.abs(rig.speed) * 0.72);
-            if (gapToPlayer < 120) mustStop = true;
+            if (gapToPlayer < 126) mustStop = true;
           }
         }
       }
 
-      // Obey traffic lights
+      // Obey traffic lights (Red: stop, Yellow: slow down & stop before line)
       for (let k = 0; k < signals.length; k++) {
         const s = signals[k];
         if (s.mainState === "green") continue;
@@ -131,10 +166,17 @@
         const dy = npc.y - ix.y;
         const along = dx * ix.mainDirX + dy * ix.mainDirY;
         const perp = Math.abs(-dx * ix.mainDirY + dy * ix.mainDirX);
-        if (perp > roadHalf + 22) continue;
+        if (perp > roadHalf + 24) continue;
         const sign = along * npc.dir;
-        if (sign < -ix.stopOffset + 12 && sign > -ix.stopOffset - 120) {
-          mustStop = true;
+        if (sign < -ix.stopOffset + 12 && sign > -ix.stopOffset - 155) {
+          const distStop = (-ix.stopOffset) - sign;
+          if (s.mainState === "red") {
+            atRedLight = true;
+            if (distStop <= 26) mustStop = true;
+            else targetSpeed = Math.min(targetSpeed, Math.max(0, (distStop - 12) * 0.9));
+          } else if (s.mainState === "yellow" && distStop > 20) {
+            targetSpeed = Math.min(targetSpeed, Math.max(0, (distStop - 12) * 0.7));
+          }
           break;
         }
       }
@@ -145,23 +187,30 @@
       // Avoid colliding with player tractor or trolley
       const pGap = (rig.tractorCX - npc.x) * fwdX + (rig.tractorCY - npc.y) * fwdY;
       const pPerp = Math.abs(-(rig.tractorCX - npc.x) * fwdY + (rig.tractorCY - npc.y) * fwdX);
-      if (pGap > 0 && pGap < 155 && pPerp < 58) {
-        mustStop = true;
+      if (pGap > 0 && pGap < npc.safeGap - 12 && pPerp < 58) {
+        if (pGap < 130) mustStop = true;
+        else targetSpeed = Math.min(targetSpeed, Math.max(0, Math.abs(rig.speed) * 0.7));
       }
       const trGap = (rig.trolleyCX - npc.x) * fwdX + (rig.trolleyCY - npc.y) * fwdY;
       const trPerp = Math.abs(-(rig.trolleyCX - npc.x) * fwdY + (rig.trolleyCY - npc.y) * fwdX);
-      if (trGap > 0 && trGap < 145 && trPerp < 58) {
+      if (trGap > 0 && trGap < npc.safeGap - 18 && trPerp < 58) {
         mustStop = true;
       }
 
-      // Safe convoy spacing against other NPC tractors
+      // Safe convoy spacing against other NPC tractors (strictly avoid overlap)
+      let blockedByNpc = false;
       for (let j = 0; j < convoy.length; j++) {
         if (i === j) continue;
         const o = convoy[j];
         const gap = (o.x - npc.x) * fwdX + (o.y - npc.y) * fwdY;
         const perp = Math.abs(-(o.x - npc.x) * fwdY + (o.y - npc.y) * fwdX);
-        if (gap > 0 && gap < 175 && perp < 46) {
-          mustStop = true;
+        if (gap > 0 && gap < npc.safeGap + 24 && perp < 48) {
+          if (gap < 148 || (gap < 185 && o.speed < 8)) {
+            mustStop = true;
+            blockedByNpc = true;
+          } else {
+            targetSpeed = Math.min(targetSpeed, Math.max(o.speed * 0.95, 22));
+          }
           break;
         }
       }
@@ -171,15 +220,27 @@
         const o = trafficVehicles[j];
         const gap = (o.x - npc.x) * fwdX + (o.y - npc.y) * fwdY;
         const perp = Math.abs(-(o.x - npc.x) * fwdY + (o.y - npc.y) * fwdX);
-        if (gap > 0 && gap < o.len * 0.5 + 102 && perp < (npc.width + o.width) * 0.58) {
+        if (gap > 0 && gap < o.len * 0.5 + 106 && perp < (npc.width + o.width) * 0.60) {
           mustStop = true;
           break;
         }
       }
 
-      // Hold back gracefully before digging site bay during excavation stage so convoy never clips loading bay
-      if (stage === "excavate" && npc.dist < 350 && npc.dir === -1) {
+      // Hold back gracefully before digging site bay during excavation stage
+      if (stage === "excavate" && npc.dist < 360 && npc.dir === -1) {
         mustStop = true;
+      }
+
+      // Recovery logic if temporarily blocked off a red light (never deadlocks permanently)
+      if (mustStop && !atRedLight && !blockedByNpc && pGap < 0) {
+        npc.stuckTimer += dt;
+        if (npc.stuckTimer > 4.5) {
+          mustStop = false;
+          targetSpeed = Math.min(48, npc.maxSpeed * 0.6);
+          npc.stuckTimer = 0;
+        }
+      } else {
+        npc.stuckTimer = 0;
       }
 
       if (mustStop) {
@@ -195,6 +256,7 @@
 
       npc.dist += npc.dir * npc.speed * dt;
       npc.wheelSpin += npc.speed * dt * 0.09;
+      npc.trolleyWheelSpin += npc.speed * dt * 0.088;
 
       // Turn around seamlessly at route ends, toggling loaded <-> unloaded trolley
       const minEnd = 195;
@@ -204,13 +266,13 @@
         npc.dir = -1;
         npc.loaded = false;
         npc.loadAmount = 0;
-        npc.stopTimer = 1.6; // brief unloading pause
+        npc.stopTimer = 1.8; // brief unloading pause
       } else if (npc.dir === -1 && npc.dist <= minEnd) {
         npc.dist = minEnd;
         npc.dir = 1;
         npc.loaded = true;
         npc.loadAmount = 100;
-        npc.stopTimer = 1.6; // brief loading pause
+        npc.stopTimer = 1.8; // brief loading pause
       }
 
       const targetLane = npc.dir === 1 ? laneOffset : -laneOffset;
@@ -220,6 +282,7 @@
   }
 
   root.JCBConvoy = {
+    BEHAVIORS,
     createConvoy,
     stepConvoy
   };

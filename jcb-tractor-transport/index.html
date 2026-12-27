@@ -58,6 +58,11 @@
               <span class="k">Gear</span>
               <span class="v" id="hud-gear">N</span>
             </div>
+            <div id="hud-rev" class="hud-pill rev-badge hidden">REV</div>
+            <div class="hud-pill">
+              <span class="k">Dist</span>
+              <span class="v" id="hud-dist">-- m</span>
+            </div>
             <div class="hud-pill">
               <span class="k">Fuel</span>
               <span class="v" id="hud-fuel">100%</span>
@@ -68,13 +73,27 @@
             </div>
             <div id="hud-signal" class="hud-pill signal-pill green hidden">GREEN 5s</div>
             <button type="button" id="hud-cam-btn" class="hud-icon-btn" title="Camera (C)" aria-label="Switch camera">🎥</button>
-            <button type="button" id="hud-sound-btn" class="hud-icon-btn" title="Mute (M)" aria-label="Toggle sound" aria-pressed="true">🔊</button>
+            <button type="button" id="hud-music-btn" class="hud-icon-btn" title="Music" aria-label="Toggle music" aria-pressed="true">🎵</button>
+            <button type="button" id="hud-sound-btn" class="hud-icon-btn" title="Mute SFX (M)" aria-label="Toggle sound" aria-pressed="true">🔊</button>
           </div>
         </div>
 
         <div class="hud-objective-strip">
+          <div class="stage-steps" id="hud-stage-steps" aria-label="Stage progress">
+            <span data-step="excavate">1.DIG</span>
+            <span data-step="drive_to_site">2.HAUL</span>
+            <span data-step="park">3.PARK</span>
+            <span data-step="unload">4.UNLOAD</span>
+            <span data-step="return_to_dig">5.RETURN</span>
+          </div>
           <div class="obj-text" id="hud-stage">Load trolley (0%)</div>
           <div class="progress-bar"><div class="progress-fill" id="hud-progress-fill"></div></div>
+        </div>
+
+        <div id="hud-align-wrap" class="hud-align-wrap hidden" aria-label="Unloading bay alignment">
+          <div class="align-row"><span>Tractor</span><div class="align-bar"><div id="align-tractor-fill" class="align-fill"></div></div></div>
+          <div class="align-row"><span>Trolley</span><div class="align-bar"><div id="align-trolley-fill" class="align-fill"></div></div></div>
+          <div class="align-status" id="align-status-text">Align inside bay</div>
         </div>
       </div>
 
@@ -108,10 +127,13 @@
       <div id="jcb-controls" class="controls-bar jcb-controls hidden">
         <button type="button" id="jcb-left" class="ctrl-btn" aria-label="Swing left"><span class="sym">↺</span><span>SWING</span></button>
         <button type="button" id="jcb-right" class="ctrl-btn" aria-label="Swing right"><span class="sym">↻</span><span>SWING</span></button>
-        <button type="button" id="jcb-in" class="ctrl-btn" aria-label="Boom in"><span class="sym">↙</span><span>IN</span></button>
-        <button type="button" id="jcb-out" class="ctrl-btn" aria-label="Boom out"><span class="sym">↗</span><span>OUT</span></button>
-        <button type="button" id="jcb-dig" class="ctrl-btn dig" aria-label="Dig soil"><span class="sym">⛏</span><span>DIG</span></button>
-        <button type="button" id="jcb-dump" class="ctrl-btn dump" aria-label="Dump soil"><span class="sym">⬇</span><span>DUMP</span></button>
+        <button type="button" id="jcb-in" class="ctrl-btn" aria-label="Boom in"><span class="sym">↙</span><span>BOOM-</span></button>
+        <button type="button" id="jcb-out" class="ctrl-btn" aria-label="Boom out"><span class="sym">↗</span><span>BOOM+</span></button>
+        <button type="button" id="jcb-stick-in" class="ctrl-btn" aria-label="Stick in"><span class="sym">«</span><span>STICK-</span></button>
+        <button type="button" id="jcb-stick-out" class="ctrl-btn" aria-label="Stick out"><span class="sym">»</span><span>STICK+</span></button>
+        <button type="button" id="jcb-dig" class="ctrl-btn dig" aria-label="Dig and curl bucket"><span class="sym">⛏</span><span>DIG</span></button>
+        <button type="button" id="jcb-dump" class="ctrl-btn dump" aria-label="Open bucket and dump"><span class="sym">⬇</span><span>DUMP</span></button>
+        <button type="button" id="jcb-pos" class="ctrl-btn" aria-label="Switch digging position"><span class="sym">⇄</span><span>POS</span></button>
         <button type="button" id="btn-jcb-auto" class="ctrl-btn auto" aria-label="Smart load scoop"><span class="sym">⚡</span><span>LOAD (E)</span></button>
       </div>
     </div>
@@ -150,12 +172,12 @@
       <div class="card">
         <h2>Controls &amp; Gameplay</h2>
         <ul class="help-list">
-          <li><strong>Stage A (JCB Digging):</strong> Use <em>Swing</em>, <em>In/Out</em>, <em>Dig</em> &amp; <em>Dump</em> — or press <strong>E</strong> / <strong>LOAD</strong> for an easy auto-scoop cycle. Fill the trolley to 100%!</li>
+          <li><strong>Stage A (JCB Digging):</strong> Use <em>Swing</em> (<strong>A/D</strong>), <em>Boom</em> (<strong>W/S</strong>), <em>Stick</em> (<strong>Q/Z</strong>), <em>Bucket</em> (<strong>B/N</strong>), <em>Pos</em> (<strong>Tab</strong>), <em>Dig/Dump</em> (<strong>Space</strong>) — or press <strong>E / LOAD</strong> for an auto-scoop cycle. Fill trolley to 100%!</li>
           <li><strong>Stage B (Driving):</strong> <strong>W / ↑</strong> Accelerate &bull; <strong>S / ↓</strong> Brake / Reverse &bull; <strong>A / D</strong> or <strong>← / →</strong> Steer &bull; <strong>Space</strong> Handbrake &bull; <strong>H</strong> Horn.</li>
           <li><strong>Stage C (Traffic Signals):</strong> Stop at <strong>RED</strong> lines (+50 pts), slow on <strong>YELLOW</strong>, move on <strong>GREEN</strong>. Crossing red deducts -100 pts.</li>
-          <li><strong>Stage D (Convoy):</strong> NPC tractors with loaded/empty trolleys follow the same route and obey signals.</li>
-          <li><strong>Stage E (Unloading):</strong> Drive or reverse into the glowing target bay, stop, and tap <strong>UNLOAD (E)</strong>. Reversing into the bay grants a +100 pt bonus!</li>
-          <li><strong>Shortcuts:</strong> <strong>C</strong> Camera mode &bull; <strong>M</strong> Mute &bull; <strong>P / Esc</strong> Pause &bull; <strong>R</strong> Restart level.</li>
+          <li><strong>Stage D (Convoy):</strong> 2–5 NPC tractors with distinct driving behaviors follow the same route and obey signals.</li>
+          <li><strong>Stage E (Unloading):</strong> Align both tractor &amp; trolley inside the glowing target bay, stop, and tap <strong>UNLOAD (E)</strong>. Reversing into the bay grants a +100 pt bonus!</li>
+          <li><strong>Shortcuts:</strong> <strong>C</strong> Camera (Follow / First Person / Overhead) &bull; <strong>M</strong> Mute SFX &bull; <strong>P / Esc</strong> Pause &bull; <strong>R</strong> Restart level.</li>
         </ul>
         <button type="button" id="btn-help-back" class="btn btn-primary">Got It</button>
       </div>
@@ -166,9 +188,12 @@
       <div class="card">
         <h2>Settings</h2>
         <div class="btn-stack" style="margin: 12px 0;">
-          <button type="button" id="btn-toggle-sound" class="btn">Sound: ON</button>
+          <button type="button" id="btn-toggle-sound" class="btn">SFX Sound: ON</button>
+          <button type="button" id="btn-toggle-music" class="btn">Music: ON</button>
           <button type="button" id="btn-toggle-steer" class="btn">Steering: Buttons</button>
+          <button type="button" id="btn-toggle-layout" class="btn">Controls Layout: Standard</button>
           <button type="button" id="btn-toggle-cam" class="btn">Camera: FOLLOW</button>
+          <button type="button" id="btn-toggle-quality" class="btn">Graphics: HIGH</button>
           <button type="button" id="btn-toggle-guide" class="btn">Route Guide: ON</button>
           <button type="button" id="btn-toggle-minimap" class="btn">Mini-Map: ON</button>
           <button type="button" id="btn-reset-progress" class="btn btn-danger">Reset Progress</button>

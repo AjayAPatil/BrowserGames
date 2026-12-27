@@ -12,6 +12,7 @@
     constructor() {
       this.ctx = null;
       this.muted = false;
+      this.musicMuted = false;
       this.unlocked = false;
       this.engineOsc = null;
       this.engineSub = null;
@@ -24,6 +25,10 @@
       this.soilCooldown = 0;
       this.revBeepTimer = 0;
       this.collisionCooldown = 0;
+      this.trafficPassCooldown = 0;
+      this.musicTimer = null;
+      this.musicStep = 0;
+      this.musicPlaying = false;
     }
 
     setMuted(flag) {
@@ -31,8 +36,18 @@
       if (this.muted) this.stopEngine();
     }
 
+    setMusicMuted(flag) {
+      this.musicMuted = Boolean(flag);
+      if (this.musicMuted) this.stopMusic();
+      else if (this.unlocked) this.startMusic();
+    }
+
     isMuted() {
       return this.muted;
+    }
+
+    isMusicMuted() {
+      return this.musicMuted;
     }
 
     unlock() {
@@ -104,9 +119,71 @@
       }
     }
 
+    startMusic() {
+      if (this.musicMuted || !this.unlocked || !this.ctx || this.musicPlaying) return;
+      this.musicPlaying = true;
+      // Warm gentle folk-inspired pentatonic pluck loop (offline Web Audio, zero external files)
+      const melody = [261.63, 293.66, 329.63, 392.00, 329.63, 293.66, 220.00, 261.63, 329.63, 392.00, 440.00, 392.00, 329.63, 293.66, 261.63, 0];
+      const bass = [130.81, 0, 130.81, 0, 146.83, 0, 110.00, 0, 130.81, 0, 164.81, 0, 146.83, 0, 130.81, 0];
+      this.musicTimer = window.setInterval(() => {
+        if (this.musicMuted || !this.unlocked || !this.ctx || this.ctx.state !== "running") return;
+        const i = this.musicStep % melody.length;
+        this.musicStep += 1;
+        const m = melody[i];
+        const b = bass[i];
+        if (m > 0) this._musicTone(m, 0.36, "triangle", 0.014);
+        if (b > 0) this._musicTone(b, 0.55, "sine", 0.016);
+      }, 460);
+    }
+
+    stopMusic() {
+      this.musicPlaying = false;
+      if (this.musicTimer) {
+        window.clearInterval(this.musicTimer);
+        this.musicTimer = null;
+      }
+    }
+
+    _musicTone(freq, dur, type, vol) {
+      if (this.musicMuted || !this.unlocked || !this.ctx) return;
+      try {
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type || "triangle";
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0005, now);
+        gain.gain.linearRampToValueAtTime(vol || 0.014, now + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.0005, now + dur);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.02);
+      } catch (err) {
+        // Ignore audio errors
+      }
+    }
+
+    playTrafficPass() {
+      if (this.trafficPassCooldown > 0) return;
+      this.trafficPassCooldown = 1.8;
+      this._noise(0.32, 520, 0.016, 0.7);
+    }
+
+    dispose() {
+      this.stopEngine();
+      this.stopMusic();
+      if (this.ctx) {
+        this.ctx.close().catch(() => {});
+        this.ctx = null;
+      }
+      this.unlocked = false;
+    }
+
     updateEngine(rig, mode, dt) {
       if (this.soilCooldown > 0) this.soilCooldown -= dt;
       if (this.collisionCooldown > 0) this.collisionCooldown -= dt;
+      if (this.trafficPassCooldown > 0) this.trafficPassCooldown -= dt;
 
       if (this.muted || !this.unlocked || !this.ctx) {
         if (this.engineRunning) this.stopEngine();

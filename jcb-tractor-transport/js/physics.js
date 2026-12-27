@@ -87,6 +87,12 @@
       trolleyAxleX: 0,
       trolleyAxleY: 0,
       wheelSpin: 0,
+      trolleyWheelSpin: 0,
+      suspBounce: 0,
+      suspVel: 0,
+      bodyPitch: 0,
+      bodyRoll: 0,
+      offRoad: false,
       gear: "N",
       braking: false,
       accelerating: false,
@@ -100,7 +106,8 @@
       tipAngle: 0,           // 0..1 hydraulic lift progress
       damage: 0,             // 0..100 cosmetic/score metric (never hard-locks player)
       distanceTraveled: 0,
-      lastRouteIdx: 0
+      lastRouteIdx: 0,
+      bumpCooldown: 0
     };
     syncRigGeometry(rig);
     return rig;
@@ -237,17 +244,33 @@
 
   function stepRig(rig, controls, level, dt, dynamicObstacles) {
     const cfg = rig.cfg;
-    const loadFactor = 1 - (rig.trolleyLoad / 100) * 0.18; // slightly heavier when loaded
+    const loadNorm = clamp((rig.trolleyLoad || 0) / 100, 0, 1);
+    // Loaded trolley adds mass: slower acceleration, longer braking distance, slightly lower top speed & heavier steering feel
+    const massRatio = 1 + loadNorm * 0.42;
+    const loadFactor = 1 - loadNorm * 0.22;
     const speedNorm = Math.min(1, Math.abs(rig.speed) / cfg.maxSpeedFwd);
-    const maxSteer = cfg.maxSteer * (1 - speedNorm * 0.28);
+    const maxSteer = cfg.maxSteer * (1 - speedNorm * 0.34);
+
+    // Off-road surface check (gentle drag when driving far off paved road, excluding dig/target yards)
+    let offRoad = false;
+    if (level.routePts && level.routePts.length > 1 && root.JCBLevels && root.JCBLevels.minDistToPolyline) {
+      const roadDist = root.JCBLevels.minDistToPolyline(rig.tractorCX, rig.tractorCY, level.routePts);
+      const inDigYard = level.digSite && Math.hypot(rig.tractorCX - level.digSite.x, rig.tractorCY - level.digSite.y) < level.digSite.radius + 45;
+      const inTargetYard = level.targetSite && Math.hypot(rig.tractorCX - level.targetSite.x, rig.tractorCY - level.targetSite.y) < level.targetSite.radius + 75;
+      if (!inDigYard && !inTargetYard && roadDist > (level.roadWidth || 200) * 0.56) {
+        offRoad = true;
+      }
+    }
+    rig.offRoad = offRoad;
 
     const hasAnalog = typeof controls.steer === "number" && Number.isFinite(controls.steer) && Math.abs(controls.steer) > 0.01;
     const rawSteer = hasAnalog
       ? clamp(controls.steer, -1, 1)
       : (controls.right ? 1 : 0) - (controls.left ? 1 : 0);
     const targetSteer = rawSteer * maxSteer;
+    const steerWeight = 1 - loadNorm * 0.14;
     const steerRate = Math.abs(rawSteer) > 0.01
-      ? cfg.steerRate * (hasAnalog ? 2.6 : 1)
+      ? cfg.steerRate * steerWeight * (hasAnalog ? 2.6 : 1)
       : cfg.steerReturnRate * (0.9 + speedNorm * 0.45);
 
     if (rig.steerAngle < targetSteer) {
@@ -259,42 +282,75 @@
     let accelerating = false;
     let reversing = false;
     let braking = false;
-    const maxFwd = cfg.maxSpeedFwd * loadFactor;
-    const maxRev = cfg.maxSpeedRev;
+    const prevSpeed = rig.speed;
+    const surfaceMult = offRoad ? 0.80 : 1.0;
+    const maxFwd = cfg.maxSpeedFwd * loadFactor * surfaceMult;
+    const maxRev = cfg.maxSpeedRev * (1 - loadNorm * 0.16) * surfaceMult;
+    const effBrake = cfg.brakeDecel / (1 + loadNorm * 0.28);
 
     if (controls.brake) {
       braking = true;
-      if (Math.abs(rig.speed) <= cfg.brakeDecel * dt) rig.speed = 0;
-      else rig.speed -= Math.sign(rig.speed) * cfg.brakeDecel * dt;
+      if (Math.abs(rig.speed) <= effBrake * dt) rig.speed = 0;
+      else rig.speed -= Math.sign(rig.speed) * effBrake * dt;
     } else if (controls.forward && !controls.reverse) {
       if (rig.speed < -2) {
-        rig.speed += cfg.brakeDecel * 0.92 * dt;
+        rig.speed += effBrake * 0.94 * dt;
         braking = true;
       } else {
-        const taper = Math.max(0.32, 1 - 0.52 * speedNorm * speedNorm);
-        rig.speed += cfg.accelFwd * loadFactor * taper * dt;
+        const taper = Math.max(0.30, 1 - 0.54 * speedNorm * speedNorm);
+        rig.speed += (cfg.accelFwd / massRatio) * taper * surfaceMult * dt;
         accelerating = true;
       }
     } else if (controls.reverse && !controls.forward) {
       if (rig.speed > 2) {
-        rig.speed = Math.max(0, rig.speed - cfg.brakeDecel * 0.95 * dt);
+        rig.speed = Math.max(0, rig.speed - effBrake * 0.96 * dt);
         braking = true;
       } else {
         const revNorm = Math.min(1, Math.abs(Math.min(0, rig.speed)) / maxRev);
-        rig.speed -= cfg.accelRev * Math.max(0.4, 1 - 0.4 * revNorm) * dt;
+        rig.speed -= (cfg.accelRev / (1 + loadNorm * 0.25)) * Math.max(0.4, 1 - 0.4 * revNorm) * surfaceMult * dt;
         reversing = true;
       }
     } else {
-      const drag = cfg.rollingDrag + 0.002 * rig.speed * rig.speed;
-      if (Math.abs(rig.speed) <= drag * dt) rig.speed = 0;
-      else rig.speed -= Math.sign(rig.speed) * drag * dt;
+      const drag = (cfg.rollingDrag + (offRoad ? 42 : 0)) + 0.002 * rig.speed * rig.speed;
+      const dragDecel = drag / (1 + loadNorm * 0.18);
+      if (Math.abs(rig.speed) <= dragDecel * dt) rig.speed = 0;
+      else rig.speed -= Math.sign(rig.speed) * dragDecel * dt;
     }
 
     rig.speed = clamp(rig.speed, -maxRev, maxFwd);
     rig.accelerating = accelerating;
     rig.braking = braking;
     rig.reversing = rig.speed < -2 || (reversing && rig.speed <= 0);
-    rig.throttleLoad = clamp((accelerating ? 0.78 : reversing ? 0.65 : 0) + speedNorm * 0.4, 0, 1);
+    rig.throttleLoad = clamp((accelerating ? 0.78 : reversing ? 0.65 : 0) + speedNorm * 0.4 + loadNorm * 0.18, 0, 1);
+
+    // Body pitch (squat on accel, dive on brake) & roll during turns
+    const longAccel = clamp((rig.speed - prevSpeed) / Math.max(dt, 0.001), -420, 420);
+    const targetPitch = clamp(-longAccel / 420, -1, 1) * (1 + loadNorm * 0.35);
+    const lateralForce = clamp((rig.speed * rig.tAngularVel) / 140, -1, 1);
+    const targetRoll = lateralForce * (1 + loadNorm * 0.3);
+    rig.bodyPitch += (targetPitch - rig.bodyPitch) * Math.min(1, dt * 8);
+    rig.bodyRoll += (targetRoll - rig.bodyRoll) * Math.min(1, dt * 7);
+
+    // Speed bump & off-road suspension bounce spring-damper
+    if (rig.bumpCooldown > 0) rig.bumpCooldown -= dt;
+    let hitBump = false;
+    if (level.bumps && rig.bumpCooldown <= 0 && Math.abs(rig.speed) > 25) {
+      for (let i = 0; i < level.bumps.length; i++) {
+        const b = level.bumps[i];
+        if (Math.hypot(rig.tractorCX - b.x, rig.tractorCY - b.y) < 55) {
+          rig.suspVel += Math.min(18, Math.abs(rig.speed) * 0.11);
+          rig.bumpCooldown = 0.65;
+          hitBump = true;
+          break;
+        }
+      }
+    }
+    if (offRoad && Math.abs(rig.speed) > 22) {
+      rig.suspVel += (Math.sin(rig.distanceTraveled * 0.22) * 3.8) * dt * 14;
+    }
+    const springAcc = -rig.suspBounce * 85 - rig.suspVel * 9.5;
+    rig.suspVel += springAcc * dt;
+    rig.suspBounce = clamp(rig.suspBounce + rig.suspVel * dt, -3.5, 4.5);
 
     const prevGear = rig.gear;
     if (rig.speed > 4 || (accelerating && rig.speed >= 0)) rig.gear = rig.speed > 135 ? "3" : rig.speed > 65 ? "2" : "1";
@@ -304,7 +360,7 @@
 
     // Gentle fuel consumption (auto-refills softly at digging site so player is never stranded)
     if (accelerating || reversing) {
-      rig.fuel = Math.max(5, rig.fuel - dt * 0.14);
+      rig.fuel = Math.max(5, rig.fuel - dt * (0.12 + loadNorm * 0.05));
     }
 
     // Sub-stepped exact articulated single-hitch integration
@@ -320,6 +376,8 @@
         const phi = normalizeAngle(rig.tAngle - rig.trAngle);
         // Exact off-axle single-hitch kinematic equation
         let omega2 = (rig.speed * Math.sin(phi) - cfg.hitchOffset * omega1 * Math.cos(phi)) / cfg.drawbarLen;
+        // Exact forward velocity of trailer axle for independent wheel spin
+        const v2 = rig.speed * Math.cos(phi) + cfg.hitchOffset * omega1 * Math.sin(phi);
 
         const nextTAngle = normalizeAngle(rig.tAngle + omega1 * subDt);
         let nextTrAngle = normalizeAngle(rig.trAngle + omega2 * subDt);
@@ -344,6 +402,7 @@
         rig.tx += dx;
         rig.ty += dy;
         rig.wheelSpin += rig.speed * subDt * 0.09;
+        rig.trolleyWheelSpin += v2 * subDt * 0.09;
         rig.distanceTraveled += Math.hypot(dx, dy);
       }
       syncRigGeometry(rig);
@@ -448,7 +507,7 @@
       rig.damage = Math.min(100, rig.damage + 4);
     }
 
-    return { gearChanged, collision, jackknifeLocked };
+    return { gearChanged, collision, jackknifeLocked, hitBump, offRoad };
   }
 
   /* ======================= JCB EXCAVATOR KINEMATICS ======================= */
@@ -457,9 +516,14 @@
     return {
       x: digSite.jcbX,
       y: digSite.jcbY,
+      homeX: digSite.jcbX,
+      homeY: digSite.jcbY,
+      digPosIdx: 0,
       baseAngle: 0,
       turretAngle: Math.PI * 0.92, // starts aimed toward soil piles
-      boomExtend: 0.72,            // 0.35..1.05
+      boomExtend: 0.62,            // 0.30..1.05 (boom reach)
+      boomRaise: 0.48,             // 0.0 (lowered into soil) .. 1.0 (lifted high)
+      stickExtend: 0.58,           // 0.25..1.05 (independent stick joint)
       bucketCurl: 0.25,            // 0 = open, 1 = curled/holding soil
       bucketSoil: 0,               // 0..1 fraction of scoop held
       isDigging: false,
@@ -467,17 +531,50 @@
       animTimer: 0,
       autoCycle: false,
       autoPhase: 0,
+      activePileIdx: 0,
       bucketX: 0,
       bucketY: 0,
+      elbowX: 0,
+      elbowY: 0,
       targetTrolleyX: rig.trolleyCX,
       targetTrolleyY: rig.trolleyCY
     };
   }
 
   function updateJcbGeometry(jcb) {
-    const reach = 42 + jcb.boomExtend * 78;
-    jcb.bucketX = jcb.x + Math.cos(jcb.turretAngle) * reach;
-    jcb.bucketY = jcb.y + Math.sin(jcb.turretAngle) * reach;
+    const boomLen = 28 + jcb.boomExtend * 42;
+    const stickLen = 22 + jcb.stickExtend * 40;
+    const totalReach = boomLen + stickLen;
+    jcb.elbowX = jcb.x + Math.cos(jcb.turretAngle) * boomLen;
+    jcb.elbowY = jcb.y + Math.sin(jcb.turretAngle) * boomLen;
+    jcb.bucketX = jcb.x + Math.cos(jcb.turretAngle) * totalReach;
+    jcb.bucketY = jcb.y + Math.sin(jcb.turretAngle) * totalReach;
+    jcb.reach = totalReach;
+    jcb.boomLen = boomLen;
+    jcb.stickLen = stickLen;
+  }
+
+  function pickBestPile(digSite) {
+    let bestIdx = 0;
+    let bestAmt = -1;
+    const piles = digSite.piles || [];
+    for (let i = 0; i < piles.length; i++) {
+      if (piles[i].amount > bestAmt) {
+        bestAmt = piles[i].amount;
+        bestIdx = i;
+      }
+    }
+    return { pile: piles[bestIdx] || null, idx: bestIdx };
+  }
+
+  function depletePile(pile, digSite, amt) {
+    if (!pile) return;
+    const actual = Math.min(amt, Math.max(0, pile.amount - 0.14));
+    pile.amount = Math.max(0.14, pile.amount - actual);
+    pile.depth = Math.min(1, (pile.depth || 0) + actual * 1.15);
+    if (digSite) {
+      digSite.removedSoil = (digSite.removedSoil || 0) + actual;
+    }
   }
 
   function stepJcb(jcb, input, rig, digSite, dt, callbacks) {
@@ -485,58 +582,80 @@
     jcb.targetTrolleyX = rig.trolleyCX;
     jcb.targetTrolleyY = rig.trolleyCY;
 
-    const swingSpeed = 1.9;
-    const reachSpeed = 0.85;
+    const swingSpeed = 1.95;
+    const boomSpeed = 0.85;
+    const stickSpeed = 0.95;
+    const bucketSpeed = 1.65;
     let overPile = null;
     let overTrolley = false;
+
+    // Optional digging position switch (multiple digging positions around excavation pit)
+    if (input.cyclePos && digSite.digPositions && digSite.digPositions.length > 1) {
+      jcb.digPosIdx = (jcb.digPosIdx + 1) % digSite.digPositions.length;
+    }
+    if (digSite.digPositions && digSite.digPositions[jcb.digPosIdx]) {
+      const targetPos = digSite.digPositions[jcb.digPosIdx];
+      jcb.x += (targetPos.x - jcb.x) * Math.min(1, dt * 4.5);
+      jcb.y += (targetPos.y - jcb.y) * Math.min(1, dt * 4.5);
+    }
 
     // Auto scoop-and-load helper cycle (triggered by E or Smart Load button)
     if (jcb.autoCycle) {
       if (rig.trolleyLoad >= 100) {
         jcb.autoCycle = false;
       } else {
-        const pile = digSite.piles[0] || { x: jcb.x - 105, y: jcb.y - 16 };
+        const picked = pickBestPile(digSite);
+        if (jcb.autoPhase === 0) jcb.activePileIdx = picked.idx;
+        const pile = (digSite.piles && digSite.piles[jcb.activePileIdx]) || picked.pile || { x: jcb.x - 105, y: jcb.y - 16 };
         if (jcb.autoPhase === 0) {
-          // Swing to pile
+          // Swing & extend boom+stick to fullest soil pile
           const goalAngle = Math.atan2(pile.y - jcb.y, pile.x - jcb.x);
+          const dist = Math.hypot(pile.x - jcb.x, pile.y - jcb.y);
+          const targetReachFrac = clamp((dist - 50) / 82, 0.30, 1.02);
           const diff = normalizeAngle(goalAngle - jcb.turretAngle);
           jcb.turretAngle = normalizeAngle(jcb.turretAngle + clamp(diff, -swingSpeed * 1.35 * dt, swingSpeed * 1.35 * dt));
-          jcb.boomExtend = clamp(jcb.boomExtend + (0.84 - jcb.boomExtend) * dt * 4, 0.35, 1.05);
+          jcb.boomExtend = clamp(jcb.boomExtend + (targetReachFrac - jcb.boomExtend) * dt * 4.2, 0.30, 1.05);
+          jcb.stickExtend = clamp(jcb.stickExtend + (targetReachFrac - jcb.stickExtend) * dt * 4.2, 0.25, 1.05);
+          jcb.boomRaise = clamp(jcb.boomRaise + (0.12 - jcb.boomRaise) * dt * 4.0, 0, 1); // lower boom into soil
           jcb.bucketCurl = clamp(jcb.bucketCurl - dt * 2.5, 0, 1);
-          if (Math.abs(diff) < 0.14 && Math.abs(jcb.boomExtend - 0.84) < 0.1) {
+          if (Math.abs(diff) < 0.14 && Math.abs(jcb.boomExtend - targetReachFrac) < 0.12) {
             jcb.autoPhase = 1;
-            jcb.animTimer = 0.45;
+            jcb.animTimer = 0.48;
             jcb.isDigging = true;
             if (cb.onDig) cb.onDig(jcb.bucketX, jcb.bucketY);
           }
         } else if (jcb.autoPhase === 1) {
-          // Dig soil
+          // Dig soil & curl bucket visibly
           jcb.animTimer -= dt;
+          jcb.boomRaise = clamp(jcb.boomRaise - dt * 1.4, 0, 1);
           jcb.bucketCurl = clamp(jcb.bucketCurl + dt * 2.4, 0, 1);
-          jcb.bucketSoil = clamp(jcb.bucketSoil + dt * 2.4, 0, 1);
+          jcb.bucketSoil = clamp(jcb.bucketSoil + dt * 2.25, 0, 1);
+          depletePile(pile, digSite, dt * 0.50);
           if (jcb.animTimer <= 0) {
             jcb.isDigging = false;
             jcb.bucketSoil = 1;
             jcb.autoPhase = 2;
           }
         } else if (jcb.autoPhase === 2) {
-          // Swing to trolley
+          // Lift boom & swing toward trolley
           const goalAngle = Math.atan2(rig.trolleyCY - jcb.y, rig.trolleyCX - jcb.x);
           const diff = normalizeAngle(goalAngle - jcb.turretAngle);
           const dist = Math.hypot(rig.trolleyCX - jcb.x, rig.trolleyCY - jcb.y);
-          const goalExt = clamp((dist - 42) / 78, 0.35, 1.05);
+          const goalExt = clamp((dist - 50) / 82, 0.30, 1.02);
           jcb.turretAngle = normalizeAngle(jcb.turretAngle + clamp(diff, -swingSpeed * 1.35 * dt, swingSpeed * 1.35 * dt));
-          jcb.boomExtend = clamp(jcb.boomExtend + (goalExt - jcb.boomExtend) * dt * 4, 0.35, 1.05);
+          jcb.boomExtend = clamp(jcb.boomExtend + (goalExt - jcb.boomExtend) * dt * 4.2, 0.30, 1.05);
+          jcb.stickExtend = clamp(jcb.stickExtend + (goalExt - jcb.stickExtend) * dt * 4.2, 0.25, 1.05);
+          jcb.boomRaise = clamp(jcb.boomRaise + (0.85 - jcb.boomRaise) * dt * 4.5, 0, 1);
           if (Math.abs(diff) < 0.14 && Math.abs(jcb.boomExtend - goalExt) < 0.12) {
             jcb.autoPhase = 3;
-            jcb.animTimer = 0.55;
+            jcb.animTimer = 0.56;
             jcb.isDumping = true;
             if (cb.onDumpStart) cb.onDumpStart(jcb.bucketX, jcb.bucketY);
           }
         } else if (jcb.autoPhase === 3) {
-          // Dump soil into trolley
+          // Release soil into trolley (capped strictly at 100%)
           jcb.animTimer -= dt;
-          jcb.bucketCurl = clamp(jcb.bucketCurl - dt * 2.2, 0, 1);
+          jcb.bucketCurl = clamp(jcb.bucketCurl - dt * 2.3, 0, 1);
           const dumpRate = dt * 1.9;
           if (jcb.bucketSoil > 0 && rig.trolleyLoad < 100) {
             const transfer = Math.min(jcb.bucketSoil, dumpRate);
@@ -557,11 +676,17 @@
         }
       }
     } else {
-      // Direct manual controls (left/right swing, reach in/out, dig, dump)
+      // Independent manual controls: turret swing, boom reach/height, stick extend, bucket rotation, dig, dump
       if (input.swingLeft) jcb.turretAngle = normalizeAngle(jcb.turretAngle - swingSpeed * dt);
       if (input.swingRight) jcb.turretAngle = normalizeAngle(jcb.turretAngle + swingSpeed * dt);
-      if (input.extendOut) jcb.boomExtend = clamp(jcb.boomExtend + reachSpeed * dt, 0.35, 1.05);
-      if (input.extendIn) jcb.boomExtend = clamp(jcb.boomExtend - reachSpeed * dt, 0.35, 1.05);
+      if (input.extendOut) jcb.boomExtend = clamp(jcb.boomExtend + boomSpeed * dt, 0.30, 1.05);
+      if (input.extendIn) jcb.boomExtend = clamp(jcb.boomExtend - boomSpeed * dt, 0.30, 1.05);
+      if (input.stickOut) jcb.stickExtend = clamp(jcb.stickExtend + stickSpeed * dt, 0.25, 1.05);
+      if (input.stickIn) jcb.stickExtend = clamp(jcb.stickExtend - stickSpeed * dt, 0.25, 1.05);
+      if (input.boomDown) jcb.boomRaise = clamp(jcb.boomRaise - boomSpeed * 1.1 * dt, 0, 1);
+      if (input.boomUp) jcb.boomRaise = clamp(jcb.boomRaise + boomSpeed * 1.1 * dt, 0, 1);
+      if (input.bucketCurl) jcb.bucketCurl = clamp(jcb.bucketCurl + bucketSpeed * dt, 0, 1);
+      if (input.bucketOpen) jcb.bucketCurl = clamp(jcb.bucketCurl - bucketSpeed * dt, 0, 1);
 
       updateJcbGeometry(jcb);
       for (const p of digSite.piles) {
@@ -570,28 +695,32 @@
           break;
         }
       }
-      overTrolley = Math.hypot(jcb.bucketX - rig.trolleyCX, jcb.bucketY - rig.trolleyCY) <= 78;
+      overTrolley = Math.hypot(jcb.bucketX - rig.trolleyCX, jcb.bucketY - rig.trolleyCY) <= 84;
 
+      // Dig soil by lowering/curling bucket over any soil pile
       if (input.dig && jcb.bucketSoil < 1) {
         jcb.isDigging = true;
         jcb.isDumping = false;
+        jcb.boomRaise = clamp(jcb.boomRaise - dt * 1.6, 0, 1);
         jcb.bucketCurl = clamp(jcb.bucketCurl + dt * 2.5, 0, 1);
         if (overPile) {
           const prev = jcb.bucketSoil;
-          jcb.bucketSoil = clamp(jcb.bucketSoil + dt * 2.2, 0, 1);
-          overPile.amount = Math.max(0.42, overPile.amount - dt * 0.04);
+          jcb.bucketSoil = clamp(jcb.bucketSoil + dt * 2.15, 0, 1);
+          depletePile(overPile, digSite, dt * 0.45);
           if (prev < 0.1 && cb.onDig) cb.onDig(jcb.bucketX, jcb.bucketY);
         }
       } else {
         jcb.isDigging = false;
       }
 
-      if (input.dump && jcb.bucketSoil > 0) {
+      // Release soil into trolley (prevent loading when bucket is empty or trolley full)
+      const wantsDump = input.dump || (input.bucketOpen && jcb.bucketCurl < 0.28);
+      if (wantsDump && jcb.bucketSoil > 0.01) {
         jcb.isDumping = true;
         jcb.bucketCurl = clamp(jcb.bucketCurl - dt * 2.6, 0, 1);
-        const drop = Math.min(jcb.bucketSoil, dt * 1.9);
-        jcb.bucketSoil = Math.max(0, jcb.bucketSoil - drop);
         if (overTrolley && rig.trolleyLoad < 100) {
+          const drop = Math.min(jcb.bucketSoil, dt * 1.9);
+          jcb.bucketSoil = Math.max(0, jcb.bucketSoil - drop);
           rig.trolleyLoad = Math.min(100, rig.trolleyLoad + drop * 34.5);
           if (cb.onSoilFall) cb.onSoilFall(jcb.bucketX, jcb.bucketY, rig.trolleyCX, rig.trolleyCY);
           if (rig.trolleyLoad >= 99.2) {
@@ -599,7 +728,11 @@
             jcb.bucketSoil = 0;
             if (cb.onTrolleyFull) cb.onTrolleyFull();
           }
+        } else if (overTrolley && rig.trolleyLoad >= 100) {
+          if (cb.onTrolleyOverload) cb.onTrolleyOverload();
         } else if (cb.onSoilFall) {
+          const drop = Math.min(jcb.bucketSoil, dt * 1.3);
+          jcb.bucketSoil = Math.max(0, jcb.bucketSoil - drop);
           cb.onSoilFall(jcb.bucketX, jcb.bucketY, jcb.bucketX, jcb.bucketY + 18);
         }
       } else {
@@ -616,7 +749,7 @@
         }
       }
     }
-    overTrolley = Math.hypot(jcb.bucketX - rig.trolleyCX, jcb.bucketY - rig.trolleyCY) <= 78;
+    overTrolley = Math.hypot(jcb.bucketX - rig.trolleyCX, jcb.bucketY - rig.trolleyCY) <= 84;
     return { overPile: Boolean(overPile), overTrolley };
   }
 
@@ -716,23 +849,31 @@
   }
 
   function getZoneAlignment(rig, zoneRect) {
-    const dx = Math.abs(rig.trolleyCX - zoneRect.x);
-    const dy = Math.abs(rig.trolleyCY - zoneRect.y);
-    const posOk = dx <= zoneRect.w * 0.52 && dy <= zoneRect.h * 0.58;
+    const trDx = Math.abs(rig.trolleyCX - zoneRect.x);
+    const trDy = Math.abs(rig.trolleyCY - zoneRect.y);
+    const tDx = Math.abs(rig.tractorCX - zoneRect.x);
+    const tDy = Math.abs(rig.tractorCY - zoneRect.y);
+    const trolleyPosOk = trDx <= zoneRect.w * 0.56 && trDy <= zoneRect.h * 0.62;
+    const tractorPosOk = tDx <= zoneRect.w * 0.72 && tDy <= zoneRect.h * 0.66;
+    const posOk = trolleyPosOk && tractorPosOk;
     const tAngleDiff = Math.min(Math.abs(normalizeAngle(rig.tAngle)), Math.abs(normalizeAngle(rig.tAngle - Math.PI)));
     const trAngleDiff = Math.min(Math.abs(normalizeAngle(rig.trAngle)), Math.abs(normalizeAngle(rig.trAngle - Math.PI)));
-    const angleOk = trAngleDiff < 38 * DEG;
-    const speedOk = Math.abs(rig.speed) < 24;
+    const angleOk = trAngleDiff < 36 * DEG && tAngleDiff < 42 * DEG;
+    const speedOk = Math.abs(rig.speed) < 22;
     const isReversePark = Math.abs(normalizeAngle(rig.tAngle - Math.PI)) < 65 * DEG;
     const dist = Math.hypot(rig.trolleyCX - zoneRect.x, rig.trolleyCY - zoneRect.y);
     return {
       inZone: posOk && angleOk,
-      nearZone: dist < Math.max(zoneRect.w, zoneRect.h) * 0.85,
+      nearZone: dist < Math.max(zoneRect.w, zoneRect.h) * 1.15,
       posOk,
+      trolleyPosOk,
+      tractorPosOk,
       angleOk,
       speedOk,
       isReversePark,
       dist,
+      lateralOffset: rig.trolleyCY - zoneRect.y,
+      longOffset: rig.trolleyCX - zoneRect.x,
       tractorAlignPct: Math.round(clamp(100 - (tAngleDiff / (Math.PI / 2)) * 100, 0, 100)),
       trolleyAlignPct: Math.round(clamp(100 - (trAngleDiff / (Math.PI / 2)) * 100, 0, 100))
     };

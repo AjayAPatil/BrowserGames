@@ -18,8 +18,11 @@
       records: {}, // levelId -> { bestScore, bestTimeSec, stars, violations, completedCount }
       settings: {
         muted: false,
+        musicMuted: false,
         steeringMode: "buttons", // "buttons" | "wheel"
-        cameraMode: "follow",    // "follow" | "chase" | "overhead"
+        controlLayout: "standard", // "standard" | "compact" | "mirrored"
+        cameraMode: "follow",    // "follow" | "first_person" | "overhead" (legacy "chase" supported)
+        graphicsQuality: "high", // "low" | "medium" | "high"
         showGuide: true,
         showMinimap: true
       }
@@ -51,18 +54,28 @@
           bestTimeSec: Number.isFinite(Number(rec.bestTimeSec)) && Number(rec.bestTimeSec) >= 0 ? Math.round(Number(rec.bestTimeSec)) : 0,
           stars: clampInt(rec.stars, 1, 1, 3),
           violations: clampInt(rec.violations, 0, 0, 9999),
-          completedCount: clampInt(rec.completedCount, 1, 1, 99999)
+          completedCount: clampInt(rec.completedCount, 1, 1, 99999),
+          bestDeliveries: clampInt(rec.bestDeliveries, id, 0, id)
         };
       }
     }
 
     if (raw.settings && typeof raw.settings === "object" && !Array.isArray(raw.settings)) {
       base.settings.muted = Boolean(raw.settings.muted);
+      base.settings.musicMuted = Boolean(raw.settings.musicMuted);
       base.settings.steeringMode = raw.settings.steeringMode === "wheel" ? "wheel" : "buttons";
+      base.settings.controlLayout =
+        raw.settings.controlLayout === "compact" || raw.settings.controlLayout === "mirrored"
+          ? raw.settings.controlLayout
+          : "standard";
       base.settings.cameraMode =
-        raw.settings.cameraMode === "chase" || raw.settings.cameraMode === "overhead"
+        raw.settings.cameraMode === "chase" || raw.settings.cameraMode === "overhead" || raw.settings.cameraMode === "first_person"
           ? raw.settings.cameraMode
           : "follow";
+      base.settings.graphicsQuality =
+        raw.settings.graphicsQuality === "low" || raw.settings.graphicsQuality === "medium"
+          ? raw.settings.graphicsQuality
+          : "high";
       base.settings.showGuide = raw.settings.showGuide !== false;
       base.settings.showMinimap = raw.settings.showMinimap !== false;
     }
@@ -114,14 +127,22 @@
     const violations = clampInt(stats.violations, 0, 0, 9999);
 
     if (!prev) {
-      state.records[id] = { bestScore: score, bestTimeSec: timeSec, stars, violations, completedCount: 1 };
+      state.records[id] = {
+        bestScore: score,
+        bestTimeSec: timeSec,
+        stars,
+        violations,
+        completedCount: 1,
+        bestDeliveries: clampInt(stats.deliveries, id, 0, id)
+      };
     } else {
       state.records[id] = {
         bestScore: Math.max(prev.bestScore, score),
         bestTimeSec: prev.bestTimeSec > 0 ? Math.min(prev.bestTimeSec, timeSec) : timeSec,
         stars: Math.max(prev.stars, stars),
         violations: Math.min(prev.violations, violations),
-        completedCount: prev.completedCount + 1
+        completedCount: prev.completedCount + 1,
+        bestDeliveries: Math.max(prev.bestDeliveries || 0, clampInt(stats.deliveries, id, 0, id))
       };
     }
 
