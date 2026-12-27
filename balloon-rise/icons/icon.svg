@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" role="img" aria-label="Balloon Rise icon">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="55%" stop-color="#7dd3fc"/>
+      <stop offset="100%" stop-color="#e0f2fe"/>
+    </linearGradient>
+    <radialGradient id="redBal" cx="35%" cy="30%" r="65%">
+      <stop offset="0%" stop-color="#fda4af"/>
+      <stop offset="45%" stop-color="#f43f5e"/>
+      <stop offset="100%" stop-color="#be123c"/>
+    </radialGradient>
+    <radialGradient id="yelBal" cx="35%" cy="30%" r="65%">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="55%" stop-color="#facc15"/>
+      <stop offset="100%" stop-color="#ca8a04"/>
+    </radialGradient>
+    <radialGradient id="blueBal" cx="35%" cy="30%" r="65%">
+      <stop offset="0%" stop-color="#bae6fd"/>
+      <stop offset="55%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </radialGradient>
+  </defs>
+  <rect width="192" height="192" rx="36" fill="url(#sky)"/>
+  <rect x="6" y="6" width="180" height="180" rx="30" fill="none" stroke="#1d2b53" stroke-width="6"/>
+  <!-- Soft clouds -->
+  <g fill="#ffffff" opacity="0.9">
+    <circle cx="38" cy="144" r="18"/><circle cx="58" cy="138" r="22"/><circle cx="80" cy="145" r="16"/>
+    <circle cx="132" cy="128" r="16"/><circle cx="150" cy="122" r="20"/><circle cx="168" cy="130" r="14"/>
+    <circle cx="34" cy="48" r="12"/><circle cx="48" cy="44" r="14"/><circle cx="62" cy="49" r="10"/>
+  </g>
+  <!-- Sparkle stars -->
+  <polygon points="154,32 157,41 166,41 159,46 161,55 154,50 147,55 149,46 142,41 151,41" fill="#fde047" stroke="#ca8a04" stroke-width="1.5"/>
+  <circle cx="144" cy="70" r="3.5" fill="#fff"/>
+  <circle cx="46" cy="86" r="3" fill="#fef08a"/>
+  <!-- Back yellow balloon -->
+  <path d="M58 110 Q52 138 68 158" fill="none" stroke="#1d2b53" stroke-width="2.5" stroke-linecap="round"/>
+  <ellipse cx="58" cy="84" rx="22" ry="27" fill="url(#yelBal)" stroke="#1d2b53" stroke-width="3.5"/>
+  <polygon points="53,110 63,110 58,116" fill="#ca8a04" stroke="#1d2b53" stroke-width="2"/>
+  <ellipse cx="50" cy="74" rx="5" ry="9" transform="rotate(-20 50 74)" fill="#ffffff" opacity="0.55"/>
+  <!-- Back blue balloon -->
+  <path d="M134 114 Q140 140 124 160" fill="none" stroke="#1d2b53" stroke-width="2.5" stroke-linecap="round"/>
+  <ellipse cx="134" cy="90" rx="20" ry="25" fill="url(#blueBal)" stroke="#1d2b53" stroke-width="3.5"/>
+  <polygon points="129,114 139,114 134,120" fill="#0284c7" stroke="#1d2b53" stroke-width="2"/>
+  <ellipse cx="127" cy="81" rx="4.5" ry="8" transform="rotate(-18 127 81)" fill="#ffffff" opacity="0.55"/>
+  <!-- Main red balloon -->
+  <path d="M96 116 Q88 140 100 156 Q106 164 96 174" fill="none" stroke="#1d2b53" stroke-width="3" stroke-linecap="round"/>
+  <ellipse cx="96" cy="76" rx="34" ry="41" fill="url(#redBal)" stroke="#1d2b53" stroke-width="4.5"/>
+  <polygon points="89,115 103,115 96,123" fill="#be123c" stroke="#1d2b53" stroke-width="2.5"/>
+  <ellipse cx="83" cy="60" rx="8" ry="14" transform="rotate(-22 83 60)" fill="#ffffff" opacity="0.6"/>
+  <circle cx="80" cy="79" r="3" fill="#ffffff" opacity="0.45"/>
+</svg>

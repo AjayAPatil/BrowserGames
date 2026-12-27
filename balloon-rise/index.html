@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="description" content="Balloon Rise — a colourful, relaxing vertical balloon adventure with 50+ levels, Endless, Relaxed, and Challenge modes.">
+<meta name="theme-color" content="#2563eb">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Balloon Rise">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon-180.png">
+<link rel="stylesheet" href="../shared/common.css">
+<link rel="stylesheet" href="./style.css">
+<title>Balloon Rise</title>
+</head>
+<body class="gpg-screen-fixed">
+  <main id="app" class="app-shell">
+    <canvas id="game-canvas" aria-label="Balloon Rise gameplay canvas"></canvas>
+
+    <!-- Active Gameplay HUD -->
+    <header id="hud" class="hud" hidden>
+      <div class="hud-top">
+        <div class="hud-group">
+          <div id="hud-lives" class="hud-pill hud-lives" aria-live="polite" aria-label="3 balloons remaining"></div>
+        </div>
+        <div class="hud-group hud-stats">
+          <span class="hud-pill" title="Evolution Progress"><strong id="hud-evo">🎈 0/5</strong></span>
+          <span class="hud-pill" title="Height">⬆️ <strong id="hud-height">0m</strong></span>
+          <span class="hud-pill" title="Score">🏆 <strong id="hud-score">0</strong></span>
+          <span class="hud-pill" title="Coins">🪙 <strong id="hud-coins">0</strong></span>
+          <button type="button" id="hud-pause-btn" class="hud-icon-btn" aria-label="Pause game">⏸</button>
+        </div>
+      </div>
+
+      <div id="hud-progress-wrap" class="hud-progress-wrap" hidden>
+        <div class="hud-progress-bar">
+          <div id="hud-progress-fill" class="hud-progress-fill"></div>
+        </div>
+        <span id="hud-progress-label" class="hud-progress-label">LV 1 • 0/200m</span>
+      </div>
+
+      <div class="hud-sub">
+        <div id="hud-active-timers" class="hud-active-timers"></div>
+        <button type="button" id="hud-stored-powerup" class="powerup-slot-btn" hidden>🛡️ Use</button>
+      </div>
+    </header>
+
+    <!-- On-Screen Touch Controls (Mobile / Optional) -->
+    <div id="touch-controls" class="touch-controls" hidden>
+      <button type="button" id="btn-left" class="touch-btn" aria-label="Move left">◀</button>
+      <button type="button" id="btn-right" class="touch-btn" aria-label="Move right">▶</button>
+    </div>
+
+    <!-- Main Menu Overlay -->
+    <section id="menu-overlay" class="overlay" aria-labelledby="game-title">
+      <div class="menu-card">
+        <div class="menu-topbar">
+          <a href="../index.html" class="back-link">← Games</a>
+          <div class="menu-currencies">
+            <span class="curr-pill">🪙 <strong id="menu-coins">50</strong></span>
+            <span class="curr-pill">⭐ <strong id="menu-stars">0</strong></span>
+            <button type="button" id="open-daily-btn" class="daily-btn" aria-label="Claim daily reward">🎁 Daily</button>
+          </div>
+        </div>
+
+        <div class="title-block">
+          <div class="title-emoji" aria-hidden="true">🎈</div>
+          <h1 id="game-title">Balloon Rise</h1>
+          <p class="tagline">Float high, pop obstacles, collect balloons &amp; enjoy the sky!</p>
+        </div>
+
+        <div class="mode-grid">
+          <button type="button" id="btn-mode-level" class="btn-cartoon btn-level">
+            <span class="btn-ico">🗺️</span>
+            <span><strong>Play Level</strong><small>50+ Levels &amp; Bonus</small></span>
+          </button>
+          <button type="button" id="btn-mode-endless" class="btn-cartoon btn-endless">
+            <span class="btn-ico">☁️</span>
+            <span><strong>Endless Mode</strong><small>Fly as high as you can</small></span>
+          </button>
+          <button type="button" id="btn-mode-relaxed" class="btn-cartoon btn-relaxed">
+            <span class="btn-ico">🌈</span>
+            <span><strong>Relaxed Mode</strong><small>Safe • Never Breaks • No Game Over</small></span>
+          </button>
+          <button type="button" id="btn-mode-challenge" class="btn-cartoon btn-challenge">
+            <span class="btn-ico">🎯</span>
+            <span><strong>Challenge Mode</strong><small>12 Special Missions</small></span>
+          </button>
+        </div>
+
+        <div class="menu-footer-btns">
+          <button type="button" id="btn-open-collection" class="btn-sub">🎨 Balloon Collection</button>
+          <button type="button" id="btn-open-achievements" class="btn-sub">🏅 Achievements</button>
+          <button type="button" id="btn-open-settings" class="btn-sub">⚙️ Settings</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pause Overlay -->
+    <section id="pause-overlay" class="overlay" hidden aria-labelledby="pause-title">
+      <div class="dialog-card">
+        <h2 id="pause-title">⏸ Paused</h2>
+        <div class="dialog-actions">
+          <button type="button" id="pause-resume-btn" class="btn-cartoon btn-level">▶ Resume</button>
+          <button type="button" id="pause-restart-btn" class="btn-cartoon btn-endless">🔄 Restart</button>
+          <button type="button" id="pause-menu-btn" class="btn-sub">🏠 Main Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Over / Challenge Result Overlay -->
+    <section id="gameover-overlay" class="overlay" hidden aria-labelledby="go-title">
+      <div class="dialog-card">
+        <h2 id="go-title">🎈 Game Over</h2>
+        <div class="stats-grid">
+          <div class="stat-box"><small>Final Score</small><strong id="go-score">0</strong></div>
+          <div class="stat-box"><small>Max Height</small><strong id="go-height">0m</strong></div>
+          <div class="stat-box"><small>Balloons</small><strong id="go-balloons">0</strong></div>
+          <div class="stat-box"><small>Coins Earned</small><strong id="go-coins">0</strong></div>
+        </div>
+        <p id="go-best-wrap" class="best-line" hidden>Personal Best Height: <strong id="go-best">0m</strong></p>
+        <div class="dialog-actions">
+          <button type="button" id="go-retry-btn" class="btn-cartoon btn-level">🔄 Retry</button>
+          <button type="button" id="go-menu-btn" class="btn-sub">🏠 Main Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Level Complete Overlay -->
+    <section id="levelcomplete-overlay" class="overlay" hidden aria-labelledby="lc-title">
+      <div class="dialog-card">
+        <h2 id="lc-title">🎉 Level Complete!</h2>
+        <div id="lc-stars" class="lc-stars" aria-label="Stars earned">⭐⭐⭐</div>
+        <p class="reward-pill">Reward: <strong id="lc-reward">+50 Coins</strong></p>
+        <p id="lc-env-note" class="env-unlock-note" hidden></p>
+        <div class="dialog-actions">
+          <button type="button" id="lc-next-btn" class="btn-cartoon btn-relaxed">▶ Next Level</button>
+          <button type="button" id="lc-replay-btn" class="btn-cartoon btn-endless">🔄 Replay</button>
+          <button type="button" id="lc-menu-btn" class="btn-sub">🏠 Main Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Level Select Modal -->
+    <section id="levels-modal" class="overlay" hidden aria-labelledby="levels-title">
+      <div class="modal-sheet">
+        <div class="modal-header">
+          <h2 id="levels-title">🗺️ Select Level (1–50)</h2>
+          <button type="button" class="close-btn" data-close-modal aria-label="Close">✕</button>
+        </div>
+        <div id="levels-grid" class="levels-grid"></div>
+      </div>
+    </section>
+
+    <!-- Challenge Select Modal -->
+    <section id="challenges-modal" class="overlay" hidden aria-labelledby="ch-title">
+      <div class="modal-sheet">
+        <div class="modal-header">
+          <h2 id="ch-title">🎯 Challenge Missions</h2>
+          <button type="button" class="close-btn" data-close-modal aria-label="Close">✕</button>
+        </div>
+        <div id="challenges-grid" class="challenges-grid"></div>
+      </div>
+    </section>
+
+    <!-- Collection & Rewards Dashboard Modal -->
+    <section id="collection-modal" class="overlay" hidden aria-labelledby="col-title">
+      <div class="modal-sheet modal-wide">
+        <div class="modal-header">
+          <h2 id="col-title">🎨 Collection &amp; Rewards <span class="header-coins">🪙 <span id="col-coins">0</span></span></h2>
+          <button type="button" class="close-btn" data-close-modal aria-label="Close">✕</button>
+        </div>
+        <div id="col-summary" class="col-summary"></div>
+        <div class="tab-row tab-wrap" role="tablist">
+          <button type="button" class="tab-btn active" data-col-tab="evolution">🌠 Evolution</button>
+          <button type="button" class="tab-btn" data-col-tab="family">🎈 Family</button>
+          <button type="button" class="tab-btn" data-col-tab="companions">🐦 Companions</button>
+          <button type="button" class="tab-btn" data-col-tab="islands">🏝️ Islands</button>
+          <button type="button" class="tab-btn" data-col-tab="portals">🌀 Portals</button>
+          <button type="button" class="tab-btn" data-col-tab="missions">📋 Daily</button>
+          <button type="button" class="tab-btn" data-col-tab="skins">🎨 Skins</button>
+          <button type="button" class="tab-btn" data-col-tab="trails">✨ Trails</button>
+          <button type="button" class="tab-btn" data-col-tab="envs">🌍 Worlds</button>
+        </div>
+        <div id="collection-grid" class="collection-grid"></div>
+      </div>
+    </section>
+
+    <!-- Achievements Modal -->
+    <section id="achievements-modal" class="overlay" hidden aria-labelledby="ach-title">
+      <div class="modal-sheet">
+        <div class="modal-header">
+          <h2 id="ach-title">🏅 Achievements</h2>
+          <button type="button" class="close-btn" data-close-modal aria-label="Close">✕</button>
+        </div>
+        <div id="achievements-list" class="achievements-list"></div>
+      </div>
+    </section>
+
+    <!-- Settings Modal -->
+    <section id="settings-modal" class="overlay" hidden aria-labelledby="set-title">
+      <div class="modal-sheet">
+        <div class="modal-header">
+          <h2 id="set-title">⚙️ Settings</h2>
+          <button type="button" class="close-btn" data-close-modal aria-label="Close">✕</button>
+        </div>
+        <div class="settings-list">
+          <label class="setting-row"><span>🎵 Background Music</span><input type="checkbox" id="set-music" checked></label>
+          <label class="setting-row"><span>Music Volume</span><input type="range" id="set-music-vol" min="0" max="100" value="45"></label>
+          <label class="setting-row"><span>🔊 Sound Effects</span><input type="checkbox" id="set-sfx" checked></label>
+          <label class="setting-row"><span>SFX Volume</span><input type="range" id="set-sfx-vol" min="0" max="100" value="70"></label>
+          <label class="setting-row"><span>On-Screen Left/Right Buttons</span><input type="checkbox" id="set-touch-btns" checked></label>
+          <label class="setting-row"><span>Mouse Hover Steering (Desktop)</span><input type="checkbox" id="set-mouse-follow"></label>
+          <label class="setting-row"><span>Show Flying Companion</span><input type="checkbox" id="set-companions" checked></label>
+          <label class="setting-row"><span>Show Aura &amp; Trail Effects</span><input type="checkbox" id="set-vfx" checked></label>
+          <label class="setting-row"><span>Reduced Motion Effects</span><input type="checkbox" id="set-reduced-motion"></label>
+          <div class="setting-help">
+            <strong>Controls:</strong> Arrows / A &amp; D to steer &bull; Space to use power-up &bull; P / Esc to pause &bull; Drag on screen for mobile!
+          </div>
+          <button type="button" id="btn-reset-progress" class="btn-danger">Reset All Saved Progress</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Toast Notification -->
+    <div id="toast-banner" class="toast-banner" role="status" aria-live="polite" hidden></div>
+  </main>
+
+  <script src="../shared/common.js"></script>
+  <script src="../shared/storage-manager.js"></script>
+  <script src="../shared/accessibility.js"></script>
+  <script src="./js/data.js"></script>
+  <script src="./js/storage.js"></script>
+  <script src="./js/audio.js"></script>
+  <script src="./js/spawner.js"></script>
+  <script src="./js/renderer.js"></script>
+  <script src="./js/game.js"></script>
+</body>
+</html>
