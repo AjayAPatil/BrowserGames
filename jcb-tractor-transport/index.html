@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="JCB Tractor Transport — 50-level articulated tractor, JCB excavator digging, traffic signals, NPC convoy, and unloading simulation.">
+  <meta name="theme-color" content="#1d2b53">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="JCB Transport">
+  <title>JCB Tractor Transport</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon-180.png">
+  <link rel="stylesheet" href="../shared/common.css">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div id="sr-announcer" class="gpg-sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <div class="game-shell">
+    <canvas id="game-canvas" tabindex="0" aria-label="JCB Tractor Transport game canvas"></canvas>
+
+    <!-- ======================== GAMEPLAY HUD ======================== -->
+    <div id="hud" class="hud hidden" aria-label="Gameplay HUD">
+      <div>
+        <div class="hud-top">
+          <div class="hud-cluster">
+            <button type="button" id="hud-home-btn" class="hud-icon-btn" title="Menu" aria-label="Main menu">⌂</button>
+            <button type="button" id="hud-pause-btn" class="hud-icon-btn" title="Pause (P)" aria-label="Pause">⏸</button>
+            <button type="button" id="hud-restart-btn" class="hud-icon-btn" title="Restart (R)" aria-label="Restart level">↻</button>
+            <div class="hud-pill">
+              <span class="k">Level</span>
+              <span class="v" id="hud-level">Lv 1</span>
+            </div>
+            <div class="hud-pill">
+              <span class="k">Delivered</span>
+              <span class="v" id="hud-deliveries">0 / 1</span>
+            </div>
+            <div class="hud-pill">
+              <span class="k">Remain</span>
+              <span class="v" id="hud-remaining">1 left</span>
+            </div>
+          </div>
+
+          <div class="hud-cluster">
+            <div class="hud-pill">
+              <span class="k">Trolley</span>
+              <span class="v" id="hud-load">0%</span>
+            </div>
+            <div class="hud-pill">
+              <span class="k">Speed</span>
+              <span class="v" id="hud-speed">0 km/h</span>
+            </div>
+            <div class="hud-pill">
+              <span class="k">Gear</span>
+              <span class="v" id="hud-gear">N</span>
+            </div>
+            <div class="hud-pill">
+              <span class="k">Fuel</span>
+              <span class="v" id="hud-fuel">100%</span>
+            </div>
+            <div class="hud-pill">
+              <span class="k">Score</span>
+              <span class="v" id="hud-score">0</span>
+            </div>
+            <div id="hud-signal" class="hud-pill signal-pill green hidden">GREEN 5s</div>
+            <button type="button" id="hud-cam-btn" class="hud-icon-btn" title="Camera (C)" aria-label="Switch camera">🎥</button>
+            <button type="button" id="hud-sound-btn" class="hud-icon-btn" title="Mute (M)" aria-label="Toggle sound" aria-pressed="true">🔊</button>
+          </div>
+        </div>
+
+        <div class="hud-objective-strip">
+          <div class="obj-text" id="hud-stage">Load trolley (0%)</div>
+          <div class="progress-bar"><div class="progress-fill" id="hud-progress-fill"></div></div>
+        </div>
+      </div>
+
+      <div id="hud-alert" class="hud-alert hidden" role="status"></div>
+
+      <div class="hud-action-wrap">
+        <button type="button" id="hud-action-btn" class="action-cta hidden">UNLOAD (E)</button>
+      </div>
+
+      <!-- Stage B / Return: Tractor Driving Controls -->
+      <div id="drive-controls" class="controls-bar hidden">
+        <div class="ctrl-group">
+          <div id="steer-buttons-wrap" class="ctrl-group">
+            <button type="button" id="ctrl-left" class="ctrl-btn" aria-label="Steer left"><span class="sym">◀</span><span>LEFT</span></button>
+            <button type="button" id="ctrl-right" class="ctrl-btn" aria-label="Steer right"><span class="sym">▶</span><span>RIGHT</span></button>
+          </div>
+          <div id="wheel-wrap" class="wheel-wrap hidden">
+            <div id="steering-wheel" class="steering-wheel" role="slider" aria-label="Steering wheel" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"></div>
+          </div>
+          <button type="button" id="hud-horn-btn" class="ctrl-btn" aria-label="Horn"><span class="sym">📣</span><span>HORN</span></button>
+        </div>
+
+        <div class="ctrl-group">
+          <button type="button" id="ctrl-brake" class="ctrl-btn brake" aria-label="Handbrake"><span>STOP</span></button>
+          <button type="button" id="ctrl-rev" class="ctrl-btn rev" aria-label="Brake or Reverse"><span class="sym">▼</span><span>REV</span></button>
+          <button type="button" id="ctrl-gas" class="ctrl-btn gas" aria-label="Accelerate"><span class="sym">▲</span><span>GAS</span></button>
+        </div>
+      </div>
+
+      <!-- Stage A: JCB Excavator Controls -->
+      <div id="jcb-controls" class="controls-bar jcb-controls hidden">
+        <button type="button" id="jcb-left" class="ctrl-btn" aria-label="Swing left"><span class="sym">↺</span><span>SWING</span></button>
+        <button type="button" id="jcb-right" class="ctrl-btn" aria-label="Swing right"><span class="sym">↻</span><span>SWING</span></button>
+        <button type="button" id="jcb-in" class="ctrl-btn" aria-label="Boom in"><span class="sym">↙</span><span>IN</span></button>
+        <button type="button" id="jcb-out" class="ctrl-btn" aria-label="Boom out"><span class="sym">↗</span><span>OUT</span></button>
+        <button type="button" id="jcb-dig" class="ctrl-btn dig" aria-label="Dig soil"><span class="sym">⛏</span><span>DIG</span></button>
+        <button type="button" id="jcb-dump" class="ctrl-btn dump" aria-label="Dump soil"><span class="sym">⬇</span><span>DUMP</span></button>
+        <button type="button" id="btn-jcb-auto" class="ctrl-btn auto" aria-label="Smart load scoop"><span class="sym">⚡</span><span>LOAD (E)</span></button>
+      </div>
+    </div>
+
+    <!-- ======================== MAIN MENU ======================== -->
+    <div id="menu-overlay" class="overlay">
+      <div class="card">
+        <span class="kicker">50 Levels &bull; Articulated Simulation</span>
+        <h1>JCB Tractor Transport</h1>
+        <p class="subtitle">Dig soil with the JCB, haul loaded trolleys through live traffic &amp; signals, lead the NPC tractor convoy, and unload at the target site!</p>
+        <p id="menu-progress" class="menu-progress">Unlocked: Level 1 / 50</p>
+        <div class="btn-stack">
+          <button type="button" id="btn-play" class="btn btn-primary">▶ Start / Continue</button>
+          <div class="btn-row">
+            <button type="button" id="btn-levels" class="btn">Levels (1–50)</button>
+            <button type="button" id="btn-settings" class="btn">Settings</button>
+            <button type="button" id="btn-help" class="btn">Controls</button>
+          </div>
+          <a href="../index.html" class="btn">← Back to Hub</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================== LEVEL SELECT ======================== -->
+    <div id="levels-overlay" class="overlay hidden">
+      <div class="card">
+        <h2>Select Level (1–50)</h2>
+        <p class="subtitle">Level N requires N full trolley deliveries!</p>
+        <div id="level-grid" class="level-grid"></div>
+        <button type="button" id="btn-levels-back" class="btn">← Back</button>
+      </div>
+    </div>
+
+    <!-- ======================== CONTROLS HELP ======================== -->
+    <div id="help-overlay" class="overlay hidden">
+      <div class="card">
+        <h2>Controls &amp; Gameplay</h2>
+        <ul class="help-list">
+          <li><strong>Stage A (JCB Digging):</strong> Use <em>Swing</em>, <em>In/Out</em>, <em>Dig</em> &amp; <em>Dump</em> — or press <strong>E</strong> / <strong>LOAD</strong> for an easy auto-scoop cycle. Fill the trolley to 100%!</li>
+          <li><strong>Stage B (Driving):</strong> <strong>W / ↑</strong> Accelerate &bull; <strong>S / ↓</strong> Brake / Reverse &bull; <strong>A / D</strong> or <strong>← / →</strong> Steer &bull; <strong>Space</strong> Handbrake &bull; <strong>H</strong> Horn.</li>
+          <li><strong>Stage C (Traffic Signals):</strong> Stop at <strong>RED</strong> lines (+50 pts), slow on <strong>YELLOW</strong>, move on <strong>GREEN</strong>. Crossing red deducts -100 pts.</li>
+          <li><strong>Stage D (Convoy):</strong> NPC tractors with loaded/empty trolleys follow the same route and obey signals.</li>
+          <li><strong>Stage E (Unloading):</strong> Drive or reverse into the glowing target bay, stop, and tap <strong>UNLOAD (E)</strong>. Reversing into the bay grants a +100 pt bonus!</li>
+          <li><strong>Shortcuts:</strong> <strong>C</strong> Camera mode &bull; <strong>M</strong> Mute &bull; <strong>P / Esc</strong> Pause &bull; <strong>R</strong> Restart level.</li>
+        </ul>
+        <button type="button" id="btn-help-back" class="btn btn-primary">Got It</button>
+      </div>
+    </div>
+
+    <!-- ======================== SETTINGS ======================== -->
+    <div id="settings-overlay" class="overlay hidden">
+      <div class="card">
+        <h2>Settings</h2>
+        <div class="btn-stack" style="margin: 12px 0;">
+          <button type="button" id="btn-toggle-sound" class="btn">Sound: ON</button>
+          <button type="button" id="btn-toggle-steer" class="btn">Steering: Buttons</button>
+          <button type="button" id="btn-toggle-cam" class="btn">Camera: FOLLOW</button>
+          <button type="button" id="btn-toggle-guide" class="btn">Route Guide: ON</button>
+          <button type="button" id="btn-toggle-minimap" class="btn">Mini-Map: ON</button>
+          <button type="button" id="btn-reset-progress" class="btn btn-danger">Reset Progress</button>
+        </div>
+        <button type="button" id="btn-settings-back" class="btn btn-primary">Done</button>
+      </div>
+    </div>
+
+    <!-- ======================== PAUSE ======================== -->
+    <div id="pause-overlay" class="overlay hidden">
+      <div class="card">
+        <h2>Paused</h2>
+        <div class="btn-stack" style="margin-top: 12px;">
+          <button type="button" id="btn-resume" class="btn btn-primary">▶ Resume</button>
+          <button type="button" id="btn-pause-restart" class="btn">↻ Restart Level</button>
+          <button type="button" id="btn-pause-levels" class="btn">Levels (1–50)</button>
+          <button type="button" id="btn-pause-menu" class="btn">Main Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================== LEVEL COMPLETE ======================== -->
+    <div id="complete-overlay" class="overlay hidden">
+      <div class="card">
+        <span class="kicker">Delivery Complete</span>
+        <h2 id="complete-title">Level 1 Complete!</h2>
+        <div id="complete-stars" class="stars-big">★★★</div>
+        <div class="stats-grid">
+          <div class="stat-box"><div class="k">Deliveries</div><div class="v" id="complete-deliveries">1 / 1</div></div>
+          <div class="stat-box"><div class="k">Score</div><div class="v" id="complete-score">375</div></div>
+          <div class="stat-box"><div class="k">Time</div><div class="v" id="complete-time">00:45</div></div>
+          <div class="stat-box"><div class="k">Violations</div><div class="v" id="complete-violations">0</div></div>
+        </div>
+        <div class="btn-row">
+          <button type="button" id="btn-next-level" class="btn btn-green">Next Level →</button>
+          <button type="button" id="btn-replay-level" class="btn">Replay</button>
+          <button type="button" id="btn-complete-menu" class="btn">Menu</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="../shared/common.js"></script>
+  <script src="../shared/storage-manager.js"></script>
+  <script src="../shared/accessibility.js"></script>
+  <script src="./js/levels.js"></script>
+  <script src="./js/storage.js"></script>
+  <script src="./js/physics.js"></script>
+  <script src="./js/traffic.js"></script>
+  <script src="./js/convoy.js"></script>
+  <script src="./js/audio.js"></script>
+  <script src="./js/renderer.js"></script>
+  <script src="./js/game.js"></script>
+</body>
+</html>

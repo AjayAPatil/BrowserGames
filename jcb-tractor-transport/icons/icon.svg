@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" role="img" aria-label="JCB Tractor Transport icon">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e0f2fe"/>
+      <stop offset="68%" stop-color="#f5e6c8"/>
+      <stop offset="100%" stop-color="#8b7355"/>
+    </linearGradient>
+    <linearGradient id="soil" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#b47b47"/>
+      <stop offset="100%" stop-color="#6b4222"/>
+    </linearGradient>
+  </defs>
+  <rect width="192" height="192" rx="34" fill="url(#bg)"/>
+  <rect x="6" y="6" width="180" height="180" rx="28" fill="none" stroke="#1d2b53" stroke-width="6"/>
+  <!-- Road strip -->
+  <rect x="8" y="138" width="176" height="44" rx="14" fill="#475569"/>
+  <line x1="20" y1="160" x2="172" y2="160" stroke="#facc15" stroke-width="4" stroke-dasharray="16 14"/>
+  <!-- JCB boom silhouette -->
+  <path d="M40 94 L66 44 L102 60 L110 82" fill="none" stroke="#eab308" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M40 94 L66 44 L102 60" fill="none" stroke="#1d2b53" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M104 82 L120 82 L122 96 L104 94 Z" fill="#334155" stroke="#1d2b53" stroke-width="2.5"/>
+  <!-- Trolley with soil -->
+  <path d="M22 108 Q48 80 74 108 Z" fill="url(#soil)" stroke="#1d2b53" stroke-width="2.5"/>
+  <rect x="18" y="106" width="60" height="26" rx="4" fill="#0284c7" stroke="#1d2b53" stroke-width="3"/>
+  <circle cx="34" cy="136" r="10" fill="#1e293b" stroke="#94a3b8" stroke-width="3"/>
+  <circle cx="62" cy="136" r="10" fill="#1e293b" stroke="#94a3b8" stroke-width="3"/>
+  <!-- Articulated hitch bar -->
+  <line x1="78" y1="124" x2="104" y2="124" stroke="#1d2b53" stroke-width="5"/>
+  <circle cx="91" cy="124" r="3.5" fill="#facc15"/>
+  <!-- Tractor -->
+  <rect x="102" y="96" width="34" height="32" rx="5" fill="#fffbeb" stroke="#1d2b53" stroke-width="3"/>
+  <rect x="108" y="102" width="22" height="14" rx="2" fill="#7dd3fc" stroke="#1d2b53" stroke-width="2"/>
+  <rect x="128" y="104" width="40" height="24" rx="6" fill="#e11d48" stroke="#1d2b53" stroke-width="3"/>
+  <rect x="150" y="90" width="5" height="16" rx="2" fill="#334155"/>
+  <circle cx="116" cy="130" r="16" fill="#18181b" stroke="#facc15" stroke-width="3"/>
+  <circle cx="116" cy="130" r="6" fill="#facc15"/>
+  <circle cx="158" cy="135" r="10" fill="#18181b" stroke="#e2e8f0" stroke-width="2.5"/>
+  <!-- Traffic signal mini icon -->
+  <rect x="156" y="22" width="18" height="44" rx="5" fill="#111827" stroke="#f8fafc" stroke-width="2"/>
+  <circle cx="165" cy="33" r="4.5" fill="#ef4444"/>
+  <circle cx="165" cy="44" r="4.5" fill="#facc15"/>
+  <circle cx="165" cy="55" r="4.5" fill="#22c55e"/>
+</svg>

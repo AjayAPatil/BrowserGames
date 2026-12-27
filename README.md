@@ -21,6 +21,7 @@ Zero-dependency graph-paper browser games you can play directly in the browser o
 | **Connect Four** | `./connect-four/` | Strategy | Desktop • Android Mobile • Offline PWA | [Play Connect Four](https://ajayapatil.github.io/BrowserGames/connect-four/) |
 | **Jigsaw Puzzle** | `./JigsawPuzzle/` | Puzzle | Desktop • Android Mobile • Offline PWA | [Play Jigsaw Puzzle](https://ajayapatil.github.io/BrowserGames/JigsawPuzzle/) |
 | **Connect Pipe** | `./connect-pipe/` | Puzzle | Desktop • Android Mobile • Offline PWA | [Play Connect Pipe](https://ajayapatil.github.io/BrowserGames/connect-pipe/) |
+| **JCB Tractor Transport** | `./jcb-tractor-transport/` | Driving | Desktop • Mobile • Offline PWA | [Play JCB Tractor Transport](https://ajayapatil.github.io/BrowserGames/jcb-tractor-transport/) |
 
 ### Homepage Features
 - Search games by name, skill, or controls.
@@ -57,6 +58,7 @@ BrowserGames/
 ├── connect-four/               # 7×6 Connect Four with 100-level campaign, local AI & 2-player mode
 ├── JigsawPuzzle/               # Relaxing Jigsaw Puzzle (50 offline images, uploads, AI adapter, 7 difficulties)
 ├── connect-pipe/               # 50-level plumbing puzzle game (home, factory, farm, animal farm)
+├── jcb-tractor-transport/      # 50-level JCB digging, articulated tractor, traffic & convoy sim
 ├── tests/                      # Dev-only Playwright tests & static test server
 │   ├── serve.js                # Serves "/" and "/BrowserGames/" subpath
 │   └── browser-games.spec.js   # Desktop, mobile, corruption, gameplay & offline specs
@@ -85,10 +87,11 @@ BrowserGames/
 - **Connect Four (`./connect-four/`):** Relaxing 7×6 Connect Four board game with a **100-level campaign** (gradual 10-band progression from *Very Easy* to *Smart*), standalone **Play Against Computer** mode (**Easy**, **Normal**, **Smart** local JS alpha-beta minimax AI), **Two Players** pass-and-play mode, smooth disc drop animations, 4-direction win detection with pulsing highlight, confetti celebrations, gentle Web Audio SFX, and offline PWA support.
 - **Jigsaw Puzzle (`./JigsawPuzzle/`):** Relaxing graph-paper Jigsaw Puzzle featuring **50 bundled offline WebP artworks** across 7 categories (Nature, Animals, Vehicles, Flowers, Buildings, Cartoon, Space & Fantasy), **custom image uploads** (JPG/JPEG/PNG/WebP with crop, zoom, rotate & IndexedDB persistence), an **optional AI image-generation adapter** (no hardcoded keys; clear unavailable fallback), **7 difficulty levels** (4, 9, 16, 25, 36, 64, 100 pieces), interlocking Bézier piece shapes, optional Rotate Pieces challenge mode, Undo, Hints, Reference preview, **Relax / Challenge / Daily Puzzle** modes, auto-saved progress, Web Audio SFX with volume control, and offline PWA support.
 - **Connect Pipe (`./connect-pipe/`):** Relaxing **50-level plumbing connection puzzle game** across 5 environments (**Home Plumbing**, **Advanced Home**, **Factory Plumbing**, **Farm Irrigation**, **Animal Farm & Advanced Systems**). Includes 23 plumbing components (cold/hot/drain/short/long/adjustable/flex pipes, 90° & 45° elbows, T-joints, cross-joints with **Crossover Bridge Mode**, connectors, reducers, caps, valves, stopcocks, pumps, filters, meters, pressure regulators, splitters, and geysers), pipe cutting, wave-based **START WATER FLOW** simulation with leak & mismatch detection, undo/redo, unlimited hints, and full desktop/mobile/offline PWA support.
+- **JCB Tractor Transport (`./jcb-tractor-transport/`):** **50-level articulated tractor & JCB excavator transport simulation** (Level `N` requires `N` full trolley deliveries) across 8 environments (Village, Agri Fields, Construction, Industrial, Highway, Small Town, Hilly, Farm-to-Construction) with Clear Day / Golden Evening / Cloudy Sky variations. Features interactive JCB digging & soil loading, single-hitch articulated tractor-trolley physics with reverse articulation, dynamic bidirectional & cross-street traffic (cars, bikes, buses, trucks, auto-rickshaws, tractors, pedestrians) with live countdown traffic lights and red-signal violation detection, 1–5 route-following NPC convoy tractors, hydraulic tipping unloading, procedural Web Audio SFX, 3 camera modes, mini-map, desktop & mobile touch controls, and offline PWA support.
 
 ## How PWA & Offline Caching Work
 
-1. Both the **root hub** and **each individual game** have their own `manifest.webmanifest`, bespoke icons, `service-worker.js`, and unique cache prefix (`graph-paper-games-`, `gpg-snake-`, `graph-paper-kids-academy-`, `gpg-memory-match-`, `gpg-paper-plane-`, `gpg-dots-boxes-`, `gpg-vehicle-parking-`, `gpg-tractor-trolley-`, `gpg-solitaire-`, `gpg-racing-`, `gpg-fruit-slice-`, `gpg-connect-four-`, `gpg-jigsaw-puzzle-`, `gpg-connect-pipe-`).
+1. Both the **root hub** and **each individual game** have their own `manifest.webmanifest`, bespoke icons, `service-worker.js`, and unique cache prefix (`graph-paper-games-`, `gpg-snake-`, `graph-paper-kids-academy-`, `gpg-memory-match-`, `gpg-paper-plane-`, `gpg-dots-boxes-`, `gpg-vehicle-parking-`, `gpg-tractor-trolley-`, `gpg-solitaire-`, `gpg-racing-`, `gpg-fruit-slice-`, `gpg-connect-four-`, `gpg-jigsaw-puzzle-`, `gpg-connect-pipe-`, `gpg-jcb-transport-`).
 2. **Essential vs. Optional Assets:** Each service worker separates `ESSENTIAL_ASSETS` from `OPTIONAL_ASSETS`. If any essential asset fails to fetch/cache during `install`, installation fails and logs the error loudly instead of silently caching a broken app.
 3. **Cache Update Strategy:**
    - **Navigations (`.html`) and code/style/manifest files (`.js`, `.css`, `.webmanifest`):** Network-first with cache fallback when offline, preventing stale HTML/JS mismatches after deployments.

@@ -599,7 +599,7 @@
         <button type="button" class="cat-pill" data-cat="educational" aria-pressed="false">Educational</button>
         <button type="button" class="cat-pill" data-cat="driving" aria-pressed="false">Driving</button>
       </div>
-      <p id="results-count" class="results-count" role="status" aria-live="polite">Showing 13 of 13 games</p>
+      <p id="results-count" class="results-count" role="status" aria-live="polite">Showing 15 of 15 games</p>
     </section>
 
     <section id="games-grid" class="games-grid" aria-label="Available games">
@@ -882,6 +882,26 @@
         </ul>
         <a class="btn play-btn" href="./connect-pipe/index.html" data-play-game="connect-pipe" aria-labelledby="play-connect-pipe game-connect-pipe"><span id="play-connect-pipe">Play</span></a>
       </article>
+
+      <article class="game-card" data-game-id="jcb-tractor-transport" data-category="driving" data-search="jcb tractor transport excavator digging trolley trailer articulated soil loading unloading traffic signal convoy 50 levels village highway construction driving reverse wasd arrows touch">
+        <div class="binder-holes" aria-hidden="true"><span></span><span></span></div>
+        <div class="game-head">
+          <img class="game-icon" src="./jcb-tractor-transport/icons/icon-192.png" alt="" width="44" height="44" loading="lazy">
+          <div class="game-title-wrap">
+            <h2 class="game-title" id="game-jcb-tractor-transport">JCB Tractor Transport</h2>
+            <div class="badge-row">
+              <span class="badge badge-cat">Driving</span>
+              <span class="badge">50 Levels</span>
+            </div>
+          </div>
+        </div>
+        <p class="game-desc">Dig soil with a JCB excavator, haul loaded articulated trolleys through live traffic signals and NPC tractor convoys, and unload across 50 progressive levels.</p>
+        <ul class="game-meta">
+          <li><strong>Platforms:</strong> Desktop &bull; Mobile &bull; Offline PWA</li>
+          <li><strong>Controls:</strong> WASD/Arrows, Space brake, E load/unload, touch buttons &amp; wheel</li>
+        </ul>
+        <a class="btn play-btn" href="./jcb-tractor-transport/index.html" data-play-game="jcb-tractor-transport" aria-labelledby="play-jcb-tractor-transport game-jcb-tractor-transport"><span id="play-jcb-tractor-transport">Play</span></a>
+      </article>
     </section>
 
     <section id="empty-state" class="empty-state notebook-sheet" hidden>
@@ -914,7 +934,8 @@
         "fruit-slice": { title: "Fruit Slice", href: "./Fruit-Slice/index.html", icon: "./Fruit-Slice/icons/icon-192.png" },
         "connect-four": { title: "Connect Four", href: "./connect-four/index.html", icon: "./connect-four/icons/icon-192.png" },
         "jigsaw-puzzle": { title: "Jigsaw Puzzle", href: "./JigsawPuzzle/index.html", icon: "./JigsawPuzzle/icons/icon-192.png" },
-        "connect-pipe": { title: "Connect Pipe", href: "./connect-pipe/index.html", icon: "./connect-pipe/icons/icon-192.png" }
+        "connect-pipe": { title: "Connect Pipe", href: "./connect-pipe/index.html", icon: "./connect-pipe/icons/icon-192.png" },
+        "jcb-tractor-transport": { title: "JCB Tractor Transport", href: "./jcb-tractor-transport/index.html", icon: "./jcb-tractor-transport/icons/icon-192.png" }
       };
 
       const isStandalone = window.GPG && window.GPG.isStandalone
