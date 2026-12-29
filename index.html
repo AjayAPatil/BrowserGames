@@ -599,7 +599,7 @@
         <button type="button" class="cat-pill" data-cat="educational" aria-pressed="false">Educational</button>
         <button type="button" class="cat-pill" data-cat="driving" aria-pressed="false">Driving</button>
       </div>
-      <p id="results-count" class="results-count" role="status" aria-live="polite">Showing 16 of 16 games</p>
+      <p id="results-count" class="results-count" role="status" aria-live="polite">Showing 17 of 17 games</p>
     </section>
 
     <section id="games-grid" class="games-grid" aria-label="Available games">
@@ -922,6 +922,26 @@
         </ul>
         <a class="btn play-btn" href="./balloon-rise/index.html" data-play-game="balloon-rise" aria-labelledby="play-balloon-rise game-balloon-rise"><span id="play-balloon-rise">Play</span></a>
       </article>
+
+      <article class="game-card" data-game-id="bridge-constructor" data-category="puzzle" data-search="bridge constructor engineering physics truss cable concrete steel wood rope suspension canyon river 50 levels endless blueprint puzzle strategy touch mouse keyboard">
+        <div class="binder-holes" aria-hidden="true"><span></span><span></span></div>
+        <div class="game-head">
+          <img class="game-icon" src="./BridgeConstructor/icons/icon-192.png" alt="" width="44" height="44" loading="lazy">
+          <div class="game-title-wrap">
+            <h2 class="game-title" id="game-bridge-constructor">Bridge Constructor</h2>
+            <div class="badge-row">
+              <span class="badge badge-cat">Puzzle</span>
+              <span class="badge">50 Levels</span>
+            </div>
+          </div>
+        </div>
+        <p class="game-desc">Engineer graph-paper truss, pier, and suspension bridges across 50 campaign levels &amp; Endless Mode with real 2D physics, stress analysis, and 8 vehicle types.</p>
+        <ul class="game-meta">
+          <li><strong>Platforms:</strong> Desktop &bull; Mobile &bull; Offline PWA</li>
+          <li><strong>Controls:</strong> Drag/tap nodes, pinch zoom, right-click delete, Ctrl+Z/Y</li>
+        </ul>
+        <a class="btn play-btn" href="./BridgeConstructor/index.html" data-play-game="bridge-constructor" aria-labelledby="play-bridge-constructor game-bridge-constructor"><span id="play-bridge-constructor">Play</span></a>
+      </article>
     </section>
 
     <section id="empty-state" class="empty-state notebook-sheet" hidden>
@@ -956,7 +976,8 @@
         "jigsaw-puzzle": { title: "Jigsaw Puzzle", href: "./JigsawPuzzle/index.html", icon: "./JigsawPuzzle/icons/icon-192.png" },
         "connect-pipe": { title: "Connect Pipe", href: "./connect-pipe/index.html", icon: "./connect-pipe/icons/icon-192.png" },
         "jcb-tractor-transport": { title: "JCB Tractor Transport", href: "./jcb-tractor-transport/index.html", icon: "./jcb-tractor-transport/icons/icon-192.png" },
-        "balloon-rise": { title: "Balloon Rise", href: "./balloon-rise/index.html", icon: "./balloon-rise/icons/icon-192.png" }
+        "balloon-rise": { title: "Balloon Rise", href: "./balloon-rise/index.html", icon: "./balloon-rise/icons/icon-192.png" },
+        "bridge-constructor": { title: "Bridge Constructor", href: "./BridgeConstructor/index.html", icon: "./BridgeConstructor/icons/icon-192.png" }
       };
 
       const isStandalone = window.GPG && window.GPG.isStandalone

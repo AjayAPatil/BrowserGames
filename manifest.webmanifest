@@ -110,6 +110,12 @@
       "short_name": "Balloon Rise",
       "url": "./balloon-rise/index.html",
       "icons": [{ "src": "./balloon-rise/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Bridge Constructor",
+      "short_name": "Bridge",
+      "url": "./BridgeConstructor/index.html",
+      "icons": [{ "src": "./BridgeConstructor/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }

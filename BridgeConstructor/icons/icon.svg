@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" role="img" aria-label="Bridge Constructor icon">
+  <rect width="192" height="192" rx="36" fill="#f4f8fc"/>
+  <!-- Graph paper grid -->
+  <g stroke="#d9e7f3" stroke-width="2">
+    <path d="M32 0v192M64 0v192M96 0v192M128 0v192M160 0v192"/>
+    <path d="M0 32h192M0 64h192M0 96h192M0 128h192M0 160h192"/>
+  </g>
+  <rect x="6" y="6" width="180" height="180" rx="30" fill="none" stroke="#1d2b53" stroke-width="6"/>
+  <!-- Water -->
+  <path d="M24 148 Q48 140 72 148 T120 148 T168 148 L184 152 L184 176 Q184 186 174 186 L18 186 Q8 186 8 176 L8 152 Z" fill="#38bdf8" opacity="0.65"/>
+  <!-- River banks -->
+  <path d="M8 108 L40 108 L54 186 L18 186 Q8 186 8 176 Z" fill="#8b7355" stroke="#1d2b53" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M184 108 L152 108 L138 186 L174 186 Q184 186 184 176 Z" fill="#8b7355" stroke="#1d2b53" stroke-width="4" stroke-linejoin="round"/>
+  <!-- Steel truss -->
+  <g stroke="#1d2b53" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <polyline points="38,108 66,64 126,64 154,108"/>
+    <line x1="66" y1="64" x2="66" y2="108"/>
+    <line x1="96" y1="108" x2="96" y2="64"/>
+    <line x1="126" y1="64" x2="126" y2="108"/>
+    <line x1="66" y1="64" x2="96" y2="108"/>
+    <line x1="96" y1="108" x2="126" y2="64"/>
+  </g>
+  <!-- Highlight trusses -->
+  <g stroke="#c8431e" stroke-width="3" stroke-linecap="round" fill="none">
+    <line x1="38" y1="108" x2="66" y2="64"/>
+    <line x1="66" y1="64" x2="126" y2="64"/>
+    <line x1="126" y1="64" x2="154" y2="108"/>
+  </g>
+  <!-- Road deck -->
+  <line x1="22" y1="108" x2="170" y2="108" stroke="#334155" stroke-width="10" stroke-linecap="round"/>
+  <line x1="22" y1="108" x2="170" y2="108" stroke="#facc15" stroke-width="2" stroke-dasharray="8 8"/>
+  <!-- Small car -->
+  <g transform="translate(80,82)">
+    <rect x="0" y="9" width="32" height="12" rx="4" fill="#2368c9" stroke="#1d2b53" stroke-width="3"/>
+    <path d="M7 9 L11 1 L22 1 L26 9 Z" fill="#bae6fd" stroke="#1d2b53" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="8" cy="21" r="4.5" fill="#0f172a" stroke="#cbd5e1" stroke-width="1.5"/>
+    <circle cx="24" cy="21" r="4.5" fill="#0f172a" stroke="#cbd5e1" stroke-width="1.5"/>
+  </g>
+  <!-- Gusset nodes -->
+  <g fill="#ffffff" stroke="#1d2b53" stroke-width="3">
+    <circle cx="38" cy="108" r="6"/>
+    <circle cx="154" cy="108" r="6"/>
+    <circle cx="66" cy="64" r="5"/>
+    <circle cx="96" cy="64" r="5"/>
+    <circle cx="126" cy="64" r="5"/>
+  </g>
+</svg>

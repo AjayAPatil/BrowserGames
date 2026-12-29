@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="description" content="Bridge Constructor — Engineer graph-paper bridges across 50 progressive levels and Endless Mode with real 2D truss physics. Zero-dependency offline PWA.">
+  <meta name="application-name" content="Bridge Constructor">
+  <meta name="theme-color" content="#1d2b53">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Bridge Constructor">
+  <title>Bridge Constructor</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon-180.png">
+  <link rel="stylesheet" href="../shared/common.css">
+  <link rel="stylesheet" href="./css/bridge.css">
+  <link rel="stylesheet" href="./css/bridge-responsive.css">
+</head>
+<body class="gpg-screen-fixed">
+  <div id="app" class="app-shell">
+
+    <!-- ======================== MAIN MENU SCREEN ======================== -->
+    <section id="screen-menu" class="screen screen-menu active" aria-labelledby="menu-title">
+      <div class="menu-sheet">
+        <div class="binder-holes" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="menu-top">
+          <a href="../index.html" class="chip-link" aria-label="Back to BrowserGames">← Games</a>
+          <span class="kicker">Engineering Blueprint</span>
+        </div>
+
+        <div class="hero-block">
+          <div class="hero-emblem" aria-hidden="true">
+            <img src="./icons/icon.svg" alt="" width="64" height="64">
+          </div>
+          <h1 id="menu-title">Bridge Constructor</h1>
+          <p class="hero-sub">Design truss, pier, and suspension bridges on graph paper. Balance strength, stress, and Construction Credits across 50 levels &amp; Endless Mode.</p>
+        </div>
+
+        <div class="menu-stats">
+          <div class="stat-pill"><small>Campaign</small><strong id="menu-completed">0/50</strong></div>
+          <div class="stat-pill"><small>Stars</small><strong id="menu-stars">0/150</strong></div>
+          <div class="stat-pill"><small>Endless Best</small><strong id="menu-endless-best">New</strong></div>
+        </div>
+
+        <div class="menu-actions">
+          <button type="button" id="btn-play-campaign" class="btn btn-primary btn-lg">▶ Play Campaign</button>
+          <button type="button" id="btn-endless" class="btn btn-accent btn-lg">∞ Endless Mode</button>
+          <button type="button" id="btn-levels" class="btn btn-secondary">🗺 Level Selection (50)</button>
+        </div>
+
+        <div class="menu-sub-actions">
+          <button type="button" id="btn-help" class="btn btn-ghost">? How to Play</button>
+          <button type="button" id="btn-settings" class="btn btn-ghost">⚙ Settings</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================== LEVEL SELECTION ======================== -->
+    <section id="screen-levels" class="screen screen-levels" aria-labelledby="levels-title">
+      <header class="sub-header">
+        <button type="button" id="levels-back" class="btn btn-secondary btn-sm">← Menu</button>
+        <div class="sub-title-wrap">
+          <h2 id="levels-title">Campaign Levels</h2>
+          <p id="levels-summary" class="levels-summary">0/50 Done • ⭐ 0/150</p>
+        </div>
+        <div class="spacer"></div>
+      </header>
+
+      <nav class="tier-tabs" role="tablist" aria-label="Filter difficulty">
+        <button type="button" class="tier-tab" data-tier="all" aria-pressed="true">All (50)</button>
+        <button type="button" class="tier-tab" data-tier="beginner" aria-pressed="false">1–10 Beginner</button>
+        <button type="button" class="tier-tab" data-tier="easy" aria-pressed="false">11–20 Easy</button>
+        <button type="button" class="tier-tab" data-tier="intermediate" aria-pressed="false">21–30 Interm.</button>
+        <button type="button" class="tier-tab" data-tier="advanced" aria-pressed="false">31–40 Adv.</button>
+        <button type="button" class="tier-tab" data-tier="expert" aria-pressed="false">41–50 Expert</button>
+      </nav>
+
+      <div id="levels-grid" class="levels-grid gpg-scrollable"></div>
+    </section>
+
+    <!-- ======================== CONSTRUCTION / SIM SCREEN ======================== -->
+    <section id="screen-play" class="screen screen-play" aria-label="Bridge construction workspace">
+      <!-- Top Toolbar -->
+      <header class="top-toolbar">
+        <div class="tb-left">
+          <button type="button" id="btn-play-back" class="tb-btn" aria-label="Back">←</button>
+          <div class="lv-heading">
+            <span id="hud-level-title" class="lv-name">LV 1</span>
+            <span id="hud-tier-badge" class="tier-badge">Beginner</span>
+          </div>
+        </div>
+
+        <div class="tb-budget" aria-label="Construction budget">
+          <div class="budget-chip">
+            <small>Budget</small>
+            <strong id="hud-budget-total">0 Cr</strong>
+          </div>
+          <div class="budget-chip">
+            <small>Spent</small>
+            <strong id="hud-budget-spent">0 Cr</strong>
+          </div>
+          <div class="budget-chip budget-left">
+            <small>Left</small>
+            <strong id="hud-budget-left">0 Cr</strong>
+          </div>
+        </div>
+
+        <div class="tb-right">
+          <span id="hud-vehicles" class="veh-pill" title="Vehicles">🚗 1</span>
+          <button type="button" id="btn-toggle-hint" class="tb-btn" aria-pressed="false" title="Toggle Blueprint Hint" aria-label="Toggle blueprint hint">💡</button>
+          <button type="button" id="btn-hud-sound" class="tb-btn" title="Toggle Sound" aria-label="Mute sound">🔊</button>
+          <button type="button" id="btn-hud-help" class="tb-btn" title="How to Play" aria-label="How to play">?</button>
+        </div>
+      </header>
+
+      <!-- Canvas Area -->
+      <div class="canvas-stage">
+        <canvas id="bridge-canvas" aria-label="Bridge construction canvas"></canvas>
+
+        <div id="objective-pill" class="objective-pill">Build a bridge to transport the vehicle across.</div>
+        <div id="bc-toast" class="bc-toast" role="status" aria-live="polite" hidden></div>
+
+        <aside id="beam-inspector" class="beam-inspector" hidden>
+          <div class="inspector-head">
+            <span>Inspector</span>
+            <button type="button" id="inspector-close" class="ins-close" aria-label="Close inspector">×</button>
+          </div>
+          <div id="inspector-body" class="inspector-body"></div>
+        </aside>
+
+        <div class="zoom-controls" aria-label="Zoom controls">
+          <button type="button" id="btn-zoom-in" class="zoom-btn" aria-label="Zoom in">+</button>
+          <button type="button" id="btn-zoom-out" class="zoom-btn" aria-label="Zoom out">−</button>
+          <button type="button" id="btn-zoom-fit" class="zoom-btn" aria-label="Fit bridge to screen" title="Fit to view">⌖</button>
+        </div>
+
+        <div class="stress-legend" aria-hidden="true">
+          <span class="leg safe">Safe</span>
+          <span class="leg high">High</span>
+          <span class="leg crit">Critical</span>
+          <span class="leg fail">Fail</span>
+        </div>
+      </div>
+
+      <!-- Bottom Construction Toolbar -->
+      <footer id="build-toolbar" class="bottom-toolbar">
+        <div class="materials-scroll" role="group" aria-label="Construction materials">
+          <button type="button" class="mat-btn" data-material="road" aria-pressed="true">
+            <span class="mat-swatch sw-road"></span>
+            <span class="mat-name">Road</span>
+            <span class="mat-cap">100</span>
+          </button>
+          <button type="button" class="mat-btn" data-material="wood" aria-pressed="false">
+            <span class="mat-swatch sw-wood"></span>
+            <span class="mat-name">Wood</span>
+            <span class="mat-cap">60</span>
+          </button>
+          <button type="button" class="mat-btn" data-material="steel" aria-pressed="false">
+            <span class="mat-swatch sw-steel"></span>
+            <span class="mat-name">Steel</span>
+            <span class="mat-cap">155</span>
+          </button>
+          <button type="button" class="mat-btn" data-material="cable" aria-pressed="false">
+            <span class="mat-swatch sw-cable"></span>
+            <span class="mat-name">Cable</span>
+            <span class="mat-cap">105</span>
+          </button>
+          <button type="button" class="mat-btn" data-material="concrete" aria-pressed="false">
+            <span class="mat-swatch sw-concrete"></span>
+            <span class="mat-name">Concrete</span>
+            <span class="mat-cap">200</span>
+          </button>
+          <button type="button" class="mat-btn" data-material="rope" aria-pressed="false">
+            <span class="mat-swatch sw-rope"></span>
+            <span class="mat-name">Rope</span>
+            <span class="mat-cap">38</span>
+          </button>
+        </div>
+
+        <div class="tools-row">
+          <div class="tool-group" role="group" aria-label="Tools">
+            <button type="button" id="tool-build" class="act-btn" aria-pressed="true" title="Build / Connect">✏</button>
+            <button type="button" id="tool-move" class="act-btn" aria-pressed="false" title="Select / Move">✥</button>
+            <button type="button" id="tool-delete" class="act-btn" aria-pressed="false" title="Delete">🗑</button>
+            <button type="button" id="tool-pan" class="act-btn" aria-pressed="false" title="Pan Camera">✋</button>
+          </div>
+
+          <div class="tool-group" role="group" aria-label="History">
+            <button type="button" id="btn-undo" class="act-btn" disabled title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
+            <button type="button" id="btn-redo" class="act-btn" disabled title="Redo (Ctrl+Y)" aria-label="Redo">↷</button>
+            <button type="button" id="btn-clear" class="act-btn" title="Clear Bridge" aria-label="Clear bridge">✕</button>
+            <button type="button" id="btn-restart-level" class="act-btn" title="Restart Level" aria-label="Restart level">↻</button>
+          </div>
+
+          <button type="button" id="btn-test-bridge" class="btn-test">▶ TEST BRIDGE</button>
+        </div>
+      </footer>
+
+      <!-- Bottom Simulation Toolbar -->
+      <footer id="sim-toolbar" class="bottom-toolbar sim-toolbar" hidden>
+        <div class="sim-progress-wrap">
+          <span id="sim-status-tag" class="sim-status running">Testing…</span>
+          <div class="sim-progress-bar">
+            <div id="sim-progress-fill" class="sim-progress-fill"></div>
+          </div>
+          <span id="sim-progress-text" class="sim-progress-text">0/1 • 0%</span>
+        </div>
+
+        <div class="sim-controls-row">
+          <div class="tool-group">
+            <button type="button" id="btn-sim-play-pause" class="btn btn-secondary btn-sm">⏸ Pause</button>
+            <button type="button" id="btn-sim-restart" class="btn btn-secondary btn-sm">↻ Replay</button>
+          </div>
+
+          <div class="speed-group" role="group" aria-label="Simulation speed">
+            <button type="button" class="speed-btn" data-speed="1" aria-pressed="true">1x</button>
+            <button type="button" class="speed-btn" data-speed="2" aria-pressed="false">2x</button>
+            <button type="button" class="speed-btn" data-speed="3" aria-pressed="false">3x</button>
+          </div>
+
+          <button type="button" id="btn-sim-edit" class="btn btn-primary btn-sm">✏ Edit Bridge</button>
+        </div>
+      </footer>
+    </section>
+
+    <!-- ======================== RESULT MODAL ======================== -->
+    <div id="modal-result" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="result-title" hidden>
+      <div class="modal-sheet">
+        <h2 id="result-title">Bridge Passed!</h2>
+        <p id="result-subtitle" class="modal-sub">Level completed.</p>
+        <div id="result-stars" class="result-stars earned">★ ★ ★</div>
+        <div id="result-stats" class="result-stats"></div>
+        <div class="modal-actions">
+          <button type="button" id="btn-result-next" class="btn btn-primary">Next Level →</button>
+          <button type="button" id="btn-result-retry" class="btn btn-primary" hidden>↻ Retry Test</button>
+          <button type="button" id="btn-result-edit" class="btn btn-secondary">Back to Edit</button>
+          <button type="button" id="btn-result-levels" class="btn btn-ghost">Levels</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================== HELP MODAL ======================== -->
+    <div id="modal-help" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="help-title" hidden>
+      <div class="modal-sheet modal-wide">
+        <div class="modal-head">
+          <h2 id="help-title">How to Play</h2>
+          <button type="button" id="btn-help-close" class="btn btn-ghost btn-sm" aria-label="Close help">✕</button>
+        </div>
+        <div class="help-content gpg-scrollable">
+          <h3>Goal</h3>
+          <p>Connect the blue <strong>START</strong> road endpoint to the green <strong>FINISH</strong> endpoint with <strong>Road</strong> segments, and reinforce it with supports so vehicles cross safely within budget.</p>
+
+          <h3>Building Controls</h3>
+          <ul>
+            <li><strong>Drag from any node</strong> to another node or empty grid dot to build a beam.</li>
+            <li><strong>Tap node → tap node</strong> also connects segments easily on touchscreens.</li>
+            <li><strong>Reinforce Road:</strong> select <em>Steel</em> or <em>Concrete</em> and draw over an existing Road segment to upgrade its deck strength!</li>
+            <li><strong>Triangles win:</strong> flat road planks bend and collapse — build triangular trusses above or below the road.</li>
+            <li><strong>Hint button (💡):</strong> toggle a dashed blue engineering guide on any level.</li>
+          </ul>
+
+          <h3>Materials</h3>
+          <ul>
+            <li><strong>Road (100 Cr/m):</strong> Drivable timber surface.</li>
+            <li><strong>Wood (60 Cr/m):</strong> Light, affordable truss support.</li>
+            <li><strong>Steel (155 Cr/m):</strong> High tension &amp; compression strength for buses/trucks.</li>
+            <li><strong>Cable (105 Cr/m):</strong> Strong tension-only hanger (goes slack in compression).</li>
+            <li><strong>Concrete (200 Cr/m):</strong> Heavy pier/arch material with massive compression strength.</li>
+            <li><strong>Rope (38 Cr/m):</strong> Low-cost lightweight tension support.</li>
+          </ul>
+
+          <h3>Desktop Shortcuts</h3>
+          <ul>
+            <li><code>Ctrl + Z</code> Undo &nbsp;•&nbsp; <code>Ctrl + Y</code> Redo &nbsp;•&nbsp; <code>Delete</code> Remove selected</li>
+            <li><code>Space</code> Pause/Resume simulation &nbsp;•&nbsp; <code>R</code> Replay &nbsp;•&nbsp; <code>Esc</code> Cancel</li>
+            <li><strong>Right-click:</strong> Quick delete node or segment. <strong>Mouse wheel:</strong> Zoom.</li>
+          </ul>
+
+          <h3>Mobile &amp; Touch</h3>
+          <ul>
+            <li>Two-finger <strong>pinch</strong> to zoom and pan.</li>
+            <li>Tap beams during testing to inspect live axial force (kN) &amp; stress %.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================== SETTINGS MODAL ======================== -->
+    <div id="modal-settings" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settings-title" hidden>
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <h2 id="settings-title">Settings</h2>
+          <button type="button" id="btn-settings-close" class="btn btn-ghost btn-sm" aria-label="Close settings">✕</button>
+        </div>
+        <div class="settings-list">
+          <label class="toggle-row">
+            <span>Sound Effects</span>
+            <input type="checkbox" id="chk-sound" checked>
+          </label>
+          <label class="toggle-row">
+            <span>Show Blueprint Grid</span>
+            <input type="checkbox" id="chk-grid" checked>
+          </label>
+          <label class="toggle-row">
+            <span>Show Stress % Labels</span>
+            <input type="checkbox" id="chk-stress-labels" checked>
+          </label>
+          <label class="toggle-row">
+            <span>Show Blueprint Hint Overlay</span>
+            <input type="checkbox" id="chk-guide-default">
+          </label>
+        </div>
+        <hr class="divider">
+        <button type="button" id="btn-reset-progress" class="btn btn-danger">Reset All Saved Progress</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shared BrowserGames utilities -->
+  <script src="../shared/common.js"></script>
+  <script src="../shared/storage-manager.js"></script>
+  <script src="../shared/accessibility.js"></script>
+
+  <!-- Bridge Constructor modules -->
+  <script src="./js/constants.js"></script>
+  <script src="./js/storage.js"></script>
+  <script src="./js/audio.js"></script>
+  <script src="./js/scoring.js"></script>
+  <script src="./js/structural-analysis.js"></script>
+  <script src="./js/bridge-builder.js"></script>
+  <script src="./js/vehicle-system.js"></script>
+  <script src="./js/physics-engine.js"></script>
+  <script src="./js/level-manager.js"></script>
+  <script src="./js/endless-generator.js"></script>
+  <script src="./js/renderer.js"></script>
+  <script src="./js/construction-tools.js"></script>
+  <script src="./js/game.js"></script>
+</body>
+</html>

@@ -1,0 +1,170 @@
+/* ============================================================================
+   Bridge Constructor — Responsive Mobile & Landscape Adjustments
+   Ensures zero overflow, generous touch targets, and maximum canvas space on
+   Android phones (portrait & landscape), tablets, and desktop screens.
+   ============================================================================ */
+
+@media (max-width: 720px) {
+  .top-toolbar {
+    flex-wrap: wrap;
+    row-gap: 4px;
+    padding-top: calc(4px + env(safe-area-inset-top, 0px));
+    padding-bottom: 4px;
+  }
+
+  .tb-budget {
+    order: 3;
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .budget-chip {
+    flex: 1;
+    padding: 2px 5px;
+  }
+
+  .budget-chip strong {
+    font-size: 0.76rem;
+  }
+
+  .lv-name {
+    max-width: 135px;
+    font-size: 0.82rem;
+  }
+
+  .veh-pill {
+    font-size: 0.72rem;
+    padding: 4px 6px;
+  }
+
+  .materials-scroll {
+    justify-content: flex-start;
+  }
+
+  .mat-btn {
+    padding: 5px 8px;
+    min-height: 38px;
+  }
+
+  .tools-row {
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  .btn-test {
+    padding: 8px 14px;
+    font-size: 0.84rem;
+  }
+
+  .objective-pill {
+    font-size: 0.69rem;
+    max-width: 94%;
+  }
+
+  .stress-legend {
+    font-size: 0.6rem;
+    padding: 2px 5px;
+  }
+}
+
+@media (max-width: 480px) {
+  .menu-sheet {
+    padding: 16px 14px 18px 34px;
+  }
+  .menu-sheet::before { left: 22px; }
+  .binder-holes { left: 5px; }
+  .binder-holes span { width: 11px; height: 11px; }
+
+  .levels-grid {
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  }
+
+  .act-btn {
+    min-width: 34px;
+    height: 34px;
+    padding: 0 5px;
+    font-size: 0.9rem;
+  }
+
+  .tools-row {
+    gap: 4px;
+  }
+
+  .btn-test {
+    width: 100%;
+    min-height: 40px;
+  }
+
+  .beam-inspector {
+    width: 165px;
+    font-size: 0.72rem;
+  }
+
+  .sim-controls-row {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}
+
+/* Compact phone landscape: maximize vertical canvas height */
+@media (max-height: 450px) and (orientation: landscape) {
+  .top-toolbar {
+    padding: 3px calc(8px + env(safe-area-inset-right, 0px)) 3px calc(8px + env(safe-area-inset-left, 0px));
+    flex-wrap: nowrap;
+  }
+  .tb-budget {
+    order: 0;
+    width: auto;
+  }
+  .tb-btn {
+    min-width: 30px;
+    height: 30px;
+    font-size: 0.85rem;
+  }
+  .budget-chip {
+    padding: 2px 6px;
+  }
+  .budget-chip small { font-size: 0.55rem; }
+  .budget-chip strong { font-size: 0.74rem; }
+
+  .bottom-toolbar {
+    flex-direction: row;
+    align-items: center;
+    padding: 4px calc(8px + env(safe-area-inset-right, 0px)) calc(4px + env(safe-area-inset-bottom, 0px)) calc(8px + env(safe-area-inset-left, 0px));
+    gap: 6px;
+  }
+  .materials-scroll {
+    flex: 1 1 auto;
+    min-width: 0;
+    justify-content: flex-start;
+  }
+  .mat-btn {
+    min-height: 34px;
+    padding: 4px 7px;
+  }
+  .mat-cap { display: none; }
+  .tools-row {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+  }
+  .act-btn {
+    min-width: 32px;
+    height: 32px;
+    font-size: 0.85rem;
+  }
+  .btn-test {
+    width: auto;
+    min-height: 34px;
+    padding: 4px 10px;
+    font-size: 0.76rem;
+  }
+  .objective-pill { display: none; }
+  .stress-legend { display: none; }
+  .zoom-btn { width: 30px; height: 30px; font-size: 0.95rem; }
+
+  .sim-toolbar {
+    flex-direction: row;
+    align-items: center;
+  }
+  .sim-progress-wrap { flex: 1; min-width: 0; }
+}
