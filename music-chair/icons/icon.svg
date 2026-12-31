@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" role="img" aria-label="Music Chair icon">
+  <defs>
+    <pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse">
+      <path d="M 16 0 L 0 0 0 16" fill="none" stroke="#d3e3f2" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <!-- Graph paper sheet -->
+  <rect width="192" height="192" rx="34" fill="#f4f8fc"/>
+  <rect width="192" height="192" rx="34" fill="url(#grid)"/>
+  <line x1="28" y1="0" x2="28" y2="192" stroke="#f2b7b2" stroke-width="2.5"/>
+  <rect x="5" y="5" width="182" height="182" rx="29" fill="none" stroke="#1d2b53" stroke-width="6"/>
+
+  <!-- Binder holes -->
+  <circle cx="15" cy="52" r="4.5" fill="#d9e7f3" stroke="#9ab8d4" stroke-width="1.5"/>
+  <circle cx="15" cy="96" r="4.5" fill="#d9e7f3" stroke="#9ab8d4" stroke-width="1.5"/>
+  <circle cx="15" cy="140" r="4.5" fill="#d9e7f3" stroke="#9ab8d4" stroke-width="1.5"/>
+
+  <!-- Vinyl disc behind chair -->
+  <circle cx="104" cy="92" r="56" fill="#1d2b53" stroke="#1d2b53" stroke-width="3"/>
+  <circle cx="104" cy="92" r="44" fill="none" stroke="#3c5178" stroke-width="2" stroke-dasharray="10 6"/>
+  <circle cx="104" cy="92" r="32" fill="none" stroke="#3c5178" stroke-width="1.8" stroke-dasharray="7 5"/>
+  <circle cx="104" cy="92" r="22" fill="#c8431e"/>
+  <circle cx="104" cy="92" r="7" fill="#f4f8fc" stroke="#1d2b53" stroke-width="2"/>
+
+  <!-- Play triangle accent inside label -->
+  <polygon points="101,85 101,99 112,92" fill="#ffffff"/>
+
+  <!-- Stylized musical chair silhouette -->
+  <g stroke="#1d2b53" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" fill="#2368c9">
+    <!-- Backrest -->
+    <rect x="64" y="102" width="12" height="36" rx="4" fill="#2368c9"/>
+    <!-- Seat -->
+    <rect x="64" y="128" width="52" height="11" rx="4" fill="#3b82f6"/>
+    <!-- Legs -->
+    <line x1="70" y1="139" x2="66" y2="164" fill="none"/>
+    <line x1="110" y1="139" x2="114" y2="164" fill="none"/>
+    <line x1="69" y1="152" x2="111" y2="152" stroke-width="3.5" fill="none"/>
+  </g>
+
+  <!-- Floating musical notes -->
+  <g fill="#c8431e" stroke="#1d2b53" stroke-width="2">
+    <path d="M138 30 L160 24 L160 52 L154 52 L154 33 L143 36 L143 58 L138 58 Z"/>
+    <circle cx="134" cy="59" r="7"/>
+    <circle cx="151" cy="53" r="7"/>
+  </g>
+  <g fill="#2368c9" stroke="#1d2b53" stroke-width="1.8">
+    <rect x="49" y="34" width="4.5" height="22" rx="1.5"/>
+    <path d="M51 34 Q63 32 63 42 Q58 40 53 41 Z"/>
+    <circle cx="46" cy="57" r="6"/>
+  </g>
+</svg>

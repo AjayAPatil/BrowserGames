@@ -598,8 +598,9 @@
         <button type="button" class="cat-pill" data-cat="strategy" aria-pressed="false">Strategy</button>
         <button type="button" class="cat-pill" data-cat="educational" aria-pressed="false">Educational</button>
         <button type="button" class="cat-pill" data-cat="driving" aria-pressed="false">Driving</button>
+        <button type="button" class="cat-pill" data-cat="party" aria-pressed="false">Party</button>
       </div>
-      <p id="results-count" class="results-count" role="status" aria-live="polite">Showing 17 of 17 games</p>
+      <p id="results-count" class="results-count" role="status" aria-live="polite">Showing 18 of 18 games</p>
     </section>
 
     <section id="games-grid" class="games-grid" aria-label="Available games">
@@ -942,6 +943,26 @@
         </ul>
         <a class="btn play-btn" href="./BridgeConstructor/index.html" data-play-game="bridge-constructor" aria-labelledby="play-bridge-constructor game-bridge-constructor"><span id="play-bridge-constructor">Play</span></a>
       </article>
+
+      <article class="game-card" data-game-id="music-chair" data-category="party" data-search="music chair party musical chairs song random timer local device mp3 wav m4a aac ogg offline audio play stop">
+        <div class="binder-holes" aria-hidden="true"><span></span><span></span></div>
+        <div class="game-head">
+          <img class="game-icon" src="./music-chair/icons/icon-192.png" alt="" width="44" height="44" loading="lazy">
+          <div class="game-title-wrap">
+            <h2 class="game-title" id="game-music-chair">Music Chair</h2>
+            <div class="badge-row">
+              <span class="badge badge-cat">Party</span>
+              <span class="badge">New</span>
+            </div>
+          </div>
+        </div>
+        <p class="game-desc">Classic party Music Chair with a huge Play/Stop button, random 5–120s or fixed timer, and 100% offline playback for up to 10 songs loaded from your device.</p>
+        <ul class="game-meta">
+          <li><strong>Platforms:</strong> Desktop &bull; Android Mobile &bull; Offline PWA</li>
+          <li><strong>Controls:</strong> Tap/click Play &amp; Stop, Space bar, device file picker</li>
+        </ul>
+        <a class="btn play-btn" href="./music-chair/index.html" data-play-game="music-chair" aria-labelledby="play-music-chair game-music-chair"><span id="play-music-chair">Play</span></a>
+      </article>
     </section>
 
     <section id="empty-state" class="empty-state notebook-sheet" hidden>
@@ -977,7 +998,8 @@
         "connect-pipe": { title: "Connect Pipe", href: "./connect-pipe/index.html", icon: "./connect-pipe/icons/icon-192.png" },
         "jcb-tractor-transport": { title: "JCB Tractor Transport", href: "./jcb-tractor-transport/index.html", icon: "./jcb-tractor-transport/icons/icon-192.png" },
         "balloon-rise": { title: "Balloon Rise", href: "./balloon-rise/index.html", icon: "./balloon-rise/icons/icon-192.png" },
-        "bridge-constructor": { title: "Bridge Constructor", href: "./BridgeConstructor/index.html", icon: "./BridgeConstructor/icons/icon-192.png" }
+        "bridge-constructor": { title: "Bridge Constructor", href: "./BridgeConstructor/index.html", icon: "./BridgeConstructor/icons/icon-192.png" },
+        "music-chair": { title: "Music Chair", href: "./music-chair/index.html", icon: "./music-chair/icons/icon-192.png" }
       };
 
       const isStandalone = window.GPG && window.GPG.isStandalone

@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Music Chair — a graph-paper party game with random 5–120s auto-stop timer and offline playback for songs loaded from your device.">
+<meta name="application-name" content="Music Chair">
+<meta name="theme-color" content="#1d2b53">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Music Chair">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon-180.png">
+<link rel="stylesheet" href="../shared/common.css">
+<link rel="stylesheet" href="./style.css">
+<title>Music Chair — Graph Paper Games</title>
+</head>
+<body class="gpg-screen-fixed">
+  <div class="mc-app" id="mc-app">
+    <!-- Top Header & Navigation -->
+    <header class="mc-header notebook-sheet">
+      <div class="binder-holes" aria-hidden="true"><span></span></div>
+      <div class="mc-header-row">
+        <a href="../index.html" class="mc-back-link" aria-label="Back to Graph Paper Games">
+          <span aria-hidden="true">&larr;</span> Games
+        </a>
+        <span class="mc-status-pill">100% Offline Ready</span>
+      </div>
+
+      <nav class="mc-tabs" role="tablist" aria-label="Music Chair sections">
+        <button type="button" id="tab-play" class="mc-tab is-active" role="tab" aria-selected="true" aria-controls="panel-play">
+          &#9835; Play
+        </button>
+        <button type="button" id="tab-library" class="mc-tab" role="tab" aria-selected="false" aria-controls="panel-library">
+          &#9881; My Songs &amp; Settings
+        </button>
+      </nav>
+    </header>
+
+    <!-- Hidden File Inputs for Multi-Select & Single-Song Replace -->
+    <input type="file" id="local-files-input" class="gpg-sr-only" multiple accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.oga,.flac,.opus,.webm,.mp4">
+    <input type="file" id="replace-file-input" class="gpg-sr-only" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.oga,.flac,.opus,.webm,.mp4">
+
+    <!-- Main Play View -->
+    <main id="panel-play" class="mc-panel" role="tabpanel" aria-labelledby="tab-play">
+      <section class="mc-stage notebook-sheet" aria-label="Music Chair game stage">
+        <div class="binder-holes" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </div>
+
+        <!-- Lightweight Floating Music Notes -->
+        <div class="mc-notes" aria-hidden="true">
+          <span class="note n1">&#9834;</span>
+          <span class="note n2">&#9835;</span>
+          <span class="note n3">&#9833;</span>
+          <span class="note n4">&#9835;</span>
+          <span class="note n5">&#9834;</span>
+        </div>
+
+        <div class="mc-stage-head">
+          <h1 class="mc-title">MUSIC CHAIR</h1>
+          <span id="state-badge" class="mc-state-badge state-idle" role="status" aria-live="polite">READY</span>
+        </div>
+
+        <!-- Disc + Equalizer + Central PLAY/STOP Button -->
+        <div class="mc-centerpiece">
+          <div class="mc-visual-row" aria-hidden="true">
+            <div class="mc-disc" id="mc-disc">
+              <div class="mc-disc-grooves"></div>
+              <div class="mc-disc-label">
+                <span class="mc-disc-hole"></span>
+              </div>
+            </div>
+            <div class="mc-equalizer" id="mc-equalizer">
+              <span></span><span></span><span></span><span></span><span></span>
+            </div>
+          </div>
+
+          <button type="button" id="main-play-btn" class="mc-main-btn state-idle" aria-live="polite">
+            <span class="mc-main-btn-icon" id="main-btn-icon" aria-hidden="true">&#9654;</span>
+            <span class="mc-main-btn-text" id="main-btn-text">PLAY MUSIC</span>
+          </button>
+
+          <div id="countdown-chip" class="mc-countdown-chip" hidden aria-live="off">
+            <span class="cd-label">Stops in</span>
+            <strong id="countdown-value">0:00</strong>
+          </div>
+          <p id="playing-indicator" class="mc-playing-indicator" hidden>
+            <span class="pulse-dot" aria-hidden="true"></span>
+            <span>Music is playing — walk around the chairs!</span>
+          </p>
+        </div>
+
+        <!-- Error Banner -->
+        <div id="alert-banner" class="mc-alert" role="alert" hidden>
+          <p id="alert-text"></p>
+          <div class="mc-alert-actions">
+            <button type="button" id="alert-load-btn" class="mc-btn mc-btn-small">Load My Songs</button>
+            <button type="button" id="alert-lib-btn" class="mc-btn mc-btn-small mc-btn-secondary">My Songs &amp; Settings</button>
+          </div>
+        </div>
+
+        <!-- Now Playing & Round Info -->
+        <div class="mc-info-card">
+          <div class="mc-now-playing">
+            <span class="mc-info-kicker">Currently Playing</span>
+            <h2 id="now-title" class="mc-now-title">Load songs from your device to begin</h2>
+            <p id="now-artist" class="mc-now-artist">Tap LOAD MY SONGS below</p>
+          </div>
+
+          <dl class="mc-meta-grid">
+            <div class="mc-meta-item">
+              <dt>Playback Mode</dt>
+              <dd id="meta-mode">Random Song</dd>
+            </div>
+            <div class="mc-meta-item">
+              <dt>Available Songs</dt>
+              <dd id="meta-available">0</dd>
+            </div>
+            <div class="mc-meta-item">
+              <dt>Timer Mode</dt>
+              <dd id="meta-timer">Random (5–120s)</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="mc-stage-footer">
+          <button type="button" id="quick-load-btn" class="mc-btn mc-btn-primary">
+            &#128193; LOAD MY SONGS
+          </button>
+          <button type="button" id="quick-settings-btn" class="mc-btn mc-btn-secondary">
+            &#9881; My Songs &amp; Settings
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- My Songs & Settings View -->
+    <section id="panel-library" class="mc-panel" role="tabpanel" aria-labelledby="tab-library" hidden>
+      <!-- Local Music Library -->
+      <article class="mc-card notebook-sheet" aria-labelledby="local-lib-heading">
+        <div class="binder-holes" aria-hidden="true"><span></span><span></span></div>
+        <div class="mc-card-head">
+          <div>
+            <h2 id="local-lib-heading" class="mc-card-title">My Songs (Local Device)</h2>
+            <p class="mc-card-sub" id="local-count-label">0 / 10 songs loaded</p>
+          </div>
+          <div class="mc-head-actions">
+            <button type="button" id="load-local-btn" class="mc-btn mc-btn-primary">
+              LOAD MY SONGS
+            </button>
+            <button type="button" id="recheck-failed-btn" class="mc-btn mc-btn-small mc-btn-secondary" hidden>
+              Recheck Failed
+            </button>
+            <button type="button" id="clear-local-btn" class="mc-btn mc-btn-small mc-btn-danger" hidden>
+              Clear All
+            </button>
+          </div>
+        </div>
+
+        <p class="mc-note-box">
+          Supported: MP3, WAV, M4A, AAC, OGG, FLAC, and other browser-supported audio formats (max 10 songs).
+          Files stay strictly on your device and are never uploaded. You may need to select local files again after reloading the page.
+        </p>
+
+        <div id="local-feedback" class="mc-inline-feedback" role="status" aria-live="polite" hidden></div>
+        <ul id="local-songs-list" class="mc-song-list" aria-label="Loaded local songs"></ul>
+        <p id="local-empty" class="mc-empty-msg">No songs loaded yet. Tap <strong>LOAD MY SONGS</strong> to choose audio files from your device.</p>
+      </article>
+
+      <!-- Playback Settings -->
+      <article class="mc-card notebook-sheet" aria-labelledby="settings-heading">
+        <div class="binder-holes" aria-hidden="true"><span></span><span></span></div>
+        <h2 id="settings-heading" class="mc-card-title">Playback Settings</h2>
+
+        <div class="mc-field">
+          <span class="mc-field-label">Selection Mode</span>
+          <div class="mc-choice-grid" role="group" aria-label="Song selection mode">
+            <button type="button" class="mc-choice-btn" data-mode="random" aria-pressed="true">
+              <strong>Random Song</strong>
+              <small>Pick randomly from loaded songs</small>
+            </button>
+            <button type="button" class="mc-choice-btn" data-mode="specific" aria-pressed="false">
+              <strong>Specific Song</strong>
+              <small>Play one chosen song</small>
+            </button>
+          </div>
+        </div>
+
+        <div class="mc-field">
+          <span class="mc-field-label">Stop Timer Mode</span>
+          <div class="mc-segmented" role="group" aria-label="Timer mode">
+            <button type="button" class="mc-seg-btn" data-timer-mode="random" aria-pressed="true">
+              Random (5–120s)
+            </button>
+            <button type="button" class="mc-seg-btn" data-timer-mode="fixed" aria-pressed="false">
+              Fixed Timer
+            </button>
+          </div>
+        </div>
+
+        <div id="fixed-timer-config" class="mc-field mc-fixed-panel" hidden>
+          <span class="mc-field-label">Fixed Duration (seconds)</span>
+          <div class="mc-preset-row" role="group" aria-label="Fixed timer presets">
+            <button type="button" class="mc-preset-btn" data-sec="5">5s</button>
+            <button type="button" class="mc-preset-btn" data-sec="10">10s</button>
+            <button type="button" class="mc-preset-btn" data-sec="15">15s</button>
+            <button type="button" class="mc-preset-btn" data-sec="30">30s</button>
+            <button type="button" class="mc-preset-btn" data-sec="45">45s</button>
+            <button type="button" class="mc-preset-btn" data-sec="60">60s</button>
+            <button type="button" class="mc-preset-btn" data-sec="90">90s</button>
+            <button type="button" class="mc-preset-btn" data-sec="120">120s</button>
+          </div>
+          <div class="mc-custom-row">
+            <label for="custom-timer-input">Custom (5–120s):</label>
+            <input type="number" id="custom-timer-input" class="mc-input" min="5" max="120" step="1" value="30">
+            <button type="button" id="apply-custom-timer-btn" class="mc-btn mc-btn-small">Apply</button>
+          </div>
+        </div>
+
+        <div class="mc-toggle-list">
+          <label class="mc-toggle-row">
+            <span>
+              <strong>Show Countdown Timer</strong>
+              <small>Off by default so players can't predict when the music stops.</small>
+            </span>
+            <input type="checkbox" id="toggle-countdown">
+          </label>
+
+          <label class="mc-toggle-row">
+            <span>
+              <strong>Animations</strong>
+              <small>Rotating disc, equalizer bars, and floating music notes.</small>
+            </span>
+            <input type="checkbox" id="toggle-animations" checked>
+          </label>
+        </div>
+      </article>
+    </section>
+
+    <footer class="mc-footer">
+      Music Chair &bull; Graph Paper Games &bull; Device audio plays 100% offline
+    </footer>
+  </div>
+
+  <script src="../shared/common.js"></script>
+  <script src="../shared/storage-manager.js"></script>
+  <script src="../shared/accessibility.js"></script>
+  <script src="./js/config.js"></script>
+  <script src="./js/storage.js"></script>
+  <script src="./js/song-selector.js"></script>
+  <script src="./js/local-audio-provider.js"></script>
+  <script src="./js/music-chair-controller.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

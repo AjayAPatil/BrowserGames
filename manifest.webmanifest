@@ -116,6 +116,12 @@
       "short_name": "Bridge",
       "url": "./BridgeConstructor/index.html",
       "icons": [{ "src": "./BridgeConstructor/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Music Chair",
+      "short_name": "Music Chair",
+      "url": "./music-chair/index.html",
+      "icons": [{ "src": "./music-chair/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }
