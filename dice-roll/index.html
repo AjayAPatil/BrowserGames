@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="graph">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Dice Roll — a relaxing 3D graph-paper dice rolling game with 1–6 dice, multiple modes, custom themes, sound effects, roll history, and statistics.">
+<meta name="application-name" content="Dice Roll">
+<meta name="theme-color" content="#1d2b53">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Dice Roll">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon-180.png">
+<link rel="stylesheet" href="../shared/common.css">
+<link rel="stylesheet" href="./style.css">
+<title>Dice Roll — Graph Paper Games</title>
+</head>
+<body class="gpg-screen-fixed">
+  <div class="dr-app" id="dr-app">
+    <!-- Header -->
+    <header class="dr-header notebook-sheet">
+      <div class="binder-holes" aria-hidden="true"><span></span></div>
+      <div class="dr-header-left">
+        <a href="../index.html" class="dr-icon-btn dr-home-btn" aria-label="Home — Back to Graph Paper Games" title="Home">
+          <span aria-hidden="true">&larr;</span>
+          <span class="dr-btn-label">Home</span>
+        </a>
+        <div class="dr-title-wrap">
+          <h1 class="dr-title">DICE ROLL</h1>
+          <span class="dr-mode-pill" id="header-mode-pill">Single Roll</span>
+        </div>
+      </div>
+      <div class="dr-header-right">
+        <button type="button" id="sound-toggle-btn" class="dr-icon-btn" aria-pressed="true" aria-label="Mute sound" title="Toggle sound">
+          <span id="sound-icon" aria-hidden="true">&#128266;</span>
+          <span class="dr-btn-label" id="sound-label">Sound</span>
+        </button>
+        <button type="button" id="fullscreen-toggle-btn" class="dr-icon-btn" aria-pressed="false" aria-label="Enter fullscreen" title="Fullscreen">
+          <span id="fullscreen-icon" aria-hidden="true">&#9974;</span>
+          <span class="dr-btn-label" id="fullscreen-label">Full</span>
+        </button>
+        <button type="button" id="settings-open-btn" class="dr-icon-btn" aria-haspopup="dialog" aria-controls="settings-modal" aria-label="Open settings" title="Settings">
+          <span aria-hidden="true">&#9881;</span>
+          <span class="dr-btn-label">Settings</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Play Stage -->
+    <main class="dr-main">
+      <section class="dr-stage notebook-sheet" aria-label="Dice rolling area">
+        <div class="binder-holes" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </div>
+
+        <!-- Mode-specific inline bar (Continuous / Target / Relax) -->
+        <div class="dr-mode-bar" id="mode-bar-continuous" hidden>
+          <div class="dr-continuous-group">
+            <span class="dr-bar-label">Interval:</span>
+            <div class="dr-seg" role="group" aria-label="Auto-roll interval">
+              <button type="button" class="dr-seg-btn" data-interval="1" aria-pressed="false">1s</button>
+              <button type="button" class="dr-seg-btn" data-interval="2" aria-pressed="true">2s</button>
+              <button type="button" class="dr-seg-btn" data-interval="5" aria-pressed="false">5s</button>
+            </div>
+          </div>
+          <div class="dr-continuous-actions">
+            <button type="button" id="auto-start-btn" class="dr-btn dr-btn-green dr-btn-sm">Start</button>
+            <button type="button" id="auto-stop-btn" class="dr-btn dr-btn-danger dr-btn-sm" hidden>Stop</button>
+            <span class="dr-chip" aria-live="polite">Rolls: <strong id="auto-roll-count">0</strong></span>
+          </div>
+        </div>
+
+        <div class="dr-mode-bar" id="mode-bar-target" hidden>
+          <div class="dr-target-group">
+            <span class="dr-bar-label">Target:</span>
+            <div class="dr-seg" role="group" aria-label="Target number between 1 and 6">
+              <button type="button" class="dr-seg-btn dr-target-btn" data-target="1" aria-pressed="false">1</button>
+              <button type="button" class="dr-seg-btn dr-target-btn" data-target="2" aria-pressed="false">2</button>
+              <button type="button" class="dr-seg-btn dr-target-btn" data-target="3" aria-pressed="false">3</button>
+              <button type="button" class="dr-seg-btn dr-target-btn" data-target="4" aria-pressed="false">4</button>
+              <button type="button" class="dr-seg-btn dr-target-btn" data-target="5" aria-pressed="false">5</button>
+              <button type="button" class="dr-seg-btn dr-target-btn" data-target="6" aria-pressed="true">6</button>
+            </div>
+          </div>
+          <div class="dr-target-stats" aria-live="polite">
+            <span class="dr-chip dr-chip-hit">Hit: <strong id="target-hits">0</strong></span>
+            <span class="dr-chip dr-chip-miss">Miss: <strong id="target-misses">0</strong></span>
+          </div>
+        </div>
+
+        <div class="dr-mode-bar dr-relax-bar" id="mode-bar-relax" hidden>
+          <span class="dr-relax-note">Relax Mode &mdash; no scores, no timers, just roll at your own pace.</span>
+        </div>
+
+        <!-- 3D Dice Arena -->
+        <div class="dr-arena" id="dice-arena" data-count="1" role="region" aria-label="3D dice tray">
+          <!-- Dice cubes are rendered dynamically by app.js -->
+        </div>
+
+        <!-- Target Feedback Banner -->
+        <p id="target-feedback" class="dr-target-feedback" role="status" aria-live="polite" hidden></p>
+
+        <!-- Result & Summary Readout -->
+        <div class="dr-result-strip" id="result-strip" aria-live="polite">
+          <div class="dr-result-main">
+            <span class="dr-result-kicker" id="result-kicker">Ready to Roll</span>
+            <strong class="dr-result-value" id="result-value">&mdash;</strong>
+          </div>
+
+          <div class="dr-summary-grid" id="summary-grid" hidden>
+            <div class="dr-stat-box">
+              <span class="dr-stat-label">Total</span>
+              <strong class="dr-stat-val" id="summary-total">&mdash;</strong>
+            </div>
+            <div class="dr-stat-box">
+              <span class="dr-stat-label">Highest</span>
+              <strong class="dr-stat-val" id="summary-high">&mdash;</strong>
+            </div>
+            <div class="dr-stat-box">
+              <span class="dr-stat-label">Lowest</span>
+              <strong class="dr-stat-val" id="summary-low">&mdash;</strong>
+            </div>
+          </div>
+
+          <div class="dr-individual-pills" id="individual-pills" hidden aria-label="Individual dice results"></div>
+        </div>
+
+        <!-- Primary Controls -->
+        <div class="dr-controls">
+          <div class="dr-dice-count-wrap">
+            <span class="dr-control-label">Dice</span>
+            <div class="dr-seg dr-count-seg" role="group" aria-label="Number of dice">
+              <button type="button" class="dr-seg-btn dr-count-btn" data-dice-count="1" aria-pressed="true" aria-label="1 die">1</button>
+              <button type="button" class="dr-seg-btn dr-count-btn" data-dice-count="2" aria-pressed="false" aria-label="2 dice">2</button>
+              <button type="button" class="dr-seg-btn dr-count-btn" data-dice-count="3" aria-pressed="false" aria-label="3 dice">3</button>
+              <button type="button" class="dr-seg-btn dr-count-btn" data-dice-count="4" aria-pressed="false" aria-label="4 dice">4</button>
+              <button type="button" class="dr-seg-btn dr-count-btn" data-dice-count="5" aria-pressed="false" aria-label="5 dice">5</button>
+              <button type="button" class="dr-seg-btn dr-count-btn" data-dice-count="6" aria-pressed="false" aria-label="6 dice">6</button>
+            </div>
+          </div>
+
+          <div class="dr-action-row">
+            <button type="button" id="roll-btn" class="dr-btn dr-btn-roll">
+              <span aria-hidden="true">&#127922;</span>
+              <span id="roll-btn-text">ROLL</span>
+            </button>
+            <button type="button" id="roll-again-btn" class="dr-btn dr-btn-secondary">
+              Roll Again
+            </button>
+            <button type="button" id="reset-round-btn" class="dr-btn dr-btn-ghost">
+              Reset
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom Area: History & Statistics -->
+      <section class="dr-bottom-grid" id="stats-section">
+        <!-- Statistics & History -->
+        <article class="dr-panel notebook-sheet dr-data-panel" id="stats-panel" aria-labelledby="data-heading">
+          <div class="binder-holes" aria-hidden="true"><span></span><span></span></div>
+          <div class="dr-panel-head">
+            <h2 id="data-heading" class="dr-panel-title">History &amp; Stats</h2>
+            <button type="button" id="reset-stats-btn" class="dr-btn dr-btn-danger dr-btn-xs">Reset Stats</button>
+          </div>
+
+          <div class="dr-tabs" role="tablist" aria-label="Roll history and statistics">
+            <button type="button" id="tab-history" class="dr-tab is-active" role="tab" aria-selected="true" aria-controls="panel-history">
+              Roll History <span class="dr-tab-count" id="history-count-badge">0</span>
+            </button>
+            <button type="button" id="tab-stats" class="dr-tab" role="tab" aria-selected="false" aria-controls="panel-stats">
+              Statistics
+            </button>
+          </div>
+
+          <!-- History Tab -->
+          <div id="panel-history" class="dr-tab-panel" role="tabpanel" aria-labelledby="tab-history">
+            <p id="history-empty" class="dr-empty-note">No rolls yet. Tap <strong>ROLL</strong> to begin!</p>
+            <ol id="history-list" class="dr-history-list" aria-label="Previous 20 rolls"></ol>
+          </div>
+
+          <!-- Statistics Tab -->
+          <div id="panel-stats" class="dr-tab-panel" role="tabpanel" aria-labelledby="tab-stats" hidden>
+            <div class="dr-stats-summary">
+              <div class="dr-stat-box">
+                <span class="dr-stat-label">Total Rolls</span>
+                <strong class="dr-stat-val" id="stat-total-rolls">0</strong>
+              </div>
+              <div class="dr-stat-box">
+                <span class="dr-stat-label">Dice Rolled</span>
+                <strong class="dr-stat-val" id="stat-total-dice">0</strong>
+              </div>
+              <div class="dr-stat-box">
+                <span class="dr-stat-label">Most Frequent</span>
+                <strong class="dr-stat-val" id="stat-most-frequent">&mdash;</strong>
+              </div>
+            </div>
+
+            <div class="dr-freq-chart" id="freq-chart" aria-label="Frequency of numbers 1 to 6">
+              <!-- Populated by app.js -->
+            </div>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <footer class="dr-footer">
+      Dice Roll &bull; Graph Paper Games &bull; Space to roll &bull; Works 100% offline
+    </footer>
+  </div>
+
+  <!-- Settings & Customisation Modal -->
+  <div id="settings-modal" class="gpg-modal-backdrop dr-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settings-title" hidden>
+    <div class="gpg-modal-sheet dr-modal notebook-sheet">
+      <div class="binder-holes" aria-hidden="true"><span></span><span></span></div>
+      <div class="dr-modal-head">
+        <h2 id="settings-title" class="dr-modal-title">Settings &amp; Customise</h2>
+        <button type="button" id="settings-close-btn" class="dr-icon-btn dr-close-btn" aria-label="Close settings">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+
+      <div class="dr-setting-group">
+        <span class="dr-setting-label">Game Mode</span>
+        <div class="dr-mode-grid" role="group" aria-label="Game mode selector">
+          <button type="button" class="dr-mode-card" data-mode="single" aria-pressed="true">
+            <strong>Single Roll</strong>
+            <small>Roll 1&ndash;6 dice &amp; view total</small>
+          </button>
+          <button type="button" class="dr-mode-card" data-mode="continuous" aria-pressed="false">
+            <strong>Continuous Roll</strong>
+            <small>Auto-roll every 1s, 2s or 5s</small>
+          </button>
+          <button type="button" class="dr-mode-card" data-mode="target" aria-pressed="false">
+            <strong>Target Number</strong>
+            <small>Match 1&ndash;6 &amp; track hits</small>
+          </button>
+          <button type="button" class="dr-mode-card" data-mode="relax" aria-pressed="false">
+            <strong>Relax Mode</strong>
+            <small>No scores, no timers, calm</small>
+          </button>
+        </div>
+      </div>
+
+      <div class="dr-setting-group">
+        <span class="dr-setting-label">Dice Presets</span>
+        <div class="dr-preset-grid" id="preset-grid" role="group" aria-label="Dice color presets">
+          <!-- Populated by app.js -->
+        </div>
+      </div>
+
+      <div class="dr-setting-row-2">
+        <label class="dr-color-field" for="dice-color-input">
+          <span>Dice Colour</span>
+          <span class="dr-color-wrap">
+            <input type="color" id="dice-color-input" value="#ffffff">
+            <code id="dice-color-hex">#FFFFFF</code>
+          </span>
+        </label>
+        <label class="dr-color-field" for="dot-color-input">
+          <span>Dot Colour</span>
+          <span class="dr-color-wrap">
+            <input type="color" id="dot-color-input" value="#1d2b53">
+            <code id="dot-color-hex">#1D2B53</code>
+          </span>
+        </label>
+      </div>
+
+      <div class="dr-setting-group">
+        <span class="dr-setting-label">Background Theme</span>
+        <div class="dr-theme-grid" id="theme-grid" role="group" aria-label="Background themes">
+          <!-- Populated by app.js -->
+        </div>
+      </div>
+
+      <div class="dr-setting-group">
+        <span class="dr-setting-label">Number of Dice</span>
+        <div class="dr-seg dr-count-seg-modal" role="group" aria-label="Number of dice in settings">
+          <button type="button" class="dr-seg-btn dr-count-btn" data-dice-count="1" aria-pressed="true">1</button>
+          <button type="button" class="dr-seg-btn dr-count-btn" data-dice-count="2" aria-pressed="false">2</button>
+          <button type="button" class="dr-seg-btn dr-count-btn" data-dice-count="3" aria-pressed="false">3</button>
+          <button type="button" class="dr-seg-btn dr-count-btn" data-dice-count="4" aria-pressed="false">4</button>
+          <button type="button" class="dr-seg-btn dr-count-btn" data-dice-count="5" aria-pressed="false">5</button>
+          <button type="button" class="dr-seg-btn dr-count-btn" data-dice-count="6" aria-pressed="false">6</button>
+        </div>
+      </div>
+
+      <div class="dr-setting-group">
+        <span class="dr-setting-label">Animation Speed</span>
+        <div class="dr-seg" role="group" aria-label="Animation speed">
+          <button type="button" class="dr-seg-btn dr-speed-btn" data-speed="slow" aria-pressed="false">Slow</button>
+          <button type="button" class="dr-seg-btn dr-speed-btn" data-speed="normal" aria-pressed="true">Normal</button>
+          <button type="button" class="dr-seg-btn dr-speed-btn" data-speed="fast" aria-pressed="false">Fast</button>
+        </div>
+      </div>
+
+      <div class="dr-toggle-list">
+        <label class="dr-toggle-row">
+          <span>
+            <strong>Sound Effects</strong>
+            <small>Rolling clatter and landing thud</small>
+          </span>
+          <input type="checkbox" id="settings-sound-toggle" checked>
+        </label>
+        <label class="dr-toggle-row">
+          <span>
+            <strong>Vibration Feedback</strong>
+            <small>Gentle haptic pulse on supported phones</small>
+          </span>
+          <input type="checkbox" id="settings-vibration-toggle" checked>
+        </label>
+      </div>
+
+      <div class="dr-modal-footer">
+        <button type="button" id="settings-done-btn" class="dr-btn dr-btn-roll dr-btn-sm">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live region for screen readers -->
+  <div id="sr-announcer" class="gpg-sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="../shared/common.js"></script>
+  <script src="../shared/storage-manager.js"></script>
+  <script src="../shared/accessibility.js"></script>
+  <script src="../shared/fullscreen.js"></script>
+  <script src="./js/config.js"></script>
+  <script src="./js/storage.js"></script>
+  <script src="./js/audio.js"></script>
+  <script src="./js/dice-engine.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

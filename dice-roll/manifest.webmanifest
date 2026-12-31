@@ -1,0 +1,23 @@
+{
+  "id": "./",
+  "name": "Dice Roll",
+  "short_name": "Dice Roll",
+  "description": "Relaxing 3D graph-paper dice rolling game with 1–6 dice, multiple modes, custom themes, sound effects, roll history, and statistics.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#f4f8fc",
+  "theme_color": "#1d2b53",
+  "categories": ["games", "entertainment", "utilities"],
+  "prefer_related_applications": false,
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "./icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

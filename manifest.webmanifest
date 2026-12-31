@@ -122,6 +122,12 @@
       "short_name": "Music Chair",
       "url": "./music-chair/index.html",
       "icons": [{ "src": "./music-chair/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Dice Roll",
+      "short_name": "Dice Roll",
+      "url": "./dice-roll/index.html",
+      "icons": [{ "src": "./dice-roll/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }
