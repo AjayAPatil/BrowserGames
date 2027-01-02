@@ -5,7 +5,7 @@
    prefix so every game can be installed separately without conflicts.
    ============================================================================ */
 
-const CACHE_VERSION = "gpg-v2.14.0";
+const CACHE_VERSION = "gpg-v2.15.0";
 const CACHE_NAME = "graph-paper-games-" + CACHE_VERSION;
 const CACHE_PREFIX = "graph-paper-games-";
 
@@ -28,7 +28,8 @@ const GAME_SCOPE_PREFIXES = [
   "./balloon-rise/",
   "./BridgeConstructor/",
   "./music-chair/",
-  "./dice-roll/"
+  "./dice-roll/",
+  "./mendikot/"
 ].map((rel) => new URL(rel, self.registration.scope).pathname);
 
 // Essential assets: install fails if any of these cannot be cached.
@@ -71,7 +72,8 @@ const OPTIONAL_ASSETS = [
   "./balloon-rise/icons/icon-192.png",
   "./BridgeConstructor/icons/icon-192.png",
   "./music-chair/icons/icon-192.png",
-  "./dice-roll/icons/icon-192.png"
+  "./dice-roll/icons/icon-192.png",
+  "./mendikot/icons/icon-192.png"
 ];
 
 function createOfflineResponse() {

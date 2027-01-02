@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Mendikot (मेंडीकोट) — traditional 4-player Indian trick-taking card game. Capture all four 10s with your partner against smart AI or in local pass-and-play multiplayer.">
+<meta name="application-name" content="Mendikot">
+<meta name="theme-color" content="#1d2b53">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Mendikot">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon-180.png">
+<link rel="stylesheet" href="../shared/common.css">
+<link rel="stylesheet" href="./style.css">
+<title>Mendikot — Graph Paper Games</title>
+</head>
+<body class="gpg-screen-fixed">
+  <!-- Victory confetti overlay -->
+  <canvas id="confetti-canvas" class="mk-confetti" aria-hidden="true"></canvas>
+
+  <!-- Screen-reader live region -->
+  <div id="sr-announcer" class="gpg-sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <div class="mk-app" id="mk-app">
+    <!-- Top Header & Live Scoreboard -->
+    <header class="mk-header">
+      <div class="mk-header-left">
+        <a href="../index.html" class="mk-icon-btn mk-home-btn" aria-label="Back to Graph Paper Games" title="Main Hub">
+          <span aria-hidden="true">&larr;</span>
+          <span class="mk-btn-text">Hub</span>
+        </a>
+        <div class="mk-brand">
+          <h1 class="mk-title">Mendikot</h1>
+          <span class="mk-mode-tag" id="header-mode-tag">vs AI</span>
+        </div>
+      </div>
+
+      <!-- Compact Team Scoreboard -->
+      <div class="mk-scoreboard" id="scoreboard" aria-label="Team scoreboard" role="region">
+        <div class="mk-team-pill mk-team-a" id="score-pill-a">
+          <span class="mk-team-dot" aria-hidden="true"></span>
+          <span class="mk-team-label">A</span>
+          <span class="mk-tens-row" id="tens-icons-a" aria-label="Team A captured tens">
+            <span class="mk-ten-slot" data-slot="0">10</span>
+            <span class="mk-ten-slot" data-slot="1">10</span>
+            <span class="mk-ten-slot" data-slot="2">10</span>
+            <span class="mk-ten-slot" data-slot="3">10</span>
+          </span>
+          <span class="mk-trick-badge" id="tricks-count-a" title="Team A tricks won">0T</span>
+        </div>
+
+        <div class="mk-trump-pill" id="trump-pill" title="Current trump suit (Hukam)">
+          <span class="mk-trump-lbl">Hukam</span>
+          <strong class="mk-trump-val" id="trump-val">&mdash;</strong>
+        </div>
+
+        <div class="mk-team-pill mk-team-b" id="score-pill-b">
+          <span class="mk-team-dot" aria-hidden="true"></span>
+          <span class="mk-team-label">B</span>
+          <span class="mk-tens-row" id="tens-icons-b" aria-label="Team B captured tens">
+            <span class="mk-ten-slot" data-slot="0">10</span>
+            <span class="mk-ten-slot" data-slot="1">10</span>
+            <span class="mk-ten-slot" data-slot="2">10</span>
+            <span class="mk-ten-slot" data-slot="3">10</span>
+          </span>
+          <span class="mk-trick-badge" id="tricks-count-b" title="Team B tricks won">0T</span>
+        </div>
+      </div>
+
+      <div class="mk-header-right">
+        <button type="button" id="btn-sound" class="mk-icon-btn" aria-pressed="false" aria-label="Turn sound on" title="Sound">
+          <span id="sound-icon" aria-hidden="true">&#128263;</span>
+        </button>
+        <button type="button" id="btn-help" class="mk-icon-btn" aria-haspopup="dialog" aria-label="Rules and Tutorial" title="Help &amp; Rules">
+          <span aria-hidden="true">?</span>
+        </button>
+        <button type="button" id="btn-stats" class="mk-icon-btn" aria-haspopup="dialog" aria-label="Statistics and History" title="Statistics">
+          <span aria-hidden="true">&#128202;</span>
+        </button>
+        <button type="button" id="btn-restart" class="mk-icon-btn" aria-label="Restart round" title="Restart Round">
+          <span aria-hidden="true">&#8635;</span>
+        </button>
+        <button type="button" id="btn-settings" class="mk-icon-btn" aria-haspopup="dialog" aria-label="Open settings" title="Settings">
+          <span aria-hidden="true">&#9881;</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Game Table -->
+    <main class="mk-table-shell" id="table-shell">
+      <div class="mk-table" id="game-table">
+        <!-- North Player (Seat 2 — Partner, Team A) -->
+        <section class="mk-seat mk-seat-north" id="seat-2" aria-label="North player">
+          <div class="mk-player-chip" id="chip-2">
+            <span class="mk-avatar" id="avatar-2" aria-hidden="true">&#129490;</span>
+            <div class="mk-player-info">
+              <span class="mk-player-name" id="name-2">Priya</span>
+              <span class="mk-player-sub">
+                <span class="mk-team-mini" id="team-2">A</span>
+                <span class="mk-card-count" id="count-2">13</span>
+              </span>
+            </div>
+          </div>
+          <div class="mk-opp-fan mk-opp-fan-h" id="fan-2" aria-hidden="true"></div>
+        </section>
+
+        <!-- Middle Row: West | Center Trick Area | East -->
+        <div class="mk-middle-row">
+          <!-- West Player (Seat 1 — Opponent, Team B) -->
+          <section class="mk-seat mk-seat-west" id="seat-1" aria-label="West player">
+            <div class="mk-player-chip" id="chip-1">
+              <span class="mk-avatar" id="avatar-1" aria-hidden="true">&#129302;</span>
+              <div class="mk-player-info">
+                <span class="mk-player-name" id="name-1">Rohan</span>
+                <span class="mk-player-sub">
+                  <span class="mk-team-mini" id="team-1">B</span>
+                  <span class="mk-card-count" id="count-1">13</span>
+                </span>
+              </div>
+            </div>
+            <div class="mk-opp-fan mk-opp-fan-v" id="fan-1" aria-hidden="true"></div>
+          </section>
+
+          <!-- Center Trick Arena -->
+          <section class="mk-center" id="trick-arena" aria-label="Current trick playing area">
+            <div class="mk-round-strip">
+              <span id="round-label">Round 1</span>
+              <span class="mk-dot-sep">&bull;</span>
+              <span id="trick-num-label">Trick 1/13</span>
+              <span class="mk-dot-sep">&bull;</span>
+              <span id="ruleset-label">Cut Hukam</span>
+            </div>
+
+            <div class="mk-felt-ring" id="drop-zone">
+              <!-- Directional turn arrow -->
+              <div class="mk-turn-indicator" id="turn-indicator" aria-hidden="true"></div>
+
+              <!-- 4 Played Card Slots -->
+              <div class="mk-slot mk-slot-north" id="slot-2" data-seat="2"></div>
+              <div class="mk-slot mk-slot-west" id="slot-1" data-seat="1"></div>
+              <div class="mk-slot mk-slot-center-info">
+                <div class="mk-lead-badge" id="lead-badge" hidden>
+                  <span class="mk-lead-lbl">Led</span>
+                  <span class="mk-lead-suit" id="lead-suit-symbol"></span>
+                </div>
+                <button type="button" id="btn-reveal-trump" class="mk-reveal-btn" hidden>
+                  Reveal Trump
+                </button>
+              </div>
+              <div class="mk-slot mk-slot-east" id="slot-3" data-seat="3"></div>
+              <div class="mk-slot mk-slot-south" id="slot-0" data-seat="0"></div>
+
+              <!-- Floating banner for trick winner / trump set / 10 captured -->
+              <div class="mk-event-banner" id="event-banner" role="status" aria-live="polite" hidden></div>
+            </div>
+
+            <div class="mk-status-bar" id="status-bar" role="status" aria-live="polite">
+              <span id="status-text">Ready to play!</span>
+            </div>
+          </section>
+
+          <!-- East Player (Seat 3 — Opponent, Team B) -->
+          <section class="mk-seat mk-seat-east" id="seat-3" aria-label="East player">
+            <div class="mk-player-chip" id="chip-3">
+              <span class="mk-avatar" id="avatar-3" aria-hidden="true">&#127917;</span>
+              <div class="mk-player-info">
+                <span class="mk-player-name" id="name-3">Kabir</span>
+                <span class="mk-player-sub">
+                  <span class="mk-team-mini" id="team-3">B</span>
+                  <span class="mk-card-count" id="count-3">13</span>
+                </span>
+              </div>
+            </div>
+            <div class="mk-opp-fan mk-opp-fan-v" id="fan-3" aria-hidden="true"></div>
+          </section>
+        </div>
+
+        <!-- South / Active Human Hand Section -->
+        <section class="mk-bottom-zone" id="seat-0" aria-label="Your hand">
+          <!-- Hint Box (Practice mode or when Hints enabled) -->
+          <div class="mk-hint-bar" id="hint-bar" hidden>
+            <span class="mk-hint-icon" aria-hidden="true">&#128161;</span>
+            <span class="mk-hint-text" id="hint-text"></span>
+          </div>
+
+          <!-- Toast for invalid moves -->
+          <div class="mk-toast" id="toast" role="alert" aria-live="assertive" hidden></div>
+
+          <!-- Action Controls Bar -->
+          <div class="mk-hand-toolbar">
+            <div class="mk-player-chip mk-player-chip-south" id="chip-0">
+              <span class="mk-avatar" id="avatar-0" aria-hidden="true">&#129489;</span>
+              <div class="mk-player-info">
+                <span class="mk-player-name" id="name-0">You</span>
+                <span class="mk-player-sub">
+                  <span class="mk-team-mini" id="team-0">A</span>
+                  <span class="mk-card-count" id="count-0">13</span>
+                </span>
+              </div>
+            </div>
+
+            <div class="mk-hand-actions">
+              <button type="button" id="btn-play-selected" class="mk-pill-btn mk-pill-play" hidden>
+                Play Card
+              </button>
+              <button type="button" id="btn-hint" class="mk-pill-btn" title="Show move suggestion">
+                Hint
+              </button>
+              <button type="button" id="btn-sort" class="mk-pill-btn" title="Sort your cards">
+                Sort: Suit &#9660;
+              </button>
+              <button type="button" id="btn-menu" class="mk-pill-btn" title="Return to mode menu">
+                Menu
+              </button>
+            </div>
+          </div>
+
+          <!-- Player's Interactive Card Fan -->
+          <div class="mk-hand-wrap" id="hand-wrap">
+            <div class="mk-hand" id="player-hand" role="listbox" aria-label="Your playing cards"></div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- ========================================================================
+       OVERLAY 1: Welcome / Game Mode Setup Screen
+       ======================================================================== -->
+  <div class="mk-backdrop gpg-modal-backdrop" id="setup-modal" role="dialog" aria-modal="true" aria-labelledby="setup-title">
+    <div class="mk-modal gpg-modal-sheet mk-setup-sheet">
+      <div class="mk-binder-holes" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="mk-setup-head">
+        <img src="./icons/icon.svg" alt="" width="56" height="56" class="mk-setup-icon">
+        <div>
+          <span class="mk-kicker">Traditional Indian Card Game</span>
+          <h2 id="setup-title" class="mk-modal-title">Mendikot <span class="mk-devanagari">(मेंडीकोट)</span></h2>
+          <p class="mk-setup-sub">Team up with your partner across the table and capture all four <strong>10s</strong>!</p>
+        </div>
+      </div>
+
+      <div class="mk-setup-grid">
+        <!-- Game Mode Selection -->
+        <div class="mk-field-group">
+          <span class="mk-field-label">Choose Game Mode</span>
+          <div class="mk-mode-cards" role="radiogroup" aria-label="Game mode">
+            <button type="button" class="mk-mode-card" data-mode="ai" aria-checked="true" role="radio">
+              <strong>Play vs Computer</strong>
+              <span>You + AI partner vs 2 AI opponents</span>
+            </button>
+            <button type="button" class="mk-mode-card" data-mode="local" aria-checked="false" role="radio">
+              <strong>Local Multiplayer</strong>
+              <span>2–4 players pass-and-play</span>
+            </button>
+            <button type="button" class="mk-mode-card" data-mode="practice" aria-checked="false" role="radio">
+              <strong>Practice Mode</strong>
+              <span>Guided hints &amp; rule tips</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Difficulty (shown for AI & Practice) -->
+        <div class="mk-field-group" id="setup-diff-group">
+          <span class="mk-field-label">AI Difficulty</span>
+          <div class="mk-seg" role="radiogroup" aria-label="AI difficulty">
+            <button type="button" class="mk-seg-btn" data-diff="easy" aria-checked="false" role="radio">Easy</button>
+            <button type="button" class="mk-seg-btn" data-diff="medium" aria-checked="true" role="radio">Medium</button>
+            <button type="button" class="mk-seg-btn" data-diff="hard" aria-checked="false" role="radio">Hard</button>
+          </div>
+        </div>
+
+        <!-- Local Multiplayer options -->
+        <div class="mk-field-group" id="setup-local-group" hidden>
+          <span class="mk-field-label">Human Players (Rest are AI)</span>
+          <div class="mk-seg" role="radiogroup" aria-label="Number of human players">
+            <button type="button" class="mk-seg-btn" data-humans="2" aria-checked="true" role="radio">2 Players</button>
+            <button type="button" class="mk-seg-btn" data-humans="3" aria-checked="false" role="radio">3 Players</button>
+            <button type="button" class="mk-seg-btn" data-humans="4" aria-checked="false" role="radio">4 Players</button>
+          </div>
+          <div id="setup-pair-wrap" class="mk-sub-row">
+            <span class="mk-mini-lbl">2-Player Seating:</span>
+            <select id="setup-pair-mode" class="mk-select">
+              <option value="opponents">Opponents (Team A vs Team B)</option>
+              <option value="partners">Partners (Both Team A vs AI)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Ruleset Selection -->
+        <div class="mk-field-group">
+          <label for="setup-ruleset" class="mk-field-label">Trump Ruleset</label>
+          <select id="setup-ruleset" class="mk-select">
+            <option value="cut-trump">Cut Hukam (Classic Default)</option>
+            <option value="hidden-trump">Band Hukam (Hidden Trump)</option>
+            <option value="fixed-trump">Open Hukam (Fixed Trump)</option>
+            <option value="no-trump">Simple Classic (No Trump)</option>
+          </select>
+          <p class="mk-field-note" id="setup-ruleset-desc"></p>
+        </div>
+
+        <div class="mk-field-group" id="setup-fixed-trump-group" hidden>
+          <label for="setup-fixed-trump" class="mk-field-label">Starting Trump Suit</label>
+          <select id="setup-fixed-trump" class="mk-select">
+            <option value="random">Random Suit</option>
+            <option value="spades">Spades (&spades;)</option>
+            <option value="hearts">Hearts (&hearts;)</option>
+            <option value="clubs">Clubs (&clubs;)</option>
+            <option value="diamonds">Diamonds (&diams;)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="mk-modal-footer mk-setup-footer">
+        <button type="button" id="setup-help-btn" class="mk-btn mk-btn-soft">How to Play</button>
+        <a href="../index.html" class="mk-btn mk-btn-soft">All Games</a>
+        <button type="button" id="btn-start-game" class="mk-btn mk-btn-primary">Deal &amp; Play</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       OVERLAY 2: Pass-and-Play Privacy Curtain (Local Multiplayer)
+       ======================================================================== -->
+  <div class="mk-backdrop gpg-modal-backdrop" id="pass-modal" role="dialog" aria-modal="true" aria-labelledby="pass-title" hidden>
+    <div class="mk-modal gpg-modal-sheet mk-compact-modal">
+      <div class="mk-pass-badge" id="pass-team-badge">Team A</div>
+      <h2 id="pass-title" class="mk-modal-title">Pass the Device</h2>
+      <p class="mk-pass-desc" id="pass-desc">Hand the screen to <strong>Player 2</strong>. Other players look away!</p>
+      <button type="button" id="btn-pass-ready" class="mk-btn mk-btn-primary mk-btn-wide">I'm Ready — Show My Cards</button>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       OVERLAY 3: Band Hukam (Secret Trump Suit Picker)
+       ======================================================================== -->
+  <div class="mk-backdrop gpg-modal-backdrop" id="trump-modal" role="dialog" aria-modal="true" aria-labelledby="trump-modal-title" hidden>
+    <div class="mk-modal gpg-modal-sheet mk-compact-modal">
+      <span class="mk-kicker">Band Hukam</span>
+      <h2 id="trump-modal-title" class="mk-modal-title">Choose Hidden Trump</h2>
+      <p class="mk-modal-copy" id="trump-modal-copy">Pick a secret trump suit face-down. You can reveal it later when you cannot follow the led suit.</p>
+      <div class="mk-suit-picker" id="suit-picker">
+        <button type="button" class="mk-suit-btn mk-suit-black" data-suit="spades"><span class="mk-suit-big">&spades;</span><span>Spades</span></button>
+        <button type="button" class="mk-suit-btn mk-suit-red" data-suit="hearts"><span class="mk-suit-big">&hearts;</span><span>Hearts</span></button>
+        <button type="button" class="mk-suit-btn mk-suit-black" data-suit="clubs"><span class="mk-suit-big">&clubs;</span><span>Clubs</span></button>
+        <button type="button" class="mk-suit-btn mk-suit-red" data-suit="diamonds"><span class="mk-suit-big">&diams;</span><span>Diamonds</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       OVERLAY 4: Round Result / Victory Screen
+       ======================================================================== -->
+  <div class="mk-backdrop gpg-modal-backdrop" id="result-modal" role="dialog" aria-modal="true" aria-labelledby="result-title" hidden>
+    <div class="mk-modal gpg-modal-sheet mk-result-sheet">
+      <div class="mk-binder-holes" aria-hidden="true"><span></span><span></span></div>
+      <span class="mk-result-trophy" id="result-trophy" aria-hidden="true">&#127942;</span>
+      <span class="mk-kicker" id="result-kicker">Round Complete</span>
+      <h2 id="result-title" class="mk-modal-title">Team A Wins Mendikot!</h2>
+      <p class="mk-result-detail" id="result-detail"></p>
+
+      <div class="mk-result-grid">
+        <div class="mk-result-team mk-res-a" id="res-box-a">
+          <strong class="mk-res-team-name">Team A</strong>
+          <span class="mk-res-players" id="res-players-a">You &amp; Priya</span>
+          <div class="mk-res-metric"><span>10s Captured</span><strong id="res-tens-a">4</strong></div>
+          <div class="mk-res-tens-list" id="res-tens-cards-a"></div>
+          <div class="mk-res-metric"><span>Tricks Won</span><strong id="res-tricks-a">0</strong></div>
+          <div class="mk-res-metric" id="res-score-row-a" hidden><span>Points</span><strong id="res-score-a">0</strong></div>
+        </div>
+        <div class="mk-result-team mk-res-b" id="res-box-b">
+          <strong class="mk-res-team-name">Team B</strong>
+          <span class="mk-res-players" id="res-players-b">Rohan &amp; Kabir</span>
+          <div class="mk-res-metric"><span>10s Captured</span><strong id="res-tens-b">0</strong></div>
+          <div class="mk-res-tens-list" id="res-tens-cards-b"></div>
+          <div class="mk-res-metric"><span>Tricks Won</span><strong id="res-tricks-b">0</strong></div>
+          <div class="mk-res-metric" id="res-score-row-b" hidden><span>Points</span><strong id="res-score-b">0</strong></div>
+        </div>
+      </div>
+
+      <p class="mk-practice-note" id="result-practice-note" hidden>Practice Round &mdash; not counted toward competitive match history.</p>
+
+      <div class="mk-modal-footer">
+        <button type="button" id="btn-result-menu" class="mk-btn mk-btn-soft">Main Menu</button>
+        <button type="button" id="btn-play-again" class="mk-btn mk-btn-primary">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       OVERLAY 5: Settings Modal
+       ======================================================================== -->
+  <div class="mk-backdrop gpg-modal-backdrop" id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title" hidden>
+    <div class="mk-modal gpg-modal-sheet mk-settings-sheet">
+      <div class="mk-binder-holes" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="mk-modal-head">
+        <h2 id="settings-title" class="mk-modal-title">Game Settings</h2>
+        <button type="button" class="mk-close-btn" data-close="settings-modal" aria-label="Close settings">&times;</button>
+      </div>
+
+      <div class="mk-settings-body">
+        <div class="mk-setting-row">
+          <label for="set-diff">AI Difficulty</label>
+          <select id="set-diff" class="mk-select">
+            <option value="easy">Easy</option>
+            <option value="medium">Medium</option>
+            <option value="hard">Hard</option>
+          </select>
+        </div>
+
+        <div class="mk-setting-row">
+          <label for="set-ruleset">Ruleset (Trump)</label>
+          <select id="set-ruleset" class="mk-select">
+            <option value="cut-trump">Cut Hukam (Classic)</option>
+            <option value="hidden-trump">Band Hukam (Hidden Trump)</option>
+            <option value="fixed-trump">Open Hukam (Fixed Trump)</option>
+            <option value="no-trump">Simple Classic (No Trump)</option>
+          </select>
+        </div>
+
+        <div class="mk-setting-row">
+          <label for="set-winmode">Winning Objective</label>
+          <select id="set-winmode" class="mk-select">
+            <option value="four-tens-or-majority">Classic (4 Tens or Majority)</option>
+            <option value="exact-four-tens">Strict Mendikot (All 4 Tens Only)</option>
+            <option value="tens-and-tricks-points">Points (10=10 pts, Trick=1 pt)</option>
+          </select>
+        </div>
+
+        <div class="mk-setting-row">
+          <label for="set-sort">Card Sorting</label>
+          <select id="set-sort" class="mk-select">
+            <option value="suit-desc">By Suit (High &rarr; Low)</option>
+            <option value="suit-asc">By Suit (Low &rarr; High)</option>
+            <option value="rank-desc">By Rank (High &rarr; Low)</option>
+            <option value="rank-asc">By Rank (Low &rarr; High)</option>
+          </select>
+        </div>
+
+        <div class="mk-setting-row">
+          <label for="set-speed">Animation / AI Speed</label>
+          <select id="set-speed" class="mk-select">
+            <option value="slow">Slow</option>
+            <option value="normal">Normal</option>
+            <option value="fast">Fast</option>
+            <option value="instant">Instant</option>
+          </select>
+        </div>
+
+        <div class="mk-toggles-grid">
+          <label class="mk-toggle"><input type="checkbox" id="set-sound"><span>Sound Effects</span></label>
+          <label class="mk-toggle"><input type="checkbox" id="set-music"><span>Background Music</span></label>
+          <label class="mk-toggle"><input type="checkbox" id="set-anim"><span>Animations</span></label>
+          <label class="mk-toggle"><input type="checkbox" id="set-hints"><span>Gameplay Hints</span></label>
+          <label class="mk-toggle"><input type="checkbox" id="set-valid"><span>Highlight Valid Cards</span></label>
+          <label class="mk-toggle"><input type="checkbox" id="set-end4"><span>End Round on 4 Tens</span></label>
+        </div>
+
+        <fieldset class="mk-names-fieldset">
+          <legend>Player Names</legend>
+          <div class="mk-names-grid">
+            <label>South (A)<input type="text" id="set-name-0" maxlength="18" class="mk-input"></label>
+            <label>West (B)<input type="text" id="set-name-1" maxlength="18" class="mk-input"></label>
+            <label>North (A)<input type="text" id="set-name-2" maxlength="18" class="mk-input"></label>
+            <label>East (B)<input type="text" id="set-name-3" maxlength="18" class="mk-input"></label>
+          </div>
+        </fieldset>
+      </div>
+
+      <div class="mk-modal-footer">
+        <span class="mk-field-note">Rule/mode changes apply cleanly when starting a new round.</span>
+        <button type="button" id="btn-save-settings" class="mk-btn mk-btn-primary">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       OVERLAY 6: Help, Rules & Interactive Tutorial Modal
+       ======================================================================== -->
+  <div class="mk-backdrop gpg-modal-backdrop" id="help-modal" role="dialog" aria-modal="true" aria-labelledby="help-title" hidden>
+    <div class="mk-modal gpg-modal-sheet mk-help-sheet">
+      <div class="mk-binder-holes" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="mk-modal-head">
+        <h2 id="help-title" class="mk-modal-title">How to Play Mendikot</h2>
+        <button type="button" class="mk-close-btn" data-close="help-modal" aria-label="Close help">&times;</button>
+      </div>
+
+      <div class="mk-tabs" role="tablist" aria-label="Help sections">
+        <button type="button" class="mk-tab" data-tab="tutorial" role="tab" aria-selected="true">Quick Tutorial</button>
+        <button type="button" class="mk-tab" data-tab="rules" role="tab" aria-selected="false">Rules &amp; Variations</button>
+        <button type="button" class="mk-tab" data-tab="controls" role="tab" aria-selected="false">Controls</button>
+      </div>
+
+      <div class="mk-help-content" id="help-tab-tutorial">
+        <ol class="mk-tutorial-steps">
+          <li><strong>Teams (2 vs 2):</strong> You (South) partner with North as <strong>Team A</strong>. West and East are <strong>Team B</strong>.</li>
+          <li><strong>13 Cards Each:</strong> A standard 52-card deck (no jokers) is dealt evenly clockwise.</li>
+          <li><strong>Follow Suit:</strong> The lead player plays one card. Everyone else plays clockwise and <em>must follow the led suit</em> if they have one.</li>
+          <li><strong>Win the Trick:</strong> The highest card of the led suit wins &mdash; unless a trump card (<em>Hukam</em>) beats it! The winner leads next.</li>
+          <li><strong>Capture All Four 10s!</strong> Every <strong>10</strong> (marked with a golden &#9733;) is precious. Collect all four 10s in tricks won by your team to win a <strong>Mendikot!</strong></li>
+        </ol>
+        <div class="mk-tip-box">
+          <strong>Pro Tip:</strong> When your partner is already winning a trick safely, feed them a <strong>10</strong>! Otherwise, play your lowest card to protect your 10s.
+        </div>
+      </div>
+
+      <div class="mk-help-content" id="help-tab-rules" hidden>
+        <div class="mk-rule-card">
+          <h3>Active Ruleset: <span id="help-active-ruleset">Cut Hukam</span></h3>
+          <p id="help-active-ruleset-desc"></p>
+        </div>
+        <h3>All Available Rulesets</h3>
+        <ul class="mk-rule-list">
+          <li><strong>Cut Hukam (Classic Default):</strong> No trump at the start. The first player who cannot follow the led suit establishes trump with the suit they play.</li>
+          <li><strong>Band Hukam (Hidden Trump):</strong> Starting player secretly chooses a trump suit face-down. When void in the led suit, a player may press <em>Reveal Trump</em> to activate it.</li>
+          <li><strong>Open Hukam (Fixed Trump):</strong> Trump is openly declared before trick 1.</li>
+          <li><strong>Simple Classic (No Trump):</strong> Highest card of the led suit always wins.</li>
+        </ul>
+        <h3>Winning Modes</h3>
+        <ul class="mk-rule-list">
+          <li><strong>Classic:</strong> 4 tens = instant <em>Mendikot</em>; 3–1 tens wins; 2–2 tie breaks by most tricks (7+). Winning all 13 tricks is a <em>Super Mendikot / Black Coat</em>!</li>
+          <li><strong>Strict Mendikot:</strong> Only 4–0 tens wins; anything else is a Draw.</li>
+          <li><strong>Points Mode:</strong> 10 pts per captured 10 + 1 pt per trick + 20 bonus for sweeping all four 10s.</li>
+        </ul>
+      </div>
+
+      <div class="mk-help-content" id="help-tab-controls" hidden>
+        <ul class="mk-rule-list">
+          <li><strong>Mouse (Desktop):</strong> Click any highlighted valid card to play it, or <strong>drag &amp; drop</strong> it onto the center table.</li>
+          <li><strong>Touch (Mobile):</strong> Tap a valid card once to lift &amp; preview it; tap again (or tap <em>Play Card</em>, or drag to the center) to play it.</li>
+          <li><strong>Keyboard:</strong> <code>&larr;</code> / <code>&rarr;</code> move between cards, <code>Enter</code> / <code>Space</code> plays the focused card, <code>S</code> sorts your hand, <code>H</code> shows a hint, <code>Esc</code> closes dialogs.</li>
+        </ul>
+      </div>
+
+      <div class="mk-modal-footer">
+        <button type="button" class="mk-btn mk-btn-primary" data-close="help-modal">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       OVERLAY 7: Statistics & Match History Modal
+       ======================================================================== -->
+  <div class="mk-backdrop gpg-modal-backdrop" id="stats-modal" role="dialog" aria-modal="true" aria-labelledby="stats-title" hidden>
+    <div class="mk-modal gpg-modal-sheet mk-stats-sheet">
+      <div class="mk-binder-holes" aria-hidden="true"><span></span><span></span></div>
+      <div class="mk-modal-head">
+        <h2 id="stats-title" class="mk-modal-title">Statistics &amp; History</h2>
+        <button type="button" class="mk-close-btn" data-close="stats-modal" aria-label="Close statistics">&times;</button>
+      </div>
+
+      <div class="mk-stats-cards" id="stats-grid">
+        <div class="mk-stat-tile"><span>Played</span><strong id="st-played">0</strong></div>
+        <div class="mk-stat-tile"><span>Team A Wins</span><strong id="st-wins-a">0</strong></div>
+        <div class="mk-stat-tile"><span>Team B Wins</span><strong id="st-wins-b">0</strong></div>
+        <div class="mk-stat-tile"><span>Mendikots (A)</span><strong id="st-mendi-a">0</strong></div>
+        <div class="mk-stat-tile"><span>Best Streak</span><strong id="st-streak">0</strong></div>
+        <div class="mk-stat-tile"><span>10s Captured (A)</span><strong id="st-tens-a">0</strong></div>
+      </div>
+
+      <h3 class="mk-subhead">Recent Matches</h3>
+      <div class="mk-history-wrap" id="history-list">
+        <p class="mk-empty-note">No competitive matches played yet.</p>
+      </div>
+
+      <div class="mk-modal-footer">
+        <button type="button" id="btn-clear-stats" class="mk-btn mk-btn-danger">Reset Stats</button>
+        <button type="button" class="mk-btn mk-btn-primary" data-close="stats-modal">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shared Utilities (optional graceful fallback) -->
+  <script src="../shared/common.js"></script>
+  <script src="../shared/storage-manager.js"></script>
+  <script src="../shared/accessibility.js"></script>
+  <script src="../shared/fullscreen.js"></script>
+
+  <!-- Mendikot Game Modules -->
+  <script src="./js/config.js"></script>
+  <script src="./js/rules.js"></script>
+  <script src="./js/ai.js"></script>
+  <script src="./js/game-engine.js"></script>
+  <script src="./js/storage.js"></script>
+  <script src="./js/audio.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

@@ -24,6 +24,7 @@ Zero-dependency graph-paper browser games you can play directly in the browser o
 | **JCB Tractor Transport** | `./jcb-tractor-transport/` | Driving | Desktop • Mobile • Offline PWA | [Play JCB Tractor Transport](https://ajayapatil.github.io/BrowserGames/jcb-tractor-transport/) |
 | **Music Chair** | `./music-chair/` | Party | Desktop • Android Mobile • Offline PWA | [Play Music Chair](https://ajayapatil.github.io/BrowserGames/music-chair/) |
 | **Dice Roll** | `./dice-roll/` | Casual | Desktop • Android Mobile • Offline PWA | [Play Dice Roll](https://ajayapatil.github.io/BrowserGames/dice-roll/) |
+| **Mendikot** | `./mendikot/` | Strategy | Desktop • Android Mobile • Offline PWA | [Play Mendikot](https://ajayapatil.github.io/BrowserGames/mendikot/) |
 
 ### Homepage Features
 - Search games by name, skill, or controls.
@@ -63,6 +64,7 @@ BrowserGames/
 ├── jcb-tractor-transport/      # 50-level JCB digging, articulated tractor, traffic & convoy sim
 ├── music-chair/                # Offline party Music Chair using local device audio files
 ├── dice-roll/                  # Relaxing 3D dice roller with 1–6 dice, modes, themes & stats
+├── mendikot/                   # Traditional 4-player Indian card game (AI, pass-and-play & practice)
 ├── tests/                      # Dev-only Playwright tests & static test server
 │   ├── serve.js                # Serves "/" and "/BrowserGames/" subpath
 │   └── browser-games.spec.js   # Desktop, mobile, corruption, gameplay & offline specs
@@ -94,10 +96,11 @@ BrowserGames/
 - **JCB Tractor Transport (`./jcb-tractor-transport/`):** **50-level articulated tractor & JCB excavator transport simulation** (Level `N` requires `N` full trolley deliveries) across 8 environments (Village, Agri Fields, Construction, Industrial, Highway, Small Town, Hilly, Farm-to-Construction) with Clear Day / Golden Evening / Cloudy Sky variations. Features interactive JCB digging & soil loading, single-hitch articulated tractor-trolley physics with reverse articulation, dynamic bidirectional & cross-street traffic (cars, bikes, buses, trucks, auto-rickshaws, tractors, pedestrians) with live countdown traffic lights and red-signal violation detection, 1–5 route-following NPC convoy tractors, hydraulic tipping unloading, procedural Web Audio SFX, 3 camera modes, mini-map, desktop & mobile touch controls, and offline PWA support.
 - **Music Chair (`./music-chair/`):** Offline-ready party **Music Chair** game built with `LocalAudioProvider`, `MusicChairSongSelector`, and `MusicChairController`. Includes one large central Play/Stop button, **Random (5–120s)** and **Fixed Timer** modes with hidden/visible countdown, **up to 10 local device songs** (MP3/WAV/M4A/AAC/OGG/FLAC via File API + Blob URLs, 100% offline), Random/Specific selection with no-repeat, and responsive desktop/Android layouts.
 - **Dice Roll (`./dice-roll/`):** Relaxing **3D CSS dice rolling game** with authentic 1–6 dot patterns, **1–6 independently animated dice**, automatic Total/Highest/Lowest breakdown, 4 modes (**Single Roll**, **Continuous Roll** at 1s/2s/5s, **Target Number**, **Relax Mode**), 6 colour presets + custom dice/dot colours & 5 background themes, procedural Web Audio SFX + optional vibration, `localStorage` roll history (last 20) & 1–6 frequency statistics, and offline PWA support.
+- **Mendikot (`./mendikot/`):** Traditional **4-player Indian trick-taking card game** (Dehla Pakad) with **Play vs Computer** (fair Easy/Medium/Hard AI using only public play info), **Local Multiplayer** (2–4 players pass-and-play with privacy curtain), and **Practice Mode** (guided hints & explanations). Includes a configurable rules engine (**Cut Hukam**, **Band Hukam**, **Open Hukam**, **No Trump**), multiple winning modes, desktop drag-and-drop & keyboard navigation, mobile two-tap safety, sound/music OFF by default, local match history & stats, and full offline PWA support.
 
 ## How PWA & Offline Caching Work
 
-1. Both the **root hub** and **each individual game** have their own `manifest.webmanifest`, bespoke icons, `service-worker.js`, and unique cache prefix (`graph-paper-games-`, `gpg-snake-`, `graph-paper-kids-academy-`, `gpg-memory-match-`, `gpg-paper-plane-`, `gpg-dots-boxes-`, `gpg-vehicle-parking-`, `gpg-tractor-trolley-`, `gpg-solitaire-`, `gpg-racing-`, `gpg-fruit-slice-`, `gpg-connect-four-`, `gpg-jigsaw-puzzle-`, `gpg-connect-pipe-`, `gpg-jcb-transport-`, `gpg-music-chair-`, `gpg-dice-roll-`).
+1. Both the **root hub** and **each individual game** have their own `manifest.webmanifest`, bespoke icons, `service-worker.js`, and unique cache prefix (`graph-paper-games-`, `gpg-snake-`, `graph-paper-kids-academy-`, `gpg-memory-match-`, `gpg-paper-plane-`, `gpg-dots-boxes-`, `gpg-vehicle-parking-`, `gpg-tractor-trolley-`, `gpg-solitaire-`, `gpg-racing-`, `gpg-fruit-slice-`, `gpg-connect-four-`, `gpg-jigsaw-puzzle-`, `gpg-connect-pipe-`, `gpg-jcb-transport-`, `gpg-music-chair-`, `gpg-dice-roll-`, `gpg-mendikot-`).
 2. **Essential vs. Optional Assets:** Each service worker separates `ESSENTIAL_ASSETS` from `OPTIONAL_ASSETS`. If any essential asset fails to fetch/cache during `install`, installation fails and logs the error loudly instead of silently caching a broken app.
 3. **Cache Update Strategy:**
    - **Navigations (`.html`) and code/style/manifest files (`.js`, `.css`, `.webmanifest`):** Network-first with cache fallback when offline, preventing stale HTML/JS mismatches after deployments.

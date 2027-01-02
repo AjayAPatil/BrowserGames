@@ -601,7 +601,7 @@
         <button type="button" class="cat-pill" data-cat="party" aria-pressed="false">Party</button>
         <button type="button" class="cat-pill" data-cat="casual" aria-pressed="false">Casual</button>
       </div>
-      <p id="results-count" class="results-count" role="status" aria-live="polite">Showing 19 of 19 games</p>
+      <p id="results-count" class="results-count" role="status" aria-live="polite">Showing 20 of 20 games</p>
     </section>
 
     <section id="games-grid" class="games-grid" aria-label="Available games">
@@ -984,6 +984,26 @@
         </ul>
         <a class="btn play-btn" href="./dice-roll/index.html" data-play-game="dice-roll" aria-labelledby="play-dice-roll game-dice-roll"><span id="play-dice-roll">Play</span></a>
       </article>
+
+      <article class="game-card" data-game-id="mendikot" data-category="strategy" data-search="mendikot dehla pakad indian card game trick taking four tens hukam trump team ai multiplayer pass and play practice offline touch mouse keyboard">
+        <div class="binder-holes" aria-hidden="true"><span></span><span></span></div>
+        <div class="game-head">
+          <img class="game-icon" src="./mendikot/icons/icon-192.png" alt="" width="44" height="44" loading="lazy">
+          <div class="game-title-wrap">
+            <h2 class="game-title" id="game-mendikot">Mendikot</h2>
+            <div class="badge-row">
+              <span class="badge badge-cat">Strategy</span>
+              <span class="badge">New</span>
+            </div>
+          </div>
+        </div>
+        <p class="game-desc">Traditional 4-player Indian card game (Dehla Pakad). Team up to capture all four 10s vs smart AI, local pass-and-play (2–4 players), or Practice Mode.</p>
+        <ul class="game-meta">
+          <li><strong>Platforms:</strong> Desktop &bull; Android Mobile &bull; Offline PWA</li>
+          <li><strong>Controls:</strong> Click/tap/drag cards, Arrows + Enter, S sort, H hint</li>
+        </ul>
+        <a class="btn play-btn" href="./mendikot/index.html" data-play-game="mendikot" aria-labelledby="play-mendikot game-mendikot"><span id="play-mendikot">Play</span></a>
+      </article>
     </section>
 
     <section id="empty-state" class="empty-state notebook-sheet" hidden>
@@ -1021,7 +1041,8 @@
         "balloon-rise": { title: "Balloon Rise", href: "./balloon-rise/index.html", icon: "./balloon-rise/icons/icon-192.png" },
         "bridge-constructor": { title: "Bridge Constructor", href: "./BridgeConstructor/index.html", icon: "./BridgeConstructor/icons/icon-192.png" },
         "music-chair": { title: "Music Chair", href: "./music-chair/index.html", icon: "./music-chair/icons/icon-192.png" },
-        "dice-roll": { title: "Dice Roll", href: "./dice-roll/index.html", icon: "./dice-roll/icons/icon-192.png" }
+        "dice-roll": { title: "Dice Roll", href: "./dice-roll/index.html", icon: "./dice-roll/icons/icon-192.png" },
+        "mendikot": { title: "Mendikot", href: "./mendikot/index.html", icon: "./mendikot/icons/icon-192.png" }
       };
 
       const isStandalone = window.GPG && window.GPG.isStandalone
