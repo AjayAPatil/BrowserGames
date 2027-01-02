@@ -601,7 +601,7 @@
         <button type="button" class="cat-pill" data-cat="party" aria-pressed="false">Party</button>
         <button type="button" class="cat-pill" data-cat="casual" aria-pressed="false">Casual</button>
       </div>
-      <p id="results-count" class="results-count" role="status" aria-live="polite">Showing 21 of 21 games</p>
+      <p id="results-count" class="results-count" role="status" aria-live="polite">Showing 22 of 22 games</p>
     </section>
 
     <section id="games-grid" class="games-grid" aria-label="Available games">
@@ -1024,6 +1024,26 @@
         </ul>
         <a class="btn play-btn" href="./teen-patti/index.html" data-play-game="teen-patti" aria-labelledby="play-teen-patti game-teen-patti"><span id="play-teen-patti">Play</span></a>
       </article>
+
+      <article class="game-card" data-game-id="pyramid-solitaire" data-category="puzzle" data-search="pyramid solitaire card puzzle 13 sum pairs king stock waste 50 levels endless relaxed hint undo offline touch mouse keyboard">
+        <div class="binder-holes" aria-hidden="true"><span></span><span></span></div>
+        <div class="game-head">
+          <img class="game-icon" src="./pyramid-solitaire/icons/icon-192.png" alt="" width="44" height="44" loading="lazy">
+          <div class="game-title-wrap">
+            <h2 class="game-title" id="game-pyramid-solitaire">Pyramid Solitaire</h2>
+            <div class="badge-row">
+              <span class="badge badge-cat">Puzzle</span>
+              <span class="badge">50 Levels</span>
+            </div>
+          </div>
+        </div>
+        <p class="game-desc">Clear a 7-row playing card pyramid by pairing available cards summing to 13. Features 50 solver-verified levels, Endless Mode, Relaxed Mode, smart hints, unlimited undo, and local stats.</p>
+        <ul class="game-meta">
+          <li><strong>Platforms:</strong> Desktop &bull; Mobile &bull; Offline PWA</li>
+          <li><strong>Controls:</strong> Tap/click or drag cards, Space draw stock, H hint, U undo, P pause</li>
+        </ul>
+        <a class="btn play-btn" href="./pyramid-solitaire/index.html" data-play-game="pyramid-solitaire" aria-labelledby="play-pyramid-solitaire game-pyramid-solitaire"><span id="play-pyramid-solitaire">Play</span></a>
+      </article>
     </section>
 
     <section id="empty-state" class="empty-state notebook-sheet" hidden>
@@ -1063,7 +1083,8 @@
         "music-chair": { title: "Music Chair", href: "./music-chair/index.html", icon: "./music-chair/icons/icon-192.png" },
         "dice-roll": { title: "Dice Roll", href: "./dice-roll/index.html", icon: "./dice-roll/icons/icon-192.png" },
         "mendikot": { title: "Mendikot", href: "./mendikot/index.html", icon: "./mendikot/icons/icon-192.png" },
-        "teen-patti": { title: "Teen Patti", href: "./teen-patti/index.html", icon: "./teen-patti/icons/icon-192.png" }
+        "teen-patti": { title: "Teen Patti", href: "./teen-patti/index.html", icon: "./teen-patti/icons/icon-192.png" },
+        "pyramid-solitaire": { title: "Pyramid Solitaire", href: "./pyramid-solitaire/index.html", icon: "./pyramid-solitaire/icons/icon-192.png" }
       };
 
       const isStandalone = window.GPG && window.GPG.isStandalone

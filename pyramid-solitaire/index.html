@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Pyramid Solitaire — Clear the 7-row card pyramid by matching pairs summing to 13. 50 solver-verified levels, Endless Mode, Relaxed Mode, hints, undo, stats, and offline PWA support.">
+  <meta name="theme-color" content="#1d2b53">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Pyramid Solitaire">
+  <title>Pyramid Solitaire</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon-180.png">
+  <link rel="stylesheet" href="../shared/common.css">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body data-bg="graph-paper" data-back="graph-navy" data-face="classic" data-anim="normal">
+  <!-- Victory confetti overlay -->
+  <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- Screen-reader live region -->
+  <div id="sr-announcer" class="gpg-sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- ======================== TOP HUD BAR ======================== -->
+  <header class="ps-topbar" aria-label="Game header and status">
+    <div class="ps-topbar-left">
+      <a class="ps-icon-btn ps-back-link" href="../index.html" aria-label="Back to Graph Paper Games" title="Back to Hub">&larr;</a>
+      <div class="ps-brand">
+        <img class="ps-brand-icon" src="./icons/icon.svg" alt="" width="28" height="28">
+        <div class="ps-brand-text">
+          <h1 class="ps-brand-title">Pyramid Solitaire</h1>
+          <div class="ps-brand-sub">
+            <span id="hud-mode-badge" class="ps-mode-badge">Level Mode</span>
+            <span id="hud-level-badge" class="ps-level-badge">Lvl 1</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ps-hud-stats" role="region" aria-label="Live game score and timer">
+      <div class="ps-stat-pill">
+        <span class="ps-stat-lbl">Score</span>
+        <strong id="hud-score" class="ps-stat-val">0</strong>
+      </div>
+      <div class="ps-stat-pill" id="hud-timer-pill">
+        <span class="ps-stat-lbl">Time</span>
+        <strong id="hud-timer" class="ps-stat-val ps-mono">00:00</strong>
+      </div>
+      <div class="ps-stat-pill ps-hide-xs">
+        <span class="ps-stat-lbl">Left</span>
+        <strong id="hud-left" class="ps-stat-val">28</strong>
+      </div>
+    </div>
+
+    <div class="ps-topbar-right">
+      <button type="button" id="btn-sound" class="ps-icon-btn" title="Toggle Sound (M)" aria-label="Sound Off" aria-pressed="false">
+        <svg id="icon-sound-on" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" hidden aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+        <svg id="icon-sound-off" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <line x1="22" y1="9" x2="16" y2="15"></line>
+          <line x1="16" y1="9" x2="22" y2="15"></line>
+        </svg>
+      </button>
+      <button type="button" id="btn-pause" class="ps-icon-btn" title="Pause / Resume (P)" aria-label="Pause game" aria-pressed="false">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+          <rect x="6" y="4.5" width="4.2" height="15" rx="1.2"></rect>
+          <rect x="13.8" y="4.5" width="4.2" height="15" rx="1.2"></rect>
+        </svg>
+      </button>
+      <button type="button" id="btn-restart-top" class="ps-icon-btn" title="Restart (R)" aria-label="Restart current game">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+          <path d="M3 3v5h5"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ======================== MAIN PLAYFIELD ======================== -->
+  <main class="ps-stage" id="board-stage">
+    <!-- Upper playing area: Stock, Waste, Moves indicator -->
+    <section class="ps-upper-row" aria-label="Stock pile, waste pile, and move status">
+      <div class="ps-piles-group">
+        <div class="ps-pile-wrap">
+          <button type="button" id="stock-pile" class="ps-pile-slot ps-stock-slot" aria-label="Stock pile, draw a card">
+            <span class="ps-slot-empty" id="stock-empty-view">
+              <span class="ps-recycle-glyph" id="stock-recycle-glyph">&#8635;</span>
+              <span class="ps-slot-caption" id="stock-empty-label">Recycle</span>
+            </span>
+            <span class="ps-stock-stack" id="stock-stack"></span>
+            <span class="ps-pile-badge" id="stock-count" aria-hidden="true">24</span>
+          </button>
+          <span class="ps-pile-meta" id="recycle-meta">Recycles: &infin;</span>
+        </div>
+
+        <div class="ps-pile-wrap">
+          <div id="waste-pile" class="ps-pile-slot ps-waste-slot" aria-label="Waste pile">
+            <span class="ps-slot-empty" id="waste-empty-view">
+              <span class="ps-slot-caption">Waste</span>
+            </span>
+            <div class="ps-waste-cards" id="waste-cards"></div>
+          </div>
+          <span class="ps-pile-meta" id="waste-meta">Waste: 0</span>
+        </div>
+      </div>
+
+      <div class="ps-status-panel" aria-live="polite">
+        <div class="ps-moves-chip" id="moves-indicator">
+          <span class="ps-dot" id="moves-dot" aria-hidden="true"></span>
+          <span id="moves-indicator-text">Pair cards summing to 13</span>
+        </div>
+        <div class="ps-mini-info">
+          <span id="hud-moves-count">Moves: 0</span>
+          <span class="ps-sep" aria-hidden="true">&bull;</span>
+          <span id="hud-hints-left">Hints: &infin;</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Center playing area: 7-row Pyramid -->
+    <section class="ps-pyramid-area" aria-label="Pyramid cards">
+      <div id="pyramid-board" class="ps-pyramid-board" role="grid" aria-label="Seven-row card pyramid"></div>
+    </section>
+
+    <!-- Subtle inline toast for feedback -->
+    <div id="toast" class="ps-toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- Gentle Relaxed Mode Helper Banner (never a failure screen) -->
+    <div id="relaxed-helper" class="ps-relaxed-banner hidden" role="status">
+      <span>No pairs left right now — shuffle the remaining cards to keep relaxing!</span>
+      <button type="button" id="btn-relaxed-shuffle" class="ps-btn ps-btn-primary ps-btn-sm">Shuffle Cards</button>
+    </div>
+
+    <!-- Floating Drag Preview Layer -->
+    <div id="drag-layer" class="ps-drag-layer" aria-hidden="true"></div>
+  </main>
+
+  <!-- ======================== BOTTOM ACTION BAR ======================== -->
+  <footer class="ps-action-bar" aria-label="Game controls">
+    <button type="button" id="btn-undo" class="ps-action-btn" disabled title="Undo (U)">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M9 14L4 9l5-5"></path>
+        <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"></path>
+      </svg>
+      <span>Undo</span>
+    </button>
+
+    <button type="button" id="btn-hint" class="ps-action-btn ps-action-hint" title="Hint (H)">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"></path>
+      </svg>
+      <span>Hint</span>
+    </button>
+
+    <button type="button" id="btn-shuffle-or-new" class="ps-action-btn" title="Shuffle or new deal">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="16 3 21 3 21 8"></polyline>
+        <line x1="4" y1="20" x2="21" y2="3"></line>
+        <polyline points="21 16 21 21 16 21"></polyline>
+        <line x1="15" y1="15" x2="21" y2="21"></line>
+      </svg>
+      <span id="btn-shuffle-label">Restart</span>
+    </button>
+
+    <button type="button" id="btn-settings" class="ps-action-btn" title="Settings" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="3"></circle>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+      </svg>
+      <span>Settings</span>
+    </button>
+
+    <button type="button" id="btn-menu" class="ps-action-btn ps-action-menu" title="Main Menu" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <line x1="3" y1="6" x2="21" y2="6"></line>
+        <line x1="3" y1="12" x2="21" y2="12"></line>
+        <line x1="3" y1="18" x2="21" y2="18"></line>
+      </svg>
+      <span>Menu</span>
+    </button>
+  </footer>
+
+  <!-- ======================== MAIN MENU MODAL ======================== -->
+  <div id="menu-modal" class="ps-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="menu-title">
+    <div class="ps-notebook-modal ps-menu-modal">
+      <div class="ps-binder-holes" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="ps-menu-header">
+        <img src="./icons/icon.svg" alt="" width="52" height="52" class="ps-menu-logo">
+        <div>
+          <span class="ps-kicker">Card Puzzle Game</span>
+          <h2 id="menu-title" class="ps-modal-title">Pyramid Solitaire</h2>
+          <p class="ps-modal-sub">Pair available cards that sum to <strong>13</strong> to clear all 28 pyramid cards.</p>
+        </div>
+      </div>
+
+      <div class="ps-mode-grid">
+        <button type="button" id="btn-mode-level" class="ps-mode-card ps-mode-level">
+          <span class="ps-mode-tag">50 Levels</span>
+          <strong>Level Mode</strong>
+          <small id="menu-level-progress">Unlocked: Level 1 / 50</small>
+        </button>
+
+        <button type="button" id="btn-mode-endless" class="ps-mode-card ps-mode-endless">
+          <span class="ps-mode-tag">High Score</span>
+          <strong>Endless Mode</strong>
+          <small id="menu-endless-best">Best: 0</small>
+        </button>
+
+        <button type="button" id="btn-mode-relaxed" class="ps-mode-card ps-mode-relaxed">
+          <span class="ps-mode-tag">No Pressure</span>
+          <strong>Relaxed Mode</strong>
+          <small>Unlimited undo, hints &amp; recycles</small>
+        </button>
+      </div>
+
+      <div class="ps-menu-actions">
+        <button type="button" id="btn-resume-saved" class="ps-btn ps-btn-primary hidden">Continue Saved Game</button>
+        <div class="ps-menu-subrow">
+          <button type="button" id="btn-open-stats" class="ps-btn ps-btn-outline ps-btn-sm">Statistics</button>
+          <button type="button" id="btn-open-help" class="ps-btn ps-btn-outline ps-btn-sm">How to Play</button>
+          <button type="button" id="btn-open-settings-menu" class="ps-btn ps-btn-outline ps-btn-sm">Settings</button>
+          <a href="../index.html" class="ps-btn ps-btn-outline ps-btn-sm">All Games</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== 50-LEVEL SELECT MODAL ======================== -->
+  <div id="levels-modal" class="ps-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="levels-title">
+    <div class="ps-notebook-modal ps-levels-modal">
+      <div class="ps-binder-holes" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="ps-modal-head">
+        <div>
+          <h2 id="levels-title" class="ps-modal-title">Select Level</h2>
+          <p class="ps-modal-sub" id="levels-summary-text">0 of 50 completed &bull; Every level is solver-verified solvable.</p>
+        </div>
+        <button type="button" class="ps-close-btn" data-close-modal="levels-modal" aria-label="Close level selector">&times;</button>
+      </div>
+
+      <div class="ps-tier-tabs" role="tablist" aria-label="Filter levels by difficulty">
+        <button type="button" class="ps-tier-tab" data-tier="all" aria-selected="true">All (50)</button>
+        <button type="button" class="ps-tier-tab" data-tier="beginner" aria-selected="false">Beginner</button>
+        <button type="button" class="ps-tier-tab" data-tier="easy" aria-selected="false">Easy</button>
+        <button type="button" class="ps-tier-tab" data-tier="medium" aria-selected="false">Medium</button>
+        <button type="button" class="ps-tier-tab" data-tier="hard" aria-selected="false">Hard</button>
+        <button type="button" class="ps-tier-tab" data-tier="expert" aria-selected="false">Expert</button>
+      </div>
+
+      <div id="levels-grid" class="ps-levels-grid"></div>
+    </div>
+  </div>
+
+  <!-- ======================== PAUSE OVERLAY ======================== -->
+  <div id="pause-modal" class="ps-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+    <div class="ps-notebook-modal ps-compact-modal">
+      <div class="ps-binder-holes" aria-hidden="true"><span></span><span></span></div>
+      <h2 id="pause-title" class="ps-modal-title">Paused</h2>
+      <p class="ps-modal-sub">Your pyramid is safely saved while you take a break.</p>
+      <div class="ps-summary-grid">
+        <div class="ps-summary-tile"><span>Score</span><strong id="pause-score">0</strong></div>
+        <div class="ps-summary-tile"><span>Time</span><strong id="pause-time" class="ps-mono">00:00</strong></div>
+        <div class="ps-summary-tile"><span>Left</span><strong id="pause-left">28</strong></div>
+      </div>
+      <div class="ps-btn-stack">
+        <button type="button" id="btn-resume-pause" class="ps-btn ps-btn-primary">Resume Game</button>
+        <button type="button" id="btn-pause-restart" class="ps-btn ps-btn-secondary">Restart Deal</button>
+        <button type="button" id="btn-pause-menu" class="ps-btn ps-btn-outline">Main Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== VICTORY / LEVEL COMPLETE MODAL ======================== -->
+  <div id="win-modal" class="ps-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="win-title">
+    <div class="ps-notebook-modal ps-win-modal">
+      <div class="ps-binder-holes" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="ps-win-stars" id="win-stars" aria-label="Stars earned"></div>
+      <h2 id="win-title" class="ps-modal-title">Pyramid Cleared!</h2>
+      <p class="ps-modal-sub" id="win-subtitle">All 28 pyramid cards removed.</p>
+
+      <div class="ps-summary-grid">
+        <div class="ps-summary-tile ps-tile-accent"><span>Final Score</span><strong id="win-score">0</strong></div>
+        <div class="ps-summary-tile"><span>Time</span><strong id="win-time" class="ps-mono">00:00</strong></div>
+        <div class="ps-summary-tile"><span>Moves</span><strong id="win-moves">0</strong></div>
+        <div class="ps-summary-tile"><span>Hints</span><strong id="win-hints">0</strong></div>
+      </div>
+
+      <div class="ps-bonus-list" id="win-bonus-list"></div>
+
+      <div class="ps-btn-stack">
+        <button type="button" id="btn-win-next" class="ps-btn ps-btn-primary">Next Level</button>
+        <button type="button" id="btn-win-replay" class="ps-btn ps-btn-secondary">Replay</button>
+        <button type="button" id="btn-win-menu" class="ps-btn ps-btn-outline">Main Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== NO MOVES / STUCK MODAL (Never in Relaxed Mode) ======================== -->
+  <div id="stuck-modal" class="ps-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="stuck-title">
+    <div class="ps-notebook-modal ps-compact-modal">
+      <div class="ps-binder-holes" aria-hidden="true"><span></span><span></span></div>
+      <h2 id="stuck-title" class="ps-modal-title">No Moves Remaining</h2>
+      <p class="ps-modal-sub" id="stuck-subtitle">All stock passes are used and no pairs summing to 13 remain.</p>
+      <div class="ps-summary-grid">
+        <div class="ps-summary-tile"><span>Score</span><strong id="stuck-score">0</strong></div>
+        <div class="ps-summary-tile"><span>Left</span><strong id="stuck-left">0</strong></div>
+        <div class="ps-summary-tile"><span>Moves</span><strong id="stuck-moves">0</strong></div>
+      </div>
+      <div class="ps-btn-stack">
+        <button type="button" id="btn-stuck-undo" class="ps-btn ps-btn-primary">Undo Last Move</button>
+        <button type="button" id="btn-stuck-retry" class="ps-btn ps-btn-secondary">Retry Deal</button>
+        <button type="button" id="btn-stuck-menu" class="ps-btn ps-btn-outline">Main Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== SETTINGS MODAL ======================== -->
+  <div id="settings-modal" class="ps-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="ps-notebook-modal ps-info-modal">
+      <div class="ps-binder-holes" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="ps-modal-head">
+        <h2 id="settings-title" class="ps-modal-title">Settings</h2>
+        <button type="button" class="ps-close-btn" data-close-modal="settings-modal" aria-label="Close settings">&times;</button>
+      </div>
+
+      <div class="ps-settings-list">
+        <label class="ps-setting-row">
+          <div>
+            <strong>Background Theme</strong>
+            <small>Choose your playing surface</small>
+          </div>
+          <select id="opt-background" class="ps-select">
+            <option value="graph-paper">Graph Paper (Default)</option>
+            <option value="classic-green">Classic Green Table</option>
+            <option value="light-wood">Light Wooden Table</option>
+            <option value="dark-table">Dark Table</option>
+          </select>
+        </label>
+
+        <label class="ps-setting-row">
+          <div>
+            <strong>Card Back Design</strong>
+            <small>Style for stock pile cards</small>
+          </div>
+          <select id="opt-card-back" class="ps-select">
+            <option value="graph-navy">Graph Navy</option>
+            <option value="crimson-lattice">Crimson Lattice</option>
+            <option value="emerald-crest">Emerald Crest</option>
+            <option value="amber-pyramid">Amber Pyramid</option>
+          </select>
+        </label>
+
+        <label class="ps-setting-row">
+          <div>
+            <strong>Card Face Design</strong>
+            <small>Large Print boosts mobile readability</small>
+          </div>
+          <select id="opt-card-face" class="ps-select">
+            <option value="classic">Classic Pips</option>
+            <option value="bold">Large Print</option>
+          </select>
+        </label>
+
+        <label class="ps-setting-row">
+          <div>
+            <strong>Animation Speed</strong>
+            <small>Lightweight CSS transitions</small>
+          </div>
+          <select id="opt-anim-speed" class="ps-select">
+            <option value="normal">Normal</option>
+            <option value="fast">Fast</option>
+            <option value="off">Off</option>
+          </select>
+        </label>
+
+        <label class="ps-setting-row">
+          <div>
+            <strong>Stock Recycling (Endless / Custom)</strong>
+            <small>Level &amp; Relaxed modes use their own rules</small>
+          </div>
+          <select id="opt-stock-recycles" class="ps-select">
+            <option value="0">No Recycle (Hard)</option>
+            <option value="1">1 Recycle</option>
+            <option value="2">2 Recycles (Standard)</option>
+            <option value="3">3 Recycles</option>
+            <option value="unlimited">Unlimited</option>
+          </select>
+        </label>
+
+        <div class="ps-setting-row">
+          <div>
+            <strong>Sound Effects</strong>
+            <small>Subtle synthesized card clicks &amp; chimes</small>
+          </div>
+          <label class="ps-switch"><input type="checkbox" id="opt-sound"><span class="ps-slider"></span></label>
+        </div>
+
+        <div class="ps-setting-row">
+          <div>
+            <strong>Show Timer</strong>
+            <small>Hide for a timeless game</small>
+          </div>
+          <label class="ps-switch"><input type="checkbox" id="opt-show-timer" checked><span class="ps-slider"></span></label>
+        </div>
+
+        <div class="ps-setting-row">
+          <div>
+            <strong>Auto-Remove Kings</strong>
+            <small>Single tap removes an exposed King (13)</small>
+          </div>
+          <label class="ps-switch"><input type="checkbox" id="opt-auto-kings" checked><span class="ps-slider"></span></label>
+        </div>
+
+        <div class="ps-setting-row">
+          <div>
+            <strong>Allow Waste-to-Waste Pairing</strong>
+            <small>Pair the top two waste cards in Endless/Custom</small>
+          </div>
+          <label class="ps-switch"><input type="checkbox" id="opt-waste-pair"><span class="ps-slider"></span></label>
+        </div>
+
+        <div class="ps-setting-row">
+          <div>
+            <strong>Confirm Before Restart</strong>
+            <small>Ask before resetting active progress</small>
+          </div>
+          <label class="ps-switch"><input type="checkbox" id="opt-confirm-restart" checked><span class="ps-slider"></span></label>
+        </div>
+      </div>
+
+      <div class="ps-modal-foot">
+        <button type="button" id="pwa-install-btn" class="ps-btn ps-btn-secondary ps-btn-sm" hidden>&#8681; Install App</button>
+        <button type="button" class="ps-btn ps-btn-primary ps-btn-sm" data-close-modal="settings-modal">Done</button>
+      </div>
+      <p id="pwa-install-tip" class="ps-install-tip" hidden></p>
+    </div>
+  </div>
+
+  <!-- ======================== STATISTICS MODAL ======================== -->
+  <div id="stats-modal" class="ps-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="stats-title">
+    <div class="ps-notebook-modal ps-info-modal">
+      <div class="ps-binder-holes" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="ps-modal-head">
+        <h2 id="stats-title" class="ps-modal-title">Statistics</h2>
+        <button type="button" class="ps-close-btn" data-close-modal="stats-modal" aria-label="Close statistics">&times;</button>
+      </div>
+      <p class="ps-modal-sub">All progress and records are saved locally on your device.</p>
+
+      <div class="ps-stats-grid">
+        <div class="ps-summary-tile"><span>Games Played</span><strong id="st-played">0</strong></div>
+        <div class="ps-summary-tile"><span>Completed</span><strong id="st-completed">0</strong></div>
+        <div class="ps-summary-tile ps-tile-win"><span>Won</span><strong id="st-won">0</strong></div>
+        <div class="ps-summary-tile"><span>Lost</span><strong id="st-lost">0</strong></div>
+        <div class="ps-summary-tile ps-tile-accent"><span>Best Score</span><strong id="st-best-score">0</strong></div>
+        <div class="ps-summary-tile"><span>Endless Best</span><strong id="st-endless-best">0</strong></div>
+        <div class="ps-summary-tile"><span>Best Time</span><strong id="st-best-time" class="ps-mono">--:--</strong></div>
+        <div class="ps-summary-tile"><span>Avg Win Time</span><strong id="st-avg-time" class="ps-mono">--:--</strong></div>
+        <div class="ps-summary-tile"><span>Cards Removed</span><strong id="st-cards">0</strong></div>
+        <div class="ps-summary-tile"><span>Hints Used</span><strong id="st-hints">0</strong></div>
+        <div class="ps-summary-tile"><span>Undos Used</span><strong id="st-undos">0</strong></div>
+        <div class="ps-summary-tile"><span>Levels Cleared</span><strong id="st-levels">0 / 50</strong></div>
+      </div>
+      <p class="ps-modal-sub" id="st-unlocked">Current unlocked level: Level 1</p>
+
+      <div class="ps-modal-foot">
+        <button type="button" id="btn-reset-stats" class="ps-btn ps-btn-danger-soft ps-btn-sm">Reset Stats</button>
+        <button type="button" class="ps-btn ps-btn-primary ps-btn-sm" data-close-modal="stats-modal">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== HOW TO PLAY MODAL ======================== -->
+  <div id="help-modal" class="ps-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <div class="ps-notebook-modal ps-info-modal">
+      <div class="ps-binder-holes" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="ps-modal-head">
+        <h2 id="help-title" class="ps-modal-title">How to Play</h2>
+        <button type="button" class="ps-close-btn" data-close-modal="help-modal" aria-label="Close how to play">&times;</button>
+      </div>
+      <ol class="ps-help-list">
+        <li><strong>Goal:</strong> Clear all 28 cards from the 7-row pyramid by removing pairs whose values add up to <strong>13</strong>.</li>
+        <li><strong>Card Values:</strong> Ace = <strong>1</strong>, 2&ndash;10 = face value, Jack = <strong>11</strong>, Queen = <strong>12</strong>, King = <strong>13</strong>.</li>
+        <li><strong>Kings:</strong> A King equals 13 all by itself &mdash; tap it once to remove it!</li>
+        <li><strong>Accessible Cards:</strong> A pyramid card can only be played when <strong>both cards directly below it</strong> are gone.</li>
+        <li><strong>Stock &amp; Waste:</strong> Tap the Stock pile to turn over cards one at a time. You can pair the top Waste card with any available pyramid card.</li>
+        <li><strong>Valid Pairs:</strong> A+Q, 2+J, 3+10, 4+9, 5+8, 6+7, or a solo King.</li>
+      </ol>
+      <div class="ps-tip-box">
+        <strong>Shortcuts:</strong> <kbd>U</kbd> Undo &middot; <kbd>H</kbd> Hint &middot; <kbd>Space</kbd> Draw Stock &middot; <kbd>R</kbd> Restart &middot; <kbd>P</kbd> Pause &middot; <kbd>M</kbd> Sound
+      </div>
+      <div class="ps-modal-foot">
+        <span></span>
+        <button type="button" class="ps-btn ps-btn-primary ps-btn-sm" data-close-modal="help-modal">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== CONFIRM MODAL ======================== -->
+  <div id="confirm-modal" class="ps-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="ps-notebook-modal ps-compact-modal">
+      <h2 id="confirm-title" class="ps-modal-title">Confirm Action</h2>
+      <p id="confirm-message" class="ps-modal-sub"></p>
+      <div class="ps-btn-pair">
+        <button type="button" id="btn-confirm-cancel" class="ps-btn ps-btn-outline">Cancel</button>
+        <button type="button" id="btn-confirm-ok" class="ps-btn ps-btn-danger">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shared BrowserGames Utilities -->
+  <script src="../shared/common.js"></script>
+  <script src="../shared/storage-manager.js"></script>
+  <script src="../shared/accessibility.js"></script>
+
+  <!-- Pyramid Solitaire Modular Architecture -->
+  <script src="./js/deck-manager.js"></script>
+  <script src="./js/card-manager.js"></script>
+  <script src="./js/move-validator.js"></script>
+  <script src="./js/scoring-engine.js"></script>
+  <script src="./js/undo-manager.js"></script>
+  <script src="./js/hint-engine.js"></script>
+  <script src="./js/pyramid-engine.js"></script>
+  <script src="./js/level-manager.js"></script>
+  <script src="./js/game-storage.js"></script>
+  <script src="./js/audio.js"></script>
+  <script src="./js/game-ui.js"></script>
+
+  <!-- PWA Install & Service Worker -->
+  <script>
+    (function () {
+      var isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+      var btn = document.getElementById("pwa-install-btn");
+      var tip = document.getElementById("pwa-install-tip");
+      var dp = null;
+      if (!isStandalone && btn) {
+        var ua = navigator.userAgent || "";
+        var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+        var isSafari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
+        window.addEventListener("beforeinstallprompt", function (e) {
+          e.preventDefault();
+          dp = e;
+          btn.hidden = false;
+        });
+        if (isIOS && isSafari) btn.hidden = false;
+        btn.addEventListener("click", function () {
+          if (dp) {
+            dp.prompt();
+            dp.userChoice.finally(function () {
+              dp = null;
+              btn.hidden = true;
+            });
+          } else if (isIOS && isSafari && tip) {
+            tip.textContent = 'On iPhone/iPad: tap Share, then choose "Add to Home Screen".';
+            tip.hidden = !tip.hidden;
+          }
+        });
+      }
+      if (
+        "serviceWorker" in navigator &&
+        (location.protocol === "https:" ||
+          location.hostname === "localhost" ||
+          location.hostname === "127.0.0.1")
+      ) {
+        window.addEventListener("load", function () {
+          navigator.serviceWorker.register("./service-worker.js", { scope: "./" }).catch(function (err) {
+            console.warn("[PyramidSolitaire] Service worker registration failed:", err);
+          });
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

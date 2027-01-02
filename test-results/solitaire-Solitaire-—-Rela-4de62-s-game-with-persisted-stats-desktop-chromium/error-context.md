@@ -1,0 +1,184 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: solitaire.spec.js >> Solitaire — Relaxing Easy Mode >> Auto Move sends eligible cards up and Auto Complete finishes game with persisted stats
+- Location: tests\solitaire.spec.js:283:3
+
+# Error details
+
+```
+Test timeout of 30000ms exceeded.
+```
+
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - banner "Game menu and status bar" [ref=e3]:
+    - generic [ref=e4]:
+      - link "Back to Graph Paper Games" [ref=e5] [cursor=pointer]:
+        - /url: /BrowserGames/index.html
+        - text: ←
+      - generic [ref=e7]:
+        - heading "Solitaire" [level=1] [ref=e8]
+        - generic [ref=e9]: Easy Mode
+    - region "Game statistics" [ref=e10]:
+      - generic "Friendly score (no penalties)" [ref=e11]:
+        - generic [ref=e12]: Score
+        - strong [ref=e13]: "470"
+      - generic "Moves made" [ref=e14]:
+        - generic [ref=e15]: Moves
+        - strong [ref=e16]: "50"
+      - generic "Elapsed time" [ref=e17]:
+        - generic [ref=e18]: Time
+        - strong [ref=e19]: 00:00
+    - generic [ref=e20]:
+      - button "Sound ON" [pressed] [ref=e21] [cursor=pointer]
+      - button "Pause game" [ref=e26] [cursor=pointer]
+      - button "View statistics" [ref=e30] [cursor=pointer]
+      - button "How to play" [ref=e32] [cursor=pointer]
+      - button "Enter fullscreen" [ref=e37] [cursor=pointer]
+      - button "Open settings" [ref=e40] [cursor=pointer]
+  - main [ref=e44]:
+    - generic "Solitaire game board" [ref=e45]:
+      - region "Stock, waste, and foundation piles" [ref=e46]:
+        - generic [ref=e47]:
+          - button "Stock empty" [ref=e48] [cursor=pointer]:
+            - generic [aria-hidden]:
+              - generic: ↻
+              - generic: Recycle
+          - generic "Waste pile" [ref=e50]:
+            - generic [aria-hidden]:
+              - generic: Waste
+        - group "Foundation piles" [ref=e52]:
+          - button "Hearts foundation, Jack of Hearts" [ref=e53]:
+            - generic [aria-hidden]:
+              - generic: ♥
+            - generic "Jack of Hearts" [ref=e55] [cursor=pointer]:
+              - generic:
+                - generic: J
+                - generic: ♥
+              - generic:
+                - generic:
+                  - generic: J
+                  - generic: ♥
+              - generic:
+                - generic: J
+                - generic: ♥
+          - button "Diamonds foundation, Queen of Diamonds" [ref=e56]:
+            - generic [aria-hidden]:
+              - generic: ♦
+            - generic "Queen of Diamonds" [ref=e58] [cursor=pointer]:
+              - generic:
+                - generic: Q
+                - generic: ♦
+              - generic:
+                - generic:
+                  - generic: Q
+                  - generic: ♦
+              - generic:
+                - generic: Q
+                - generic: ♦
+          - button "Clubs foundation, Queen of Clubs" [ref=e59]:
+            - generic [aria-hidden]:
+              - generic: ♣
+            - generic "Queen of Clubs" [ref=e61] [cursor=pointer]:
+              - generic:
+                - generic: Q
+                - generic: ♣
+              - generic:
+                - generic:
+                  - generic: Q
+                  - generic: ♣
+              - generic:
+                - generic: Q
+                - generic: ♣
+          - button "Spades foundation, King of Spades" [ref=e62]:
+            - generic [aria-hidden]:
+              - generic: ♠
+            - generic "King of Spades" [ref=e64] [cursor=pointer]:
+              - generic:
+                - generic: K
+                - generic: ♠
+              - generic:
+                - generic:
+                  - generic: K
+                  - generic: ♠
+              - generic:
+                - generic: K
+                - generic: ♠
+      - region "Tableau columns" [ref=e65]:
+        - generic "Tableau column 1, 1 cards" [ref=e66]:
+          - generic [aria-hidden]: ANY
+          - generic "Queen of Hearts" [ref=e67] [cursor=pointer]:
+            - generic:
+              - generic: Q
+              - generic: ♥
+            - generic:
+              - generic:
+                - generic: Q
+                - generic: ♥
+            - generic:
+              - generic: Q
+              - generic: ♥
+        - generic "Tableau column 2, 1 cards" [ref=e68]:
+          - generic [aria-hidden]: ANY
+          - generic "King of Hearts" [ref=e69] [cursor=pointer]:
+            - generic:
+              - generic: K
+              - generic: ♥
+            - generic:
+              - generic:
+                - generic: K
+                - generic: ♥
+            - generic:
+              - generic: K
+              - generic: ♥
+        - generic "Tableau column 3, 1 cards" [ref=e70]:
+          - generic [aria-hidden]: ANY
+          - generic "King of Diamonds" [ref=e71] [cursor=pointer]:
+            - generic:
+              - generic: K
+              - generic: ♦
+            - generic:
+              - generic:
+                - generic: K
+                - generic: ♦
+            - generic:
+              - generic: K
+              - generic: ♦
+        - generic "Tableau column 4, 1 cards" [ref=e72]:
+          - generic [aria-hidden]: ANY
+          - generic "King of Clubs" [ref=e73] [cursor=pointer]:
+            - generic:
+              - generic: K
+              - generic: ♣
+            - generic:
+              - generic:
+                - generic: K
+                - generic: ♣
+            - generic:
+              - generic: K
+              - generic: ♣
+        - generic "Tableau column 5, empty, accepts any card" [ref=e74]:
+          - generic [aria-hidden]: ANY
+        - generic "Tableau column 6, empty, accepts any card" [ref=e75]:
+          - generic [aria-hidden]: ANY
+        - generic "Tableau column 7, empty, accepts any card" [ref=e76]:
+          - generic [aria-hidden]: ANY
+  - contentinfo "Game actions" [ref=e77]:
+    - generic [ref=e78]:
+      - button "New Game" [ref=e79] [cursor=pointer]
+      - button "Undo" [disabled] [ref=e83]
+      - button "Hint" [ref=e88] [cursor=pointer]
+      - button "Auto Move" [ref=e92] [cursor=pointer]
+      - button "Auto Complete — finish the game automatically" [ref=e97] [cursor=pointer]:
+        - generic [ref=e100]: Auto Complete
+      - button "Restart" [ref=e101] [cursor=pointer]
+    - generic [aria-hidden] [ref=e107]: N New · U Undo · H Hint · A Auto Move · Space Draw
+```
