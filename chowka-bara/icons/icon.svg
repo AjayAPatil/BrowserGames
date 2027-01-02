@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192" role="img" aria-label="Chowka Bara">
+  <defs>
+    <pattern id="cb-icon-grid" width="16" height="16" patternUnits="userSpaceOnUse">
+      <path d="M 16 0 L 0 0 0 16" fill="none" stroke="#c8ddef" stroke-width="1"/>
+    </pattern>
+    <radialGradient id="cb-icon-cowrie" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="70%" stop-color="#f5ead6"/>
+      <stop offset="100%" stop-color="#c9b08c"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Graph paper card base -->
+  <rect x="6" y="6" width="180" height="180" rx="34" fill="#f4f8fc" stroke="#1d2b53" stroke-width="8"/>
+  <rect x="14" y="14" width="164" height="164" rx="27" fill="url(#cb-icon-grid)"/>
+  <line x1="34" y1="16" x2="34" y2="176" stroke="#f2b7b2" stroke-width="2.5"/>
+
+  <!-- 5x5 Chowka Bara board -->
+  <rect x="36" y="36" width="120" height="120" rx="8" fill="#fffaf0" stroke="#1d2b53" stroke-width="5"/>
+
+  <!-- Tinted Safe Cross Houses (4 outer midpoints + center) -->
+  <rect x="84" y="132" width="24" height="24" fill="#fdebe8"/>
+  <rect x="132" y="84" width="24" height="24" fill="#e6f6ee"/>
+  <rect x="84" y="36" width="24" height="24" fill="#fff7dc"/>
+  <rect x="36" y="84" width="24" height="24" fill="#e7f1ff"/>
+  <rect x="84" y="84" width="24" height="24" fill="#ffe7a3"/>
+
+  <!-- Grid lines -->
+  <g stroke="#1d2b53" stroke-width="2.2">
+    <line x1="60" y1="36" x2="60" y2="156"/>
+    <line x1="84" y1="36" x2="84" y2="156"/>
+    <line x1="108" y1="36" x2="108" y2="156"/>
+    <line x1="132" y1="36" x2="132" y2="156"/>
+    <line x1="36" y1="60" x2="156" y2="60"/>
+    <line x1="36" y1="84" x2="156" y2="84"/>
+    <line x1="36" y1="108" x2="156" y2="108"/>
+    <line x1="36" y1="132" x2="156" y2="132"/>
+  </g>
+
+  <!-- Traditional Cross (X) marks on safe houses -->
+  <g stroke-width="2" stroke-linecap="round">
+    <line x1="86" y1="134" x2="106" y2="154" stroke="#8c2116"/>
+    <line x1="106" y1="134" x2="86" y2="154" stroke="#8c2116"/>
+    <line x1="134" y1="86" x2="154" y2="106" stroke="#125035"/>
+    <line x1="154" y1="86" x2="134" y2="106" stroke="#125035"/>
+    <line x1="86" y1="38" x2="106" y2="58" stroke="#825800"/>
+    <line x1="106" y1="38" x2="86" y2="58" stroke="#825800"/>
+    <line x1="38" y1="86" x2="58" y2="106" stroke="#154487"/>
+    <line x1="58" y1="86" x2="38" y2="106" stroke="#154487"/>
+    <line x1="86" y1="86" x2="106" y2="106" stroke="#8c5b14"/>
+    <line x1="106" y1="86" x2="86" y2="106" stroke="#8c5b14"/>
+  </g>
+
+  <!-- Center Home Star -->
+  <circle cx="96" cy="96" r="8" fill="#c93b2b" stroke="#1d2b53" stroke-width="2"/>
+  <circle cx="96" cy="96" r="3" fill="#fff7dc"/>
+
+  <!-- 4 Colored Tokens -->
+  <circle cx="96" cy="144" r="7.5" fill="#e04634" stroke="#1d2b53" stroke-width="2"/>
+  <circle cx="144" cy="96" r="7.5" fill="#249464" stroke="#1d2b53" stroke-width="2"/>
+  <circle cx="96" cy="48" r="7.5" fill="#ebb014" stroke="#1d2b53" stroke-width="2"/>
+  <circle cx="48" cy="96" r="7.5" fill="#2d78e0" stroke="#1d2b53" stroke-width="2"/>
+
+  <!-- Cowrie Shell badge (top right) -->
+  <g transform="translate(148 40) rotate(-20)">
+    <ellipse cx="0" cy="0" rx="18" ry="12" fill="url(#cb-icon-cowrie)" stroke="#1d2b53" stroke-width="3"/>
+    <path d="M -11 0 Q 0 -3.5 11 0 Q 0 3.5 -11 0 Z" fill="#5e4028"/>
+    <path d="M -6 -2.5 L -6 2.5 M -2 -3 L -2 3 M 2 -3 L 2 3 M 6 -2.5 L 6 2.5" stroke="#efe2c6" stroke-width="1"/>
+  </g>
+</svg>

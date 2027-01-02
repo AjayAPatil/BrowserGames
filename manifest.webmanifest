@@ -158,6 +158,12 @@
       "short_name": "Pallanguzhi",
       "url": "./pallanguzhi/index.html",
       "icons": [{ "src": "./pallanguzhi/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Chowka Bara",
+      "short_name": "Chowka Bara",
+      "url": "./chowka-bara/index.html",
+      "icons": [{ "src": "./chowka-bara/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }
