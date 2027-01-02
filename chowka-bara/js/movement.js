@@ -1,6 +1,7 @@
 /* ============================================================================
-   चौका बारा (Chowka Bara) — Token Movement & Capture Engine
-   Pure, testable state transition engine decoupled from rendering and timers.
+   चौका बारा (Chowka Bara) — Token Movement & Capture Engine (v2)
+   Supports 5×5 & 7×7 boards, centralized rules, custom names/colors, and
+   consecutive extra-throw limits. Pure & Node-testable.
    ============================================================================ */
 (function (root, factory) {
   "use strict";
@@ -20,13 +21,21 @@
   function cloneState(state) {
     return {
       version: state.version,
+      boardVariant: state.boardVariant || "5x5",
+      boardVersion: state.boardVersion || 1,
       mode: state.mode,
       playerCount: state.playerCount,
       aiDifficulty: state.aiDifficulty,
-      rules: Object.assign({}, state.rules),
+      passTheDevice: Boolean(state.passTheDevice),
+      privacyCover: Boolean(state.privacyCover),
+      rules: Object.assign({}, state.rules, {
+        shellScores: state.rules.shellScores ? Object.assign({}, state.rules.shellScores) : undefined,
+        extraThrowValues: Array.isArray(state.rules.extraThrowValues) ? state.rules.extraThrowValues.slice() : undefined
+      }),
       players: state.players.map((p) => ({
         seatId: p.seatId,
         colorKey: p.colorKey,
+        name: p.name || "",
         type: p.type,
         tokens: p.tokens.slice(),
         captures: p.captures,
@@ -40,6 +49,7 @@
       pendingRoll: state.pendingRoll
         ? {
             shells: state.pendingRoll.shells.slice(),
+            shellCount: state.pendingRoll.shellCount || state.pendingRoll.shells.length,
             openCount: state.pendingRoll.openCount,
             value: state.pendingRoll.value,
             isChowka: state.pendingRoll.isChowka,
@@ -48,6 +58,7 @@
           }
         : null,
       extraThrowsRemaining: state.extraThrowsRemaining,
+      consecutiveExtraThrows: state.consecutiveExtraThrows || 0,
       winnerSeatId: state.winnerSeatId,
       startedAt: state.startedAt,
       elapsedMs: state.elapsedMs,
@@ -57,9 +68,29 @@
     };
   }
 
+  function sanitizePlayerName(raw) {
+    if (typeof raw !== "string") return "";
+    return raw.replace(/\s+/g, " ").trim().slice(0, 18);
+  }
+
+  function canGrantAnotherExtraThrow(state) {
+    const rules = state.rules;
+    if (rules.allowConsecutiveExtraThrows === false && (state.consecutiveExtraThrows || 0) >= 1) {
+      return false;
+    }
+    const maxC = Number(rules.maxConsecutiveExtraThrows) || 0;
+    if (maxC > 0 && (state.consecutiveExtraThrows || 0) >= maxC) {
+      return false;
+    }
+    return true;
+  }
+
   function createGameState(options) {
     const opts = options || {};
+    const boardVariant = BoardData.isValidVariant(opts.boardVariant) ? opts.boardVariant : "5x5";
+    const boardCfg = BoardData.getBoardConfig(boardVariant);
     const modeDef = Config.GAME_MODES[opts.mode] || Config.GAME_MODES.pvc;
+
     const requestedCount = Number(opts.playerCount);
     const useCountSeats =
       Number.isInteger(requestedCount) &&
@@ -76,6 +107,8 @@
       ? opts.aiDifficulty
       : "medium";
 
+    // Prevent duplicate color selections across seats
+    const usedColors = new Set();
     const players = seats.map((seatId) => {
       const def = Config.PLAYERS[seatId];
       let type = "human";
@@ -84,9 +117,25 @@
       } else if (!useCountSeats && modeDef.defaultTypes[seatId]) {
         type = modeDef.defaultTypes[seatId];
       }
+
+      let colorKey = def.colorKey;
+      if (opts.playerColors && Config.COLOR_PALETTE[opts.playerColors[seatId]]) {
+        const candidate = opts.playerColors[seatId];
+        if (!usedColors.has(candidate)) colorKey = candidate;
+      }
+      if (usedColors.has(colorKey)) {
+        colorKey = Config.COLOR_ORDER.find((c) => !usedColors.has(c)) || def.colorKey;
+      }
+      usedColors.add(colorKey);
+
+      const customName = opts.playerNames && opts.playerNames[seatId] !== undefined
+        ? sanitizePlayerName(opts.playerNames[seatId])
+        : "";
+
       return {
         seatId,
-        colorKey: def.colorKey,
+        colorKey,
+        name: customName,
         type,
         tokens: [
           BoardData.YARD_INDEX,
@@ -103,9 +152,13 @@
 
     return {
       version: Config.SAVE_VERSION,
+      boardVariant,
+      boardVersion: boardCfg.version,
       mode: modeDef.id,
       playerCount: players.length,
       aiDifficulty,
+      passTheDevice: Boolean(opts.passTheDevice),
+      privacyCover: opts.privacyCover !== undefined ? Boolean(opts.privacyCover) : true,
       rules,
       players,
       currentTurnIndex: 0,
@@ -113,6 +166,7 @@
       phase: "READY_TO_THROW",
       pendingRoll: null,
       extraThrowsRemaining: 0,
+      consecutiveExtraThrows: 0,
       winnerSeatId: null,
       startedAt: Date.now(),
       elapsedMs: 0,
@@ -131,23 +185,25 @@
     return state.players.find((p) => p.seatId === seatId) || null;
   }
 
-  function getPlayerCounts(player) {
+  function getPlayerCounts(player, boardVariant) {
+    const boardCfg = BoardData.getBoardConfig(boardVariant || "5x5");
     let yard = 0;
     let board = 0;
     let home = 0;
     for (let i = 0; i < player.tokens.length; i++) {
       const pos = player.tokens[i];
       if (pos === BoardData.YARD_INDEX) yard++;
-      else if (pos === BoardData.HOME_INDEX) home++;
+      else if (pos === boardCfg.homeIndex) home++;
       else board++;
     }
     return { yard, board, home };
   }
 
   function checkWinner(state) {
+    const boardCfg = BoardData.getBoardConfig(state.boardVariant || "5x5");
     for (let i = 0; i < state.players.length; i++) {
       const p = state.players[i];
-      if (p.tokens.every((pos) => pos === BoardData.HOME_INDEX)) {
+      if (p.tokens.every((pos) => pos === boardCfg.homeIndex)) {
         return p.seatId;
       }
     }
@@ -155,13 +211,15 @@
   }
 
   function getStandings(state) {
+    const variant = state.boardVariant || "5x5";
     return state.players
       .map((p) => {
-        const counts = getPlayerCounts(p);
+        const counts = getPlayerCounts(p, variant);
         const progressSum = p.tokens.reduce((sum, pos) => sum + (pos < 0 ? 0 : pos + 1), 0);
         return {
           seatId: p.seatId,
           colorKey: p.colorKey,
+          name: p.name || "",
           type: p.type,
           home: counts.home,
           board: counts.board,
@@ -179,7 +237,6 @@
   }
 
   // Record a cowrie throw result into a cloned state.
-  // Returns { state, roll, legalMoves, autoAction: "move" | "auto_pass" | "auto_extra_throw" }
   function applyThrow(state, forcedShellsOrRoll) {
     if (state.phase === "GAME_OVER" || state.winnerSeatId !== null) {
       return { ok: false, reason: "game_over", state };
@@ -209,22 +266,21 @@
     next.totalThrows++;
     active.throws++;
 
-    // Grant extra throw immediately if the rolled value earns one (4 or 8)
-    if (roll.grantsExtraThrow) {
+    // Grant extra throw immediately if the rolled value earns one and limit allows
+    if (roll.grantsExtraThrow && canGrantAnotherExtraThrow(next)) {
       next.extraThrowsRemaining++;
+      next.consecutiveExtraThrows = (next.consecutiveExtraThrows || 0) + 1;
     }
 
     const legalMoves = Rules.getLegalMoves(next, active.seatId, roll.value);
 
     if (legalMoves.length > 0) {
       next.phase = "AWAITING_MOVE";
-      return { ok: true, state: next, roll, legalMoves, autoAction: "move" };
+      return { ok: true, state: next, roll, legalMoves, autoAction: "move", turnChanged: false };
     }
 
-    // No legal move available for this throw
     const reasons = Rules.getIneligibleReasons(next, active.seatId, roll.value);
     if (next.extraThrowsRemaining > 0) {
-      // Player still has an earned extra throw (e.g., rolled 4/8 with no movable token)
       next.pendingRoll = null;
       next.phase = "READY_TO_THROW";
       next.lastEvent = {
@@ -233,12 +289,16 @@
         value: roll.value,
         reasons
       };
-      return { ok: true, state: next, roll, legalMoves: [], autoAction: "auto_extra_throw", reasons };
+      return {
+        ok: true, state: next, roll, legalMoves: [],
+        autoAction: "auto_extra_throw", reasons, turnChanged: false
+      };
     }
 
     // Advance turn to the next player
     const prevSeatId = active.seatId;
     next.pendingRoll = null;
+    next.consecutiveExtraThrows = 0;
     next.currentTurnIndex = (next.currentTurnIndex + 1) % next.players.length;
     next.turnNumber++;
     next.phase = "READY_TO_THROW";
@@ -249,7 +309,10 @@
       value: roll.value,
       reasons
     };
-    return { ok: true, state: next, roll, legalMoves: [], autoAction: "auto_pass", reasons };
+    return {
+      ok: true, state: next, roll, legalMoves: [],
+      autoAction: "auto_pass", reasons, turnChanged: true, previousSeatId: prevSeatId
+    };
   }
 
   // Execute a legal token move for the active player.
@@ -289,26 +352,32 @@
       }
       if (capturedTokens.length > 0) {
         nextActive.hasCaptured = true;
-        if (next.rules.extraThrowOnCapture) {
+        if (next.rules.extraThrowOnCapture && canGrantAnotherExtraThrow(next)) {
           next.extraThrowsRemaining++;
+          next.consecutiveExtraThrows = (next.consecutiveExtraThrows || 0) + 1;
         }
       }
     }
 
-    if (move.reachesHome && next.rules.extraThrowOnHome) {
+    if (move.reachesHome && next.rules.extraThrowOnHome && canGrantAnotherExtraThrow(next)) {
       next.extraThrowsRemaining++;
+      next.consecutiveExtraThrows = (next.consecutiveExtraThrows || 0) + 1;
     }
 
     const rollValue = next.pendingRoll.value;
     next.pendingRoll = null;
 
-    // Check victory condition
     const winnerSeatId = checkWinner(next);
     if (winnerSeatId !== null) {
       next.winnerSeatId = winnerSeatId;
       next.phase = "GAME_OVER";
       next.extraThrowsRemaining = 0;
-      nextActive.finishedRank = 1;
+      next.consecutiveExtraThrows = 0;
+      const standings = getStandings(next);
+      standings.forEach((s, idx) => {
+        const pl = getPlayerBySeat(next, s.seatId);
+        if (pl) pl.finishedRank = idx + 1;
+      });
       next.lastEvent = {
         type: "game_over",
         seatId: winnerSeatId,
@@ -322,14 +391,17 @@
         move,
         captures: capturedTokens,
         extraThrowEarned: false,
+        turnChanged: false,
         winnerSeatId
       };
     }
 
     const extraThrowEarned = next.extraThrowsRemaining > 0;
+    const prevSeatId = nextActive.seatId;
     if (extraThrowEarned) {
       next.phase = "READY_TO_THROW";
     } else {
+      next.consecutiveExtraThrows = 0;
       next.currentTurnIndex = (next.currentTurnIndex + 1) % next.players.length;
       next.turnNumber++;
       next.phase = "READY_TO_THROW";
@@ -354,12 +426,16 @@
       move,
       captures: capturedTokens,
       extraThrowEarned,
+      turnChanged: !extraThrowEarned,
+      previousSeatId: prevSeatId,
       winnerSeatId: null
     };
   }
 
   function validateState(state) {
     if (!state || typeof state !== "object") return false;
+    if (!BoardData.isValidVariant(state.boardVariant || "5x5")) return false;
+    const boardCfg = BoardData.getBoardConfig(state.boardVariant || "5x5");
     if (!Array.isArray(state.players) || state.players.length < 2 || state.players.length > 4) return false;
     const seenSeats = new Set();
     for (let i = 0; i < state.players.length; i++) {
@@ -370,7 +446,7 @@
       if (!Array.isArray(p.tokens) || p.tokens.length !== Config.TOKENS_PER_PLAYER) return false;
       for (let t = 0; t < p.tokens.length; t++) {
         const pos = p.tokens[t];
-        if (!Number.isInteger(pos) || pos < BoardData.YARD_INDEX || pos > BoardData.HOME_INDEX) {
+        if (!Number.isInteger(pos) || pos < BoardData.YARD_INDEX || pos > boardCfg.homeIndex) {
           return false;
         }
       }
@@ -383,6 +459,7 @@
 
   return {
     cloneState,
+    sanitizePlayerName,
     createGameState,
     getCurrentPlayer,
     getPlayerBySeat,

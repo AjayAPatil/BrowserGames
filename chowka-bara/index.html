@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="चौका बारा (Chowka Bara) — Traditional Indian 5×5 board game with four cowrie shells, safe squares, AI opponents, Marathi/Hindi/English support, and offline PWA play.">
+<meta name="description" content="चौका बारा (Chowka Bara) — Traditional Indian 5×5 & 7×7 board game with cowrie shells, safe squares, local multiplayer, Pass-the-Device mode, AI opponents, Marathi/Hindi/English support, and offline PWA play.">
 <meta name="application-name" content="Chowka Bara">
 <meta name="theme-color" content="#1d2b53">
 <meta name="mobile-web-app-capable" content="yes">
@@ -66,10 +66,13 @@
     <main class="cb-main">
       <!-- Turn Status Strip -->
       <section class="cb-status-bar" aria-label="Game status">
-        <div class="cb-turn-pill" id="turn-pill">
-          <span class="cb-turn-dot" id="turn-dot" aria-hidden="true"></span>
-          <strong id="turn-player-text">Red's Turn</strong>
-          <span class="cb-turn-num" id="turn-num-text">Turn 1</span>
+        <div class="cb-status-left">
+          <div class="cb-turn-pill" id="turn-pill">
+            <span class="cb-turn-dot" id="turn-dot" aria-hidden="true"></span>
+            <strong id="turn-player-text">Red's Turn</strong>
+            <span class="cb-turn-num" id="turn-num-text">Turn 1</span>
+          </div>
+          <span class="cb-board-badge" id="hud-board-badge">5×5</span>
         </div>
         <div class="cb-status-message" id="status-message" aria-live="polite">
           Throw shells to begin!
@@ -79,8 +82,8 @@
       <!-- Responsive Board + Controls Grid -->
       <div class="cb-play-layout">
         <!-- Board Section -->
-        <section class="cb-board-section" aria-label="Chowka Bara 5 by 5 board">
-          <div class="cb-board-card">
+        <section class="cb-board-section" aria-label="Chowka Bara game board">
+          <div class="cb-board-card" id="board-card">
             <svg id="cb-board-svg" class="cb-board-svg" viewBox="0 0 680 680" role="img" aria-label="Chowka Bara board"></svg>
           </div>
           <div class="cb-legend" aria-hidden="true">
@@ -104,7 +107,7 @@
               <span id="extra-throw-badge" class="cb-extra-badge" hidden data-i18n="throwAgain">Extra Throw!</span>
             </div>
 
-            <div id="cowrie-tray" class="cb-cowrie-tray" role="group" aria-label="Four cowrie shell results">
+            <div id="cowrie-tray" class="cb-cowrie-tray" role="group" aria-label="Cowrie shell results">
               <div class="cb-shell" data-shell="0" aria-label="Shell 1"></div>
               <div class="cb-shell" data-shell="1" aria-label="Shell 2"></div>
               <div class="cb-shell" data-shell="2" aria-label="Shell 3"></div>
@@ -177,30 +180,49 @@
 
     <!-- New Game Setup Modal -->
     <div id="setup-modal" class="gpg-modal-backdrop cb-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="setup-title" hidden>
-      <div class="gpg-modal-sheet cb-modal-sheet cb-notebook-card">
+      <div class="gpg-modal-sheet cb-modal-sheet cb-notebook-card cb-setup-sheet">
         <div class="cb-modal-head">
           <h2 id="setup-title" class="cb-modal-title" data-i18n="newGame">New Game</h2>
           <button type="button" id="setup-close-btn" class="cb-close-btn" aria-label="Close">&times;</button>
         </div>
 
+        <!-- Board Variant Selector with Previews -->
+        <div class="cb-field-group">
+          <label class="cb-field-label" data-i18n="selectBoard">Board Variant</label>
+          <div class="cb-board-picker" id="setup-board-picker">
+            <button type="button" class="cb-board-option" data-variant="5x5">
+              <div class="cb-board-preview" id="preview-5x5"></div>
+              <div class="cb-board-opt-text">
+                <strong data-i18n="board_5x5">Classic Board – 5×5</strong>
+                <span data-i18n="board_5x5_desc">25-step fast traditional layout</span>
+              </div>
+            </button>
+            <button type="button" class="cb-board-option" data-variant="7x7">
+              <div class="cb-board-preview" id="preview-7x7"></div>
+              <div class="cb-board-opt-text">
+                <strong data-i18n="board_7x7">Extended Board – 7×7</strong>
+                <span data-i18n="board_7x7_desc">48-step 3-ring strategic board</span>
+              </div>
+            </button>
+          </div>
+        </div>
+
         <div class="cb-field-group">
           <label class="cb-field-label" data-i18n="selectMode">Game Mode</label>
           <div class="cb-mode-grid" id="setup-mode-grid">
+            <button type="button" class="cb-choice-card" data-mode="pvp2" data-i18n="mode_pvp2">2 Players (Local)</button>
+            <button type="button" class="cb-choice-card" data-mode="pvp3" data-i18n="mode_pvp3">3 Players (Local)</button>
+            <button type="button" class="cb-choice-card" data-mode="pvp4" data-i18n="mode_pvp4">4 Players (Local)</button>
             <button type="button" class="cb-choice-card" data-mode="pvc" data-i18n="mode_pvc">Player vs Computer</button>
-            <button type="button" class="cb-choice-card" data-mode="pvp2" data-i18n="mode_pvp2">Player vs Player (2P)</button>
-            <button type="button" class="cb-choice-card" data-mode="pvpvc3" data-i18n="mode_pvpvc3">PvP vs Computer (3P)</button>
-            <button type="button" class="cb-choice-card" data-mode="pvp4" data-i18n="mode_pvp4">Four Players (4P)</button>
+            <button type="button" class="cb-choice-card" data-mode="pvpvc3" data-i18n="mode_pvpvc3">2P vs Computer (3P)</button>
             <button type="button" class="cb-choice-card" data-mode="cvc" data-i18n="mode_cvc">Computer vs Computer</button>
           </div>
         </div>
 
-        <div class="cb-field-group" id="setup-count-group">
-          <label class="cb-field-label" data-i18n="playerCount">Number of Players</label>
-          <div class="cb-seg-group" id="setup-count-group-btns">
-            <button type="button" class="cb-seg-btn" data-count="2">2</button>
-            <button type="button" class="cb-seg-btn" data-count="3">3</button>
-            <button type="button" class="cb-seg-btn" data-count="4">4</button>
-          </div>
+        <!-- Dynamic Player Names & Colors Setup -->
+        <div class="cb-field-group" id="setup-players-group">
+          <label class="cb-field-label" data-i18n="playersSetup">Players &amp; Colors</label>
+          <div id="setup-players-list" class="cb-players-setup-list"></div>
         </div>
 
         <div class="cb-field-group" id="setup-diff-group">
@@ -212,22 +234,38 @@
           </div>
         </div>
 
+        <!-- Rule Preset Selector -->
         <div class="cb-field-group">
           <label class="cb-field-label" data-i18n="rulesProfile">Rule Profile</label>
           <div class="cb-seg-group" id="setup-profile-btns">
             <button type="button" class="cb-seg-btn" data-profile="classic" data-i18n="profile_classic">Classic Chowka Bara</button>
+            <button type="button" class="cb-seg-btn" data-profile="easy" data-i18n="profile_easy">Easy Rules</button>
             <button type="button" class="cb-seg-btn" data-profile="custom" data-i18n="profile_custom">Custom Rules</button>
           </div>
+          <p id="setup-preset-desc" class="cb-preset-desc"></p>
+        </div>
+
+        <!-- Pass the Device Options -->
+        <div class="cb-field-group cb-pass-group" id="setup-pass-group">
+          <label class="cb-toggle-row">
+            <span data-i18n="passDeviceLabel">Pass the Device Mode</span>
+            <input type="checkbox" id="setup-pass-device">
+          </label>
+          <label class="cb-toggle-row" id="setup-privacy-row">
+            <span data-i18n="privacyCoverLabel">Hide board during handoff</span>
+            <input type="checkbox" id="setup-privacy-cover">
+          </label>
         </div>
 
         <div class="cb-modal-foot">
           <button type="button" id="setup-back-btn" class="cb-btn cb-btn-ghost" data-i18n="mainMenu">Main Menu</button>
+          <button type="button" id="btn-setup-customize" class="cb-btn cb-btn-secondary" data-i18n="gameSettings">Game Settings</button>
           <button type="button" id="btn-start-match" class="cb-btn cb-btn-primary cb-btn-lg" data-i18n="startGame">Start Game</button>
         </div>
       </div>
     </div>
 
-    <!-- Settings & Custom Rules Modal -->
+    <!-- Settings & Collapsible Configurable Rule Engine Modal -->
     <div id="settings-modal" class="gpg-modal-backdrop cb-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settings-title" hidden>
       <div class="gpg-modal-sheet cb-modal-sheet cb-notebook-card">
         <div class="cb-modal-head">
@@ -244,18 +282,11 @@
               <option value="hi">हिन्दी</option>
             </select>
           </div>
-          <label class="cb-toggle-row">
-            <span data-i18n="soundEffects">Sound Effects</span>
-            <input type="checkbox" id="opt-sound">
-          </label>
-          <label class="cb-toggle-row">
-            <span data-i18n="animations">Animations</span>
-            <input type="checkbox" id="opt-anim">
-          </label>
-          <label class="cb-toggle-row">
-            <span data-i18n="pathArrows">Show Path Arrows</span>
-            <input type="checkbox" id="opt-arrows">
-          </label>
+          <label class="cb-toggle-row"><span data-i18n="soundEffects">Sound Effects</span><input type="checkbox" id="opt-sound"></label>
+          <label class="cb-toggle-row"><span data-i18n="animations">Animations</span><input type="checkbox" id="opt-anim"></label>
+          <label class="cb-toggle-row"><span data-i18n="pathArrows">Show Path Arrows</span><input type="checkbox" id="opt-arrows"></label>
+          <label class="cb-toggle-row"><span data-i18n="passDeviceLabel">Pass the Device Mode</span><input type="checkbox" id="opt-pass-device"></label>
+          <label class="cb-toggle-row"><span data-i18n="privacyCoverLabel">Hide board during handoff</span><input type="checkbox" id="opt-privacy-cover"></label>
         </div>
 
         <hr class="cb-divider">
@@ -264,42 +295,79 @@
           <label class="cb-field-label" data-i18n="rulesProfile">Rule Profile</label>
           <div class="cb-seg-group" id="settings-profile-btns">
             <button type="button" class="cb-seg-btn" data-profile="classic" data-i18n="profile_classic">Classic Chowka Bara</button>
+            <button type="button" class="cb-seg-btn" data-profile="easy" data-i18n="profile_easy">Easy Rules</button>
             <button type="button" class="cb-seg-btn" data-profile="custom" data-i18n="profile_custom">Custom Rules</button>
           </div>
+          <p id="settings-preset-desc" class="cb-preset-desc"></p>
         </div>
 
         <div id="custom-rules-panel" class="cb-rules-editor">
-          <div class="cb-setting-row">
-            <label for="rule-entry" data-i18n="rule_entry">Throw required to enter</label>
-            <select id="rule-entry" class="cb-select">
-              <option value="any" data-i18n="entry_any">Any throw (Default)</option>
-              <option value="four_or_eight" data-i18n="entry_four_or_eight">4 or 8 (Traditional)</option>
-              <option value="four_only" data-i18n="entry_four_only">4 only</option>
-              <option value="eight_only" data-i18n="entry_eight_only">8 only</option>
-            </select>
-          </div>
-          <label class="cb-toggle-row"><span data-i18n="rule_extraFour">Extra throw on 4</span><input type="checkbox" id="rule-extra-four"></label>
-          <label class="cb-toggle-row"><span data-i18n="rule_extraEight">Extra throw on 8</span><input type="checkbox" id="rule-extra-eight"></label>
-          <label class="cb-toggle-row"><span data-i18n="rule_extraCapture">Extra throw on capture</span><input type="checkbox" id="rule-extra-capture"></label>
-          <label class="cb-toggle-row"><span data-i18n="rule_extraHome">Extra throw on reaching home</span><input type="checkbox" id="rule-extra-home"></label>
-          <label class="cb-toggle-row"><span data-i18n="rule_outerSafe">Outer cross safe squares</span><input type="checkbox" id="rule-outer-safe"></label>
-          <label class="cb-toggle-row"><span data-i18n="rule_innerSafe">Inner cross safe squares (variant)</span><input type="checkbox" id="rule-inner-safe"></label>
-          <label class="cb-toggle-row"><span data-i18n="rule_captures">Enable capturing</span><input type="checkbox" id="rule-captures"></label>
-          <div class="cb-setting-row">
-            <label for="rule-capture-mode" data-i18n="rule_captureMode">When landing on opponent stack</label>
-            <select id="rule-capture-mode" class="cb-select">
-              <option value="all_on_square" data-i18n="capture_all_on_square">Capture all on square</option>
-              <option value="single" data-i18n="capture_single">Capture one token</option>
-            </select>
-          </div>
-          <label class="cb-toggle-row"><span data-i18n="rule_exactHome">Exact throw required for Home</span><input type="checkbox" id="rule-exact-home"></label>
-          <label class="cb-toggle-row"><span data-i18n="rule_stacking">Own tokens can share a square</span><input type="checkbox" id="rule-stacking"></label>
-          <label class="cb-toggle-row"><span data-i18n="rule_requireCaptureInner">Must capture once before inner ring</span><input type="checkbox" id="rule-req-capture-inner"></label>
+          <details class="cb-rule-section" open>
+            <summary data-i18n="ruleSec_entry">Entry &amp; Cowrie Shells</summary>
+            <div class="cb-rule-section-body">
+              <div class="cb-setting-row">
+                <label for="rule-entry" data-i18n="rule_entry">Throw required to enter</label>
+                <select id="rule-entry" class="cb-select">
+                  <option value="any" data-i18n="entry_any">Any throw (Default)</option>
+                  <option value="four_or_eight" data-i18n="entry_four_or_eight">4 or 8 (Traditional)</option>
+                  <option value="four_only" data-i18n="entry_four_only">4 only</option>
+                  <option value="eight_only" data-i18n="entry_eight_only">8 only</option>
+                </select>
+              </div>
+              <div class="cb-setting-row">
+                <label for="rule-shell-count" data-i18n="rule_shellCount">Number of cowrie shells</label>
+                <select id="rule-shell-count" class="cb-select">
+                  <option value="4" data-i18n="shells_4">4 shells (Default)</option>
+                  <option value="5" data-i18n="shells_5">5 shells (Variant)</option>
+                </select>
+              </div>
+              <label class="cb-toggle-row"><span data-i18n="rule_extraFour">Extra throw on 4</span><input type="checkbox" id="rule-extra-four"></label>
+              <label class="cb-toggle-row"><span data-i18n="rule_extraEight">Extra throw on 8</span><input type="checkbox" id="rule-extra-eight"></label>
+              <label class="cb-toggle-row"><span data-i18n="rule_allowConsecutive">Allow consecutive extra throws</span><input type="checkbox" id="rule-allow-consecutive"></label>
+              <div class="cb-setting-row">
+                <label for="rule-max-consecutive" data-i18n="rule_maxConsecutive">Max consecutive extra throws</label>
+                <input type="number" id="rule-max-consecutive" class="cb-num-input" min="0" max="10" step="1">
+              </div>
+            </div>
+          </details>
+
+          <details class="cb-rule-section">
+            <summary data-i18n="ruleSec_capture">Capture &amp; Safe Squares</summary>
+            <div class="cb-rule-section-body">
+              <label class="cb-toggle-row"><span data-i18n="rule_captures">Enable capturing</span><input type="checkbox" id="rule-captures"></label>
+              <label class="cb-toggle-row"><span data-i18n="rule_extraCapture">Extra throw on capture</span><input type="checkbox" id="rule-extra-capture"></label>
+              <div class="cb-setting-row">
+                <label for="rule-capture-mode" data-i18n="rule_captureMode">When landing on opponent stack</label>
+                <select id="rule-capture-mode" class="cb-select">
+                  <option value="all_on_square" data-i18n="capture_all_on_square">Capture all on square</option>
+                  <option value="single" data-i18n="capture_single">Capture one token</option>
+                </select>
+              </div>
+              <label class="cb-toggle-row"><span data-i18n="rule_safeEnabled">Enable safe squares</span><input type="checkbox" id="rule-safe-enabled"></label>
+              <label class="cb-toggle-row"><span data-i18n="rule_outerSafe">Outer cross safe squares</span><input type="checkbox" id="rule-outer-safe"></label>
+              <label class="cb-toggle-row"><span data-i18n="rule_middleSafe">Middle ring safe squares (7×7)</span><input type="checkbox" id="rule-middle-safe"></label>
+              <label class="cb-toggle-row"><span data-i18n="rule_innerSafe">Inner cross safe squares</span><input type="checkbox" id="rule-inner-safe"></label>
+              <label class="cb-toggle-row"><span data-i18n="rule_sharedSafe">Allow opponents to share safe squares</span><input type="checkbox" id="rule-shared-safe"></label>
+            </div>
+          </details>
+
+          <details class="cb-rule-section">
+            <summary data-i18n="ruleSec_movement">Movement, Home &amp; Turns</summary>
+            <div class="cb-rule-section-body">
+              <label class="cb-toggle-row"><span data-i18n="rule_exactHome">Exact throw required for Home</span><input type="checkbox" id="rule-exact-home"></label>
+              <label class="cb-toggle-row"><span data-i18n="rule_extraHome">Extra throw on reaching home</span><input type="checkbox" id="rule-extra-home"></label>
+              <label class="cb-toggle-row"><span data-i18n="rule_stacking">Own tokens can share a square</span><input type="checkbox" id="rule-stacking"></label>
+              <label class="cb-toggle-row"><span data-i18n="rule_passThrough">Tokens can pass through opponents</span><input type="checkbox" id="rule-pass-through"></label>
+              <label class="cb-toggle-row"><span data-i18n="rule_blockOwnStack">Own stack blocks movement</span><input type="checkbox" id="rule-block-own-stack"></label>
+              <label class="cb-toggle-row"><span data-i18n="rule_requireCaptureInner">Must capture once before inner ring</span><input type="checkbox" id="rule-req-capture-inner"></label>
+            </div>
+          </details>
         </div>
 
         <p class="cb-note" data-i18n="rulesRegionalNote"></p>
 
         <div class="cb-modal-foot">
+          <button type="button" id="btn-reset-rules" class="cb-btn cb-btn-ghost" data-i18n="resetDefaults">Reset to Defaults</button>
           <button type="button" id="settings-ok-btn" class="cb-btn cb-btn-primary" data-i18n="ok">OK</button>
         </div>
       </div>
@@ -314,20 +382,20 @@
         </div>
         <div class="cb-rules-content">
           <section><h3 data-i18n="rules_sec1_title"></h3><p data-i18n="rules_sec1_body"></p></section>
+          <section><h3>5×5 vs 7×7 Boards</h3><p>Classic <strong>5×5</strong> has 25 steps per player (16 outer CCW + 8 inner CW + Center Home). Extended <strong>7×7</strong> has 48 strictly orthogonal steps per player (24 outer CCW + 16 middle CW + 7 inner CW + Center Home) with outer and middle safe crosses.</p></section>
           <section><h3 data-i18n="rules_sec2_title"></h3><p data-i18n="rules_sec2_body"></p></section>
           <section><h3 data-i18n="rules_sec3_title"></h3><p data-i18n="rules_sec3_body"></p></section>
           <section><h3 data-i18n="rules_sec4_title"></h3><p data-i18n="rules_sec4_body"></p></section>
           <section><h3 data-i18n="rules_sec5_title"></h3><p data-i18n="rules_sec5_body"></p></section>
           <table class="cb-score-table" aria-label="Cowrie shell scoring">
-            <thead>
-              <tr><th>Shells Open</th><th>Move</th></tr>
-            </thead>
+            <thead><tr><th>Shells Open</th><th>4 Shells</th><th>5 Shells</th></tr></thead>
             <tbody>
-              <tr><td>1 open</td><td><strong>1</strong></td></tr>
-              <tr><td>2 open</td><td><strong>2</strong></td></tr>
-              <tr><td>3 open</td><td><strong>3</strong></td></tr>
-              <tr><td>4 open</td><td><strong>4</strong> (Chowka ★)</td></tr>
-              <tr><td>0 open</td><td><strong>8</strong> (Bara / Ashta ★)</td></tr>
+              <tr><td>1 open</td><td><strong>1</strong></td><td><strong>1</strong></td></tr>
+              <tr><td>2 open</td><td><strong>2</strong></td><td><strong>2</strong></td></tr>
+              <tr><td>3 open</td><td><strong>3</strong></td><td><strong>3</strong></td></tr>
+              <tr><td>4 open</td><td><strong>4</strong> (Chowka ★)</td><td><strong>4</strong></td></tr>
+              <tr><td>5 open</td><td>—</td><td><strong>5</strong> ★</td></tr>
+              <tr><td>0 open</td><td><strong>8</strong> (Bara ★)</td><td><strong>10</strong> ★</td></tr>
             </tbody>
           </table>
           <p class="cb-note" data-i18n="rulesRegionalNote"></p>
@@ -338,7 +406,7 @@
       </div>
     </div>
 
-    <!-- Statistics Modal -->
+    <!-- Statistics Modal (Aggregate + Per-Player) -->
     <div id="stats-modal" class="gpg-modal-backdrop cb-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="stats-title" hidden>
       <div class="gpg-modal-sheet cb-modal-sheet cb-notebook-card">
         <div class="cb-modal-head">
@@ -346,10 +414,26 @@
           <button type="button" id="stats-close-btn" class="cb-close-btn" aria-label="Close">&times;</button>
         </div>
         <div id="stats-grid" class="cb-stats-grid"></div>
+        <div id="per-player-stats-wrap" hidden>
+          <h3 class="cb-subhead" data-i18n="perPlayerStatsTitle">Per-Player Stats</h3>
+          <div class="cb-table-wrap">
+            <table class="cb-rank-table" id="per-player-stats-table"></table>
+          </div>
+        </div>
         <div class="cb-modal-foot">
           <button type="button" id="btn-reset-stats" class="cb-btn cb-btn-ghost" data-i18n="resetStats">Reset Stats</button>
           <button type="button" id="stats-ok-btn" class="cb-btn cb-btn-primary" data-i18n="ok">OK</button>
         </div>
+      </div>
+    </div>
+
+    <!-- Pass the Device Handoff Overlay -->
+    <div id="pass-device-modal" class="gpg-modal-backdrop cb-modal-backdrop cb-pass-backdrop" role="dialog" aria-modal="true" aria-labelledby="pass-device-title" hidden>
+      <div class="gpg-modal-sheet cb-modal-sheet cb-notebook-card cb-compact-modal">
+        <div id="pass-color-orb" class="cb-pass-orb"></div>
+        <h2 id="pass-device-title" class="cb-modal-title"></h2>
+        <p class="cb-modal-desc" data-i18n="passDeviceSub">Hand the device over, then tap Continue to begin this turn.</p>
+        <button type="button" id="btn-pass-continue" class="cb-btn cb-btn-primary cb-btn-lg" data-i18n="continueTurn">Continue</button>
       </div>
     </div>
 
@@ -378,7 +462,7 @@
       </div>
     </div>
 
-    <!-- Winner Celebration Modal -->
+    <!-- Winner Celebration Modal with Final Rankings -->
     <div id="win-modal" class="gpg-modal-backdrop cb-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="win-title" hidden>
       <div class="cb-confetti-layer" id="confetti-layer" aria-hidden="true"></div>
       <div class="gpg-modal-sheet cb-modal-sheet cb-notebook-card cb-win-card">
@@ -386,6 +470,10 @@
         <h2 id="win-title" class="cb-modal-title"></h2>
         <p id="win-subtitle" class="cb-modal-desc" data-i18n="winnerSubtitle"></p>
         <div id="win-stats" class="cb-stats-grid cb-stats-compact"></div>
+        <h3 class="cb-subhead" data-i18n="rankingsTitle">Final Rankings</h3>
+        <div class="cb-table-wrap">
+          <table class="cb-rank-table" id="win-rankings-table"></table>
+        </div>
         <div class="cb-modal-foot">
           <button type="button" id="btn-win-menu" class="cb-btn cb-btn-secondary" data-i18n="mainMenu">Main Menu</button>
           <button type="button" id="btn-win-again" class="cb-btn cb-btn-primary cb-btn-lg" data-i18n="playAgain">Play Again</button>

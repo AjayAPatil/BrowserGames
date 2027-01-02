@@ -1,7 +1,8 @@
 /* ============================================================================
-   चौका बारा (Chowka Bara) — Main Application Controller
-   Coordinates UI, cowrie animations, turn engine, AI turns, modals, i18n,
-   save/resume, statistics, sound effects, and PWA service worker.
+   चौका बारा (Chowka Bara) — Main Application Controller (v2)
+   Handles 5×5 & 7×7 boards, centralized configurable rules, 2–4 player local
+   multiplayer with custom names/colors, Pass-the-Device mode, AI turns,
+   per-player statistics, i18n, save/resume migration, SFX & PWA SW.
    ============================================================================ */
 (function (root) {
   "use strict";
@@ -9,6 +10,7 @@
   const Config = root.ChowkaBaraConfig;
   const BoardData = root.ChowkaBaraBoardData;
   const I18n = root.ChowkaBaraI18n;
+  const Cowrie = root.ChowkaBaraCowrie;
   const Rules = root.ChowkaBaraRules;
   const Movement = root.ChowkaBaraMovement;
   const TurnManagerMod = root.ChowkaBaraTurnManager;
@@ -30,17 +32,23 @@
 
   // Draft values inside the New Game setup modal
   let setupDraft = {
-    mode: settings.lastMode,
-    playerCount: settings.lastPlayerCount,
-    aiDifficulty: settings.aiDifficulty,
-    rulesProfile: settings.rulesProfile
+    boardVariant: settings.lastBoardVariant || "5x5",
+    mode: settings.lastMode || "pvc",
+    playerCount: settings.lastPlayerCount || 2,
+    aiDifficulty: settings.aiDifficulty || "medium",
+    rulesProfile: settings.rulesProfile || "classic",
+    passTheDevice: Boolean(settings.passTheDevice),
+    privacyCover: settings.privacyCover !== false,
+    playerNames: Object.assign({}, settings.playerNames),
+    playerColors: Object.assign({}, settings.playerColors)
   };
 
-  // DOM helpers
   const $ = (id) => document.getElementById(id);
 
   const dom = {
+    boardCard: $("board-card"),
     boardSvg: $("cb-board-svg"),
+    boardBadge: $("hud-board-badge"),
     cowrieTray: $("cowrie-tray"),
     rollValue: $("roll-value-display"),
     rollOpen: $("roll-open-display"),
@@ -67,6 +75,7 @@
     settingsModal: $("settings-modal"),
     rulesModal: $("rules-modal"),
     statsModal: $("stats-modal"),
+    passModal: $("pass-device-modal"),
     pauseModal: $("pause-modal"),
     confirmModal: $("confirm-modal"),
     winModal: $("win-modal")
@@ -76,9 +85,28 @@
     return I18n.t(settings.language, key, params);
   }
 
-  function getPlayerName(seatId) {
-    const def = Config.PLAYERS[seatId];
-    return I18n.getPlayerColorName(settings.language, def ? def.colorKey : "red");
+  function escapeHtml(s) {
+    return root.GPG && root.GPG.escapeHtml
+      ? root.GPG.escapeHtml(s)
+      : String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function getDisplayPlayerName(playerOrSeatId, fallbackColorKey) {
+    if (playerOrSeatId && typeof playerOrSeatId === "object") {
+      if (playerOrSeatId.name && playerOrSeatId.name.trim()) return playerOrSeatId.name.trim();
+      return I18n.getPlayerColorName(settings.language, playerOrSeatId.colorKey || "red");
+    }
+    const seatId = Number(playerOrSeatId);
+    if (state && state.players) {
+      const found = state.players.find((p) => p.seatId === seatId);
+      if (found) return getDisplayPlayerName(found);
+    }
+    const key = fallbackColorKey || (Config.PLAYERS[seatId] ? Config.PLAYERS[seatId].colorKey : "red");
+    return I18n.getPlayerColorName(settings.language, key);
+  }
+
+  function getPlayerColorDef(player) {
+    return Config.getColorDef(player ? player.colorKey : "red");
   }
 
   function announce(msg) {
@@ -106,7 +134,6 @@
     return new Promise((resolve) => setTimeout(resolve, delay));
   }
 
-  // Build crisp SVG markup for one cowrie shell (open = mouth up, closed = dome back)
   function renderShellSVG(isOpen) {
     if (isOpen) {
       return (
@@ -128,33 +155,44 @@
     );
   }
 
-  function renderCowrieTray(shells) {
+  function renderCowrieTray(shells, shellCount) {
     if (!dom.cowrieTray) return;
-    const nodes = dom.cowrieTray.querySelectorAll(".cb-shell");
-    const arr = Array.isArray(shells) && shells.length === 4 ? shells : lastShellDisplay;
-    nodes.forEach((node, idx) => {
-      const open = Boolean(arr[idx]);
+    const count = shellCount === 5 ? 5 : 4;
+    dom.cowrieTray.setAttribute("data-shells", String(count));
+
+    // Dynamically ensure tray holds 4 or 5 shell slots
+    while (dom.cowrieTray.children.length < count) {
+      const div = document.createElement("div");
+      div.className = "cb-shell";
+      div.setAttribute("data-shell", String(dom.cowrieTray.children.length));
+      dom.cowrieTray.appendChild(div);
+    }
+    while (dom.cowrieTray.children.length > count) {
+      dom.cowrieTray.removeChild(dom.cowrieTray.lastChild);
+    }
+
+    const src = Array.isArray(shells) && shells.length >= count ? shells : lastShellDisplay;
+    Array.prototype.forEach.call(dom.cowrieTray.children, (node, idx) => {
+      const open = Boolean(src[idx]);
       node.innerHTML = renderShellSVG(open);
       node.setAttribute("data-open", open ? "1" : "0");
       node.setAttribute("aria-label", "Shell " + (idx + 1) + (open ? " open" : " closed"));
     });
   }
 
-  function getActiveRules() {
-    if (settings.rulesProfile === "custom") {
+  function getActiveRulesForProfile(profile) {
+    if (profile === "custom") {
       return Rules.sanitizeRules(Object.assign({}, settings.customRules, { profile: "custom" }));
     }
-    return Object.assign({}, Config.CLASSIC_RULES, { profile: "classic" });
+    return Rules.getPresetRules(profile);
   }
 
-  // Apply language translations across all static DOM nodes
   function applyTranslations() {
     document.documentElement.lang = settings.language;
     document.title = tr("gameTitle");
 
     document.querySelectorAll("[data-i18n]").forEach((node) => {
-      const key = node.getAttribute("data-i18n");
-      node.textContent = tr(key);
+      node.textContent = tr(node.getAttribute("data-i18n"));
     });
 
     if (dom.quickLang) dom.quickLang.value = settings.language;
@@ -166,7 +204,9 @@
     });
 
     updateSoundAnimUI();
+    updatePresetDescriptions();
     updateResumeBanner();
+    renderSetupPlayersList();
     renderAll();
   }
 
@@ -184,12 +224,18 @@
     }
     if (dom.animIcon) dom.animIcon.innerHTML = settings.animationsEnabled ? "&#10024;" : "&#9209;";
 
-    const optSound = $("opt-sound");
-    const optAnim = $("opt-anim");
-    const optArrows = $("opt-arrows");
-    if (optSound) optSound.checked = settings.soundEnabled;
-    if (optAnim) optAnim.checked = settings.animationsEnabled;
-    if (optArrows) optArrows.checked = settings.showPathArrows;
+    if ($("opt-sound")) $("opt-sound").checked = settings.soundEnabled;
+    if ($("opt-anim")) $("opt-anim").checked = settings.animationsEnabled;
+    if ($("opt-arrows")) $("opt-arrows").checked = settings.showPathArrows;
+    if ($("opt-pass-device")) $("opt-pass-device").checked = settings.passTheDevice;
+    if ($("opt-privacy-cover")) $("opt-privacy-cover").checked = settings.privacyCover;
+  }
+
+  function updatePresetDescriptions() {
+    const setupDesc = $("setup-preset-desc");
+    if (setupDesc) setupDesc.textContent = tr("preset_" + setupDraft.rulesProfile + "_desc");
+    const settingsDesc = $("settings-preset-desc");
+    if (settingsDesc) settingsDesc.textContent = tr("preset_" + settings.rulesProfile + "_desc");
   }
 
   function syncCustomRulesUI() {
@@ -204,36 +250,110 @@
       b.classList.toggle("is-selected", b.getAttribute("data-profile") === setupDraft.rulesProfile);
     });
 
-    const r = isCustom ? settings.customRules : Config.CLASSIC_RULES;
+    const r = getActiveRulesForProfile(settings.rulesProfile);
     $("rule-entry").value = r.entryRequirement;
+    $("rule-shell-count").value = String(r.shellCount || 4);
     $("rule-extra-four").checked = r.extraThrowOnFour;
     $("rule-extra-eight").checked = r.extraThrowOnEight;
-    $("rule-extra-capture").checked = r.extraThrowOnCapture;
-    $("rule-extra-home").checked = r.extraThrowOnHome;
-    $("rule-outer-safe").checked = r.useOuterSafeSquares;
-    $("rule-inner-safe").checked = r.useInnerSafeSquares;
+    $("rule-allow-consecutive").checked = r.allowConsecutiveExtraThrows !== false;
+    $("rule-max-consecutive").value = String(r.maxConsecutiveExtraThrows || 0);
     $("rule-captures").checked = r.capturesEnabled;
+    $("rule-extra-capture").checked = r.extraThrowOnCapture;
     $("rule-capture-mode").value = r.captureMode;
+    $("rule-safe-enabled").checked = r.safeSquaresEnabled !== false;
+    $("rule-outer-safe").checked = r.useOuterSafeSquares;
+    $("rule-middle-safe").checked = r.useMiddleSafeSquares !== false;
+    $("rule-inner-safe").checked = r.useInnerSafeSquares;
+    $("rule-shared-safe").checked = r.sharedSafeSquares !== false;
     $("rule-exact-home").checked = r.exactHomeEntry;
+    $("rule-extra-home").checked = r.extraThrowOnHome;
     $("rule-stacking").checked = r.allowStacking;
+    $("rule-pass-through").checked = r.allowPassThrough !== false;
+    $("rule-block-own-stack").checked = Boolean(r.blockByOwnStack);
     $("rule-req-capture-inner").checked = r.requireCaptureForInner;
+
+    updatePresetDescriptions();
+  }
+
+  function renderBoardPreviews() {
+    const p5 = $("preview-5x5");
+    const p7 = $("preview-7x7");
+    if (p5) p5.innerHTML = Renderer.renderMiniBoardPreviewSVG("5x5");
+    if (p7) p7.innerHTML = Renderer.renderMiniBoardPreviewSVG("7x7");
+  }
+
+  function renderSetupPlayersList() {
+    const list = $("setup-players-list");
+    if (!list) return;
+    const modeDef = Config.GAME_MODES[setupDraft.mode] || Config.GAME_MODES.pvc;
+    const seats = modeDef.seats;
+    const colorOptions = Config.COLOR_ORDER;
+
+    list.innerHTML = seats
+      .map((seatId, idx) => {
+        const type = modeDef.defaultTypes[seatId] || "human";
+        const colorKey = Config.COLOR_PALETTE[setupDraft.playerColors[seatId]]
+          ? setupDraft.playerColors[seatId]
+          : Config.PLAYERS[seatId].colorKey;
+        const def = Config.getColorDef(colorKey);
+        const nameVal = setupDraft.playerNames[seatId] || "";
+        const typeBadge = type === "cpu" ? tr("cpuBadge") : tr("youBadge", { num: idx + 1 });
+        const optionsHtml = colorOptions
+          .map(
+            (ck) =>
+              `<option value="${ck}"${ck === colorKey ? " selected" : ""}>${escapeHtml(
+                I18n.getPlayerColorName(settings.language, ck)
+              )}</option>`
+          )
+          .join("");
+
+        return (
+          `<div class="cb-player-setup-row" data-seat="${seatId}">` +
+          `<span class="cb-player-setup-dot" style="background:${def.tokenFill}"></span>` +
+          `<input type="text" class="cb-name-input" maxlength="18" data-seat="${seatId}" value="${escapeHtml(nameVal)}" placeholder="${escapeHtml(tr("playerNamePlaceholder", { num: idx + 1 }))}" aria-label="${escapeHtml(tr("playerNamePlaceholder", { num: idx + 1 }))}">` +
+          `<select class="cb-color-select" data-seat="${seatId}" aria-label="Color">${optionsHtml}</select>` +
+          `<span class="cb-type-pill">${escapeHtml(typeBadge)}</span>` +
+          `</div>`
+        );
+      })
+      .join("");
+
+    list.querySelectorAll(".cb-name-input").forEach((inp) => {
+      inp.addEventListener("input", () => {
+        const s = Number(inp.getAttribute("data-seat"));
+        setupDraft.playerNames[s] = Movement.sanitizePlayerName(inp.value);
+      });
+    });
+
+    list.querySelectorAll(".cb-color-select").forEach((sel) => {
+      sel.addEventListener("change", () => {
+        const s = Number(sel.getAttribute("data-seat"));
+        const nextColor = sel.value;
+        const prevColor = setupDraft.playerColors[s];
+        // Swap color with any other seat already using nextColor so every player has a unique color
+        seats.forEach((other) => {
+          if (other !== s && setupDraft.playerColors[other] === nextColor) {
+            setupDraft.playerColors[other] = prevColor;
+          }
+        });
+        setupDraft.playerColors[s] = nextColor;
+        renderSetupPlayersList();
+      });
+    });
   }
 
   function updateSetupUI() {
+    document.querySelectorAll("#setup-board-picker .cb-board-option").forEach((btn) => {
+      btn.classList.toggle("is-selected", btn.getAttribute("data-variant") === setupDraft.boardVariant);
+    });
     document.querySelectorAll("#setup-mode-grid .cb-choice-card").forEach((btn) => {
       btn.classList.toggle("is-selected", btn.getAttribute("data-mode") === setupDraft.mode);
     });
     const modeDef = Config.GAME_MODES[setupDraft.mode] || Config.GAME_MODES.pvc;
-    const countGroup = $("setup-count-group");
-    if (countGroup) {
-      // Show player count selector for CvC / custom multi-player feel; sync fixed mode counts
-      countGroup.hidden = setupDraft.mode === "pvp2" || setupDraft.mode === "pvpvc3" || setupDraft.mode === "pvp4";
-    }
-    document.querySelectorAll("#setup-count-group-btns .cb-seg-btn").forEach((btn) => {
-      btn.classList.toggle("is-selected", Number(btn.getAttribute("data-count")) === setupDraft.playerCount);
-    });
-    const diffGroup = $("setup-diff-group");
+    setupDraft.playerCount = modeDef.playerCount;
+
     const hasCpu = setupDraft.mode === "pvc" || setupDraft.mode === "pvpvc3" || setupDraft.mode === "cvc";
+    const diffGroup = $("setup-diff-group");
     if (diffGroup) diffGroup.hidden = !hasCpu;
     document.querySelectorAll("#setup-diff-btns .cb-seg-btn").forEach((btn) => {
       btn.classList.toggle("is-selected", btn.getAttribute("data-diff") === setupDraft.aiDifficulty);
@@ -241,9 +361,16 @@
     document.querySelectorAll("#setup-profile-btns .cb-seg-btn").forEach((btn) => {
       btn.classList.toggle("is-selected", btn.getAttribute("data-profile") === setupDraft.rulesProfile);
     });
-    if (modeDef && countGroup && countGroup.hidden) {
-      setupDraft.playerCount = modeDef.playerCount;
-    }
+
+    const humanCount = modeDef.seats.filter((s) => (modeDef.defaultTypes[s] || "human") === "human").length;
+    const passGroup = $("setup-pass-group");
+    if (passGroup) passGroup.hidden = humanCount < 2;
+    $("setup-pass-device").checked = setupDraft.passTheDevice;
+    $("setup-privacy-cover").checked = setupDraft.privacyCover;
+    $("setup-privacy-row").hidden = !setupDraft.passTheDevice;
+
+    updatePresetDescriptions();
+    renderSetupPlayersList();
   }
 
   function updateResumeBanner() {
@@ -253,6 +380,7 @@
       dom.resumeBox.hidden = false;
       if (dom.resumeSummary) {
         dom.resumeSummary.textContent = tr("savedSummary", {
+          board: (saved.state.boardVariant || "5x5").replace("x", "×"),
           mode: I18n.getModeLabel(settings.language, saved.state.mode),
           players: saved.state.playerCount,
           turn: saved.state.turnNumber
@@ -266,32 +394,23 @@
   function openModal(modal) {
     if (!modal) return;
     modal.hidden = false;
-    if (root.GPG && root.GPG.a11y) {
-      root.GPG.a11y.trapFocus(modal);
-    }
+    if (root.GPG && root.GPG.a11y) root.GPG.a11y.trapFocus(modal);
   }
 
   function closeModal(modal) {
     if (!modal) return;
     modal.hidden = true;
-    if (root.GPG && root.GPG.a11y) {
-      root.GPG.a11y.releaseFocus();
-    }
+    if (root.GPG && root.GPG.a11y) root.GPG.a11y.releaseFocus();
   }
 
   function closeAllModals() {
     [
-      dom.menuModal,
-      dom.setupModal,
-      dom.settingsModal,
-      dom.rulesModal,
-      dom.statsModal,
-      dom.pauseModal,
-      dom.confirmModal,
-      dom.winModal
+      dom.menuModal, dom.setupModal, dom.settingsModal, dom.rulesModal,
+      dom.statsModal, dom.passModal, dom.pauseModal, dom.confirmModal, dom.winModal
     ].forEach((m) => {
       if (m) m.hidden = true;
     });
+    if (dom.boardCard) dom.boardCard.classList.remove("is-privacy-hidden");
     if (root.GPG && root.GPG.a11y) root.GPG.a11y.releaseFocus();
   }
 
@@ -302,28 +421,33 @@
     openModal(dom.confirmModal);
   }
 
-  // Render entire active game state to board + HUD
   function renderAll() {
     if (!state) {
-      // Render decorative idle preview board behind the Main Menu
-      const preview = Movement.createGameState({ mode: "pvp4" });
+      const preview = Movement.createGameState({
+        boardVariant: settings.lastBoardVariant || "5x5",
+        mode: "pvp4"
+      });
+      if (dom.boardBadge) dom.boardBadge.textContent = (preview.boardVariant || "5x5").replace("x", "×");
       Renderer.renderBoard(dom.boardSvg, preview, {
         showPathArrows: settings.showPathArrows,
         playerLabels: {
-          0: getPlayerName(0),
-          1: getPlayerName(1),
-          2: getPlayerName(2),
-          3: getPlayerName(3)
+          0: I18n.getPlayerColorName(settings.language, "red"),
+          1: I18n.getPlayerColorName(settings.language, "green"),
+          2: I18n.getPlayerColorName(settings.language, "yellow"),
+          3: I18n.getPlayerColorName(settings.language, "blue")
         }
       });
-      renderCowrieTray(lastShellDisplay);
+      renderCowrieTray(lastShellDisplay, 4);
       return;
     }
 
+    const variant = state.boardVariant || "5x5";
+    const shellCount = Cowrie.getShellCount(state.rules);
     const active = Movement.getCurrentPlayer(state);
-    const activeDef = Config.PLAYERS[active.seatId];
+    const activeDef = getPlayerColorDef(active);
 
-    // Legal moves only interactive for human turns awaiting move
+    if (dom.boardBadge) dom.boardBadge.textContent = variant.replace("x", "×");
+
     const interactiveMoves =
       active.type === "human" && state.phase === "AWAITING_MOVE" && !tm.isPaused()
         ? currentLegalMoves
@@ -331,7 +455,7 @@
 
     const playerLabels = {};
     state.players.forEach((p) => {
-      playerLabels[p.seatId] = getPlayerName(p.seatId);
+      playerLabels[p.seatId] = getDisplayPlayerName(p);
     });
 
     Renderer.renderBoard(dom.boardSvg, state, {
@@ -340,7 +464,7 @@
       showPathArrows: settings.showPathArrows,
       playerLabels,
       getTokenAria: (seatId, tIdx, move) => {
-        const name = getPlayerName(seatId) + " #" + (tIdx + 1);
+        const name = getDisplayPlayerName(seatId) + " #" + (tIdx + 1);
         if (!move) return name;
         if (move.isEntry) return name + " — " + tr("entryTag");
         if (move.reachesHome) return name + " — " + tr("finishTag");
@@ -349,76 +473,42 @@
       onTokenClick: (seatId, tokenIndex) => handleTokenClick(seatId, tokenIndex),
       onTokenHover: (move) => {
         hoveredMove = move;
-        Renderer.updateHoverPreview(dom.boardSvg, move);
+        Renderer.updateHoverPreview(dom.boardSvg, move, variant, state);
       }
     });
 
-    // Header / turn pill
     if (dom.turnDot) dom.turnDot.style.background = activeDef.tokenFill;
-    if (dom.turnPlayer) {
-      dom.turnPlayer.textContent = tr("currentTurn", { player: getPlayerName(active.seatId) });
-    }
-    if (dom.turnNum) {
-      dom.turnNum.textContent = tr("turnLabel", { num: state.turnNumber });
-    }
+    if (dom.turnPlayer) dom.turnPlayer.textContent = tr("currentTurn", { player: getDisplayPlayerName(active) });
+    if (dom.turnNum) dom.turnNum.textContent = tr("turnLabel", { num: state.turnNumber });
 
-    // Cowrie readout
     if (state.pendingRoll) {
       lastShellDisplay = state.pendingRoll.shells.slice();
-      renderCowrieTray(state.pendingRoll.shells);
+      renderCowrieTray(state.pendingRoll.shells, shellCount);
       if (dom.rollValue) dom.rollValue.textContent = String(state.pendingRoll.value);
       if (dom.rollOpen) dom.rollOpen.textContent = tr("openShells", { count: state.pendingRoll.openCount });
     } else {
-      renderCowrieTray(lastShellDisplay);
+      renderCowrieTray(lastShellDisplay, shellCount);
       if (dom.rollValue) dom.rollValue.textContent = "—";
       if (dom.rollOpen) dom.rollOpen.textContent = tr("noThrowYet");
     }
 
-    if (dom.extraBadge) {
-      dom.extraBadge.hidden = state.extraThrowsRemaining <= 0;
-    }
+    if (dom.extraBadge) dom.extraBadge.hidden = state.extraThrowsRemaining <= 0;
 
-    // Throw button enabled only when ready and active player is human
     if (dom.throwBtn) {
-      const canHumanThrow = active.type === "human" && tm.canThrow(state);
-      dom.throwBtn.disabled = !canHumanThrow;
+      dom.throwBtn.disabled = !(active.type === "human" && tm.canThrow(state));
     }
 
-    // Render player cards
     renderPlayerCards();
-  }
-
-  function renderBoardOnly() {
-    if (!state) return;
-    const active = Movement.getCurrentPlayer(state);
-    const interactiveMoves =
-      active.type === "human" && state.phase === "AWAITING_MOVE" && !tm.isPaused()
-        ? currentLegalMoves
-        : [];
-    const playerLabels = {};
-    state.players.forEach((p) => {
-      playerLabels[p.seatId] = getPlayerName(p.seatId);
-    });
-    Renderer.renderBoard(dom.boardSvg, state, {
-      legalMoves: interactiveMoves,
-      hoveredMove,
-      showPathArrows: settings.showPathArrows,
-      playerLabels,
-      onTokenClick: (seatId, tokenIndex) => handleTokenClick(seatId, tokenIndex),
-      onTokenHover: (move) => {
-        hoveredMove = move;
-        Renderer.updateHoverPreview(dom.boardSvg, move);
-      }
-    });
   }
 
   function renderPlayerCards() {
     if (!dom.playerCards || !state) return;
+    const variant = state.boardVariant || "5x5";
     const active = Movement.getCurrentPlayer(state);
     let html = "";
     state.players.forEach((p, idx) => {
-      const def = Config.PLAYERS[p.seatId];
-      const counts = Movement.getPlayerCounts(p);
+      const def = getPlayerColorDef(p);
+      const counts = Movement.getPlayerCounts(p, variant);
       const isAct = active && active.seatId === p.seatId && state.winnerSeatId === null;
       const badge = p.type === "cpu" ? tr("cpuBadge") : tr("youBadge", { num: idx + 1 });
       html +=
@@ -427,7 +517,7 @@
         '<div class="cb-player-head">' +
         '<div class="cb-player-ident">' +
         '<span class="cb-player-swatch" style="background:' + def.tokenFill + '"></span>' +
-        '<span>' + escapeHtml(getPlayerName(p.seatId)) + '</span>' +
+        '<span>' + escapeHtml(getDisplayPlayerName(p)) + '</span>' +
         '</div>' +
         '<span class="cb-player-tag">' + escapeHtml(badge) + '</span>' +
         '</div>' +
@@ -436,16 +526,9 @@
         '<div class="cb-metric"><span>' + escapeHtml(tr("boardLabel")) + '</span><strong>' + counts.board + '</strong></div>' +
         '<div class="cb-metric"><span>' + escapeHtml(tr("homeLabel")) + '</span><strong>' + counts.home + '</strong></div>' +
         '<div class="cb-metric"><span>' + escapeHtml(tr("capturesLabel")) + '</span><strong>' + p.captures + '</strong></div>' +
-        '</div>' +
-        '</div>';
+        '</div></div>';
     });
     dom.playerCards.innerHTML = html;
-  }
-
-  function escapeHtml(s) {
-    return root.GPG && root.GPG.escapeHtml
-      ? root.GPG.escapeHtml(s)
-      : String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   }
 
   function setStatus(text) {
@@ -464,44 +547,66 @@
     updateResumeBanner();
   }
 
+  function shouldShowPassDevice(previousSeatId, nextPlayer) {
+    if (!state || !state.passTheDevice || !nextPlayer) return false;
+    if (nextPlayer.type !== "human") return false;
+    if (nextPlayer.seatId === previousSeatId) return false;
+    const humanCount = state.players.filter((p) => p.type === "human").length;
+    return humanCount >= 2;
+  }
+
+  function showPassDeviceOverlay(nextPlayer) {
+    const def = getPlayerColorDef(nextPlayer);
+    $("pass-color-orb").style.background = def.tokenFill;
+    $("pass-device-title").textContent = tr("passDeviceTitle", { player: getDisplayPlayerName(nextPlayer) });
+    if (dom.boardCard && state.privacyCover) {
+      dom.boardCard.classList.add("is-privacy-hidden");
+    }
+    tm.pause(state);
+    openModal(dom.passModal);
+  }
+
   function startNewGame(opts) {
     const gen = tm.bumpGeneration();
-    const mode = opts.mode || settings.lastMode;
-    const playerCount = opts.playerCount || settings.lastPlayerCount;
+    const boardVariant = BoardData.isValidVariant(opts.boardVariant) ? opts.boardVariant : (settings.lastBoardVariant || "5x5");
+    const mode = Config.GAME_MODES[opts.mode] ? opts.mode : settings.lastMode;
+    const modeDef = Config.GAME_MODES[mode];
     const aiDifficulty = opts.aiDifficulty || settings.aiDifficulty;
-    const rulesProfile = opts.rulesProfile || settings.rulesProfile;
+    const rulesProfile = Config.RULE_PROFILES.includes(opts.rulesProfile) ? opts.rulesProfile : settings.rulesProfile;
+    const passTheDevice = opts.passTheDevice !== undefined ? Boolean(opts.passTheDevice) : settings.passTheDevice;
+    const privacyCover = opts.privacyCover !== undefined ? Boolean(opts.privacyCover) : settings.privacyCover;
 
+    settings.lastBoardVariant = boardVariant;
     settings.lastMode = mode;
-    settings.lastPlayerCount = playerCount;
+    settings.lastPlayerCount = modeDef.playerCount;
     settings.aiDifficulty = aiDifficulty;
     settings.rulesProfile = rulesProfile;
+    settings.passTheDevice = passTheDevice;
+    settings.privacyCover = privacyCover;
+    if (opts.playerNames) settings.playerNames = Object.assign({}, opts.playerNames);
+    if (opts.playerColors) settings.playerColors = Object.assign({}, opts.playerColors);
     Storage.saveSettings(settings);
 
-    const rules = rulesProfile === "custom"
-      ? Rules.sanitizeRules(Object.assign({}, settings.customRules, { profile: "custom" }))
-      : Object.assign({}, Config.CLASSIC_RULES, { profile: "classic" });
-
-    const useCustomCount = mode === "pvc" || mode === "cvc" ? playerCount > 2 : false;
+    const rules = getActiveRulesForProfile(rulesProfile);
     const playerTypes = {};
-    if (mode === "cvc") {
-      const seats = Config.SEATS_BY_COUNT[playerCount] || [0, 2];
-      seats.forEach((s) => { playerTypes[s] = "cpu"; });
-    } else if (mode === "pvc" && useCustomCount) {
-      const seats = Config.SEATS_BY_COUNT[playerCount];
-      seats.forEach((s, idx) => { playerTypes[s] = idx === 0 ? "human" : "cpu"; });
-    }
+    modeDef.seats.forEach((s) => { playerTypes[s] = modeDef.defaultTypes[s] || "human"; });
 
     state = Movement.createGameState({
+      boardVariant,
       mode,
-      playerCount,
-      useCustomPlayerCount: useCustomCount,
-      playerTypes: Object.keys(playerTypes).length ? playerTypes : undefined,
+      playerTypes,
+      playerNames: settings.playerNames,
+      playerColors: settings.playerColors,
       aiDifficulty,
-      rules
+      rules,
+      passTheDevice,
+      privacyCover
     });
 
     currentLegalMoves = [];
     hoveredMove = null;
+    lastShellDisplay = new Array(Cowrie.getShellCount(rules)).fill(0);
+    lastShellDisplay[0] = 1;
     matchTimerStart = Date.now();
 
     if (root.GPG && root.GPG.recordRecentGame) {
@@ -514,7 +619,7 @@
     renderAll();
 
     const active = Movement.getCurrentPlayer(state);
-    setStatus(tr("currentTurn", { player: getPlayerName(active.seatId) }));
+    setStatus(tr("currentTurn", { player: getDisplayPlayerName(active) }));
 
     if (active.type === "cpu" && tm.isCurrentGeneration(gen)) {
       scheduleCpuTurn(gen);
@@ -541,11 +646,8 @@
     renderAll();
 
     const active = Movement.getCurrentPlayer(state);
-    if (state.pendingRoll) {
-      setStatus(tr("chooseToken", { value: state.pendingRoll.value }));
-    } else {
-      setStatus(tr("currentTurn", { player: getPlayerName(active.seatId) }));
-    }
+    if (state.pendingRoll) setStatus(tr("chooseToken", { value: state.pendingRoll.value }));
+    else setStatus(tr("currentTurn", { player: getDisplayPlayerName(active) }));
 
     if (active.type === "cpu" && tm.isCurrentGeneration(gen)) {
       scheduleCpuTurn(gen);
@@ -565,7 +667,7 @@
       dom.cowrieTray.classList.add("is-throwing");
     }
 
-    await wait(480);
+    await wait(460);
     if (!tm.isCurrentGeneration(gen) || tm.isPaused()) {
       if (dom.cowrieTray) dom.cowrieTray.classList.remove("is-throwing");
       if (dom.throwLabel) dom.throwLabel.textContent = tr("throwBtn");
@@ -574,9 +676,7 @@
 
     if (dom.cowrieTray) {
       dom.cowrieTray.classList.remove("is-throwing");
-      if (settings.animationsEnabled) {
-        dom.cowrieTray.classList.add("is-landing");
-      }
+      if (settings.animationsEnabled) dom.cowrieTray.classList.add("is-landing");
     }
     if (dom.throwLabel) dom.throwLabel.textContent = tr("throwBtn");
 
@@ -593,8 +693,8 @@
     currentLegalMoves = result.legalMoves;
     hoveredMove = null;
 
-    if (result.roll.value === 4 || result.roll.value === 8) {
-      showToast((result.roll.value === 8 ? "★ 8 (Bara)! " : "★ 4 (Chowka)! ") + tr("throwAgain"), 1700);
+    if (result.roll.grantsExtraThrow) {
+      showToast("★ " + result.roll.value + "! " + tr("throwAgain"), 1700);
     }
 
     persistElapsedAndSave();
@@ -602,17 +702,18 @@
 
     if (result.autoAction === "auto_pass") {
       const nextP = Movement.getCurrentPlayer(state);
-      const msg = tr("autoPassed", {
-        value: result.roll.value,
-        next: getPlayerName(nextP.seatId)
-      });
+      const msg = tr("autoPassed", { value: result.roll.value, next: getDisplayPlayerName(nextP) });
       setStatus(msg);
-      showToast(msg, 2100);
+      showToast(msg, 2000);
       await wait(780);
       if (!tm.isCurrentGeneration(gen)) return;
       tm.unlock();
       renderAll();
-      if (nextP.type === "cpu") scheduleCpuTurn(gen);
+      if (shouldShowPassDevice(result.previousSeatId, nextP)) {
+        showPassDeviceOverlay(nextP);
+      } else if (nextP.type === "cpu") {
+        scheduleCpuTurn(gen);
+      }
       return;
     }
 
@@ -628,7 +729,6 @@
       return;
     }
 
-    // Legal move(s) exist
     tm.unlock();
     const activeNow = Movement.getCurrentPlayer(state);
     if (activeNow.type === "human") {
@@ -638,16 +738,12 @@
       await wait(380);
       if (!tm.isCurrentGeneration(gen) || tm.isPaused()) return;
       const aiMove = AI.chooseMove(state, activeNow.seatId, result.roll.value, state.aiDifficulty);
-      if (aiMove) {
-        await executeMoveWithFeedback(aiMove.seatId, aiMove.tokenIndex, gen);
-      }
+      if (aiMove) await executeMoveWithFeedback(aiMove.seatId, aiMove.tokenIndex, gen);
     }
   }
 
   async function handleTokenClick(seatId, tokenIndex) {
-    if (!state || !tm.canSelectToken(state, seatId)) {
-      return;
-    }
+    if (!state || !tm.canSelectToken(state, seatId)) return;
     const move = currentLegalMoves.find((m) => m.seatId === seatId && m.tokenIndex === tokenIndex);
     if (!move) {
       Sound.playInvalid();
@@ -662,7 +758,8 @@
     tm.lock();
     hoveredMove = null;
 
-    const actorName = getPlayerName(seatId);
+    const actorName = getDisplayPlayerName(seatId);
+    const variant = state.boardVariant || "5x5";
     const res = Movement.executeMove(state, tokenIndex);
     if (!res.ok) {
       tm.unlock();
@@ -673,13 +770,12 @@
     state = res.state;
     currentLegalMoves = [];
 
-    // Audio & burst animations
     if (res.captures && res.captures.length > 0) {
       Sound.playCapture();
       if (settings.animationsEnabled) {
-        Renderer.spawnBurstEffect(dom.boardSvg, res.move.toCoord, "#e11d48");
+        Renderer.spawnBurstEffect(dom.boardSvg, res.move.toCoord, "#e11d48", variant);
       }
-      const victimName = getPlayerName(res.captures[0].seatId);
+      const victimName = getDisplayPlayerName(res.captures[0].seatId);
       const msg = res.captures.length > 1
         ? tr("capturedMultiMsg", { attacker: actorName, victim: victimName, count: res.captures.length })
         : tr("capturedMsg", { attacker: actorName, victim: victimName });
@@ -688,15 +784,14 @@
     } else if (res.move.reachesHome) {
       Sound.playHome();
       if (settings.animationsEnabled) {
-        Renderer.spawnBurstEffect(dom.boardSvg, res.move.toCoord, "#f2b705");
+        Renderer.spawnBurstEffect(dom.boardSvg, res.move.toCoord, "#f2b705", variant);
       }
       const msg = tr("reachedHome", { player: actorName });
       setStatus(msg);
       showToast(msg, 2200);
     } else if (res.move.isEntry) {
       Sound.playTokenEnter();
-      const msg = tr("enteredBoard", { player: actorName });
-      setStatus(msg);
+      setStatus(tr("enteredBoard", { player: actorName }));
     } else {
       Sound.playTokenStep(res.move.toProgress % 7);
       let msg = tr("movedToken", { player: actorName, value: res.move.rollValue });
@@ -710,10 +805,9 @@
     persistElapsedAndSave();
     renderAll();
 
-    // Handle Victory
     if (res.winnerSeatId !== null) {
       const durationMs = state.elapsedMs;
-      Storage.recordGameCompleted(state, durationMs);
+      Storage.recordGameCompleted(state, durationMs, (pl) => getDisplayPlayerName(pl));
       Storage.clearSavedGame();
       updateResumeBanner();
       Sound.playWin();
@@ -733,11 +827,13 @@
     tm.unlock();
     const nextP = Movement.getCurrentPlayer(state);
     if (!res.captures.length && !res.move.reachesHome) {
-      setStatus(tr("currentTurn", { player: getPlayerName(nextP.seatId) }));
+      setStatus(tr("currentTurn", { player: getDisplayPlayerName(nextP) }));
     }
     renderAll();
 
-    if (nextP.type === "cpu") {
+    if (res.turnChanged && shouldShowPassDevice(res.previousSeatId, nextP)) {
+      showPassDeviceOverlay(nextP);
+    } else if (nextP.type === "cpu") {
       scheduleCpuTurn(gen);
     }
   }
@@ -746,7 +842,7 @@
     if (!state || state.winnerSeatId !== null) return;
     const active = Movement.getCurrentPlayer(state);
     if (!active || active.type !== "cpu") return;
-    setStatus(tr("cpuThinking", { player: getPlayerName(active.seatId) }));
+    setStatus(tr("cpuThinking", { player: getDisplayPlayerName(active) }));
     const delay = settings.animationsEnabled ? 520 : 120;
     setTimeout(() => {
       if (!tm.isCurrentGeneration(gen) || tm.isPaused() || !state || state.winnerSeatId !== null) return;
@@ -773,7 +869,7 @@
     const winRate = stats.gamesPlayed > 0 ? Math.round((stats.gamesWon / stats.gamesPlayed) * 100) + "%" : "0%";
     const avgDur = stats.gamesPlayed > 0 ? formatDuration(stats.totalDurationMs / stats.gamesPlayed) : "0m 00s";
 
-    const items = [
+    $("stats-grid").innerHTML = [
       [tr("stat_gamesPlayed"), stats.gamesPlayed],
       [tr("stat_gamesWon"), stats.gamesWon],
       [tr("stat_winRate"), winRate],
@@ -781,14 +877,26 @@
       [tr("stat_totalThrows"), stats.totalThrows],
       [tr("stat_completedTokens"), stats.completedTokens],
       [tr("stat_avgDuration"), avgDur]
-    ];
-
-    $("stats-grid").innerHTML = items
-      .map(
-        ([label, val]) =>
-          '<div class="cb-stat-tile"><span>' + escapeHtml(label) + '</span><strong>' + escapeHtml(val) + '</strong></div>'
-      )
+    ]
+      .map(([l, v]) => `<div class="cb-stat-tile"><span>${escapeHtml(l)}</span><strong>${escapeHtml(v)}</strong></div>`)
       .join("");
+
+    const wrap = $("per-player-stats-wrap");
+    const table = $("per-player-stats-table");
+    const names = Object.keys(stats.byPlayer || {});
+    if (names.length === 0) {
+      wrap.hidden = true;
+    } else {
+      wrap.hidden = false;
+      const rows = names
+        .map((n) => {
+          const r = stats.byPlayer[n];
+          return `<tr><td><strong>${escapeHtml(n)}</strong></td><td>${r.gamesPlayed}</td><td>${r.gamesWon}</td><td>${r.captures}</td><td>${r.completedTokens}</td><td>${r.throws}</td></tr>`;
+        })
+        .join("");
+      table.innerHTML =
+        `<thead><tr><th>${escapeHtml(tr("playerCol"))}</th><th>G</th><th>W</th><th>${escapeHtml(tr("capturesLabel"))}</th><th>${escapeHtml(tr("homeLabel"))}</th><th>${escapeHtml(tr("totalThrows"))}</th></tr></thead><tbody>${rows}</tbody>`;
+    }
   }
 
   function spawnConfetti() {
@@ -809,8 +917,9 @@
   }
 
   function showWinnerModal(winnerSeatId, durationMs) {
-    const winnerName = getPlayerName(winnerSeatId);
-    const winnerDef = Config.PLAYERS[winnerSeatId];
+    const winner = Movement.getPlayerBySeat(state, winnerSeatId);
+    const winnerName = getDisplayPlayerName(winner);
+    const winnerDef = getPlayerColorDef(winner);
     $("win-title").textContent = tr("winnerTitle", { player: winnerName });
     $("win-title").style.color = winnerDef.dark;
     $("win-stats").innerHTML = [
@@ -819,8 +928,22 @@
       [tr("totalCaptures"), state.totalCaptures],
       [tr("turnsPlayed"), state.turnNumber]
     ]
-      .map(([k, v]) => '<div class="cb-stat-tile"><span>' + escapeHtml(k) + '</span><strong>' + escapeHtml(v) + '</strong></div>')
+      .map(([k, v]) => `<div class="cb-stat-tile"><span>${escapeHtml(k)}</span><strong>${escapeHtml(v)}</strong></div>`)
       .join("");
+
+    const standings = Movement.getStandings(state);
+    $("win-rankings-table").innerHTML =
+      `<thead><tr><th>${escapeHtml(tr("rankCol"))}</th><th>${escapeHtml(tr("playerCol"))}</th><th>${escapeHtml(tr("homeLabel"))}</th><th>${escapeHtml(tr("capturesLabel"))}</th><th>${escapeHtml(tr("totalThrows"))}</th></tr></thead>` +
+      `<tbody>` +
+      standings
+        .map((s, i) => {
+          const def = Config.getColorDef(s.colorKey);
+          const pName = s.name && s.name.trim() ? s.name.trim() : I18n.getPlayerColorName(settings.language, s.colorKey);
+          return `<tr><td><strong>#${i + 1}</strong></td><td><span class="cb-player-swatch" style="display:inline-block;width:11px;height:11px;vertical-align:middle;margin-right:5px;background:${def.tokenFill}"></span>${escapeHtml(pName)}</td><td>${s.home}/4</td><td>${s.captures}</td><td>${s.throws}</td></tr>`;
+        })
+        .join("") +
+      `</tbody>`;
+
     spawnConfetti();
     openModal(dom.winModal);
   }
@@ -832,16 +955,45 @@
     applyTranslations();
   }
 
+  function saveCustomFromForm() {
+    settings.rulesProfile = "custom";
+    setupDraft.rulesProfile = "custom";
+    const shellCount = Number($("rule-shell-count").value) === 5 ? 5 : 4;
+    settings.customRules = Rules.sanitizeRules({
+      profile: "custom",
+      entryRequirement: $("rule-entry").value,
+      shellCount,
+      shellScores: shellCount === 5 ? Object.assign({}, Config.DEFAULT_SHELL_SCORES_5) : Object.assign({}, Config.DEFAULT_SHELL_SCORES_4),
+      extraThrowOnFour: $("rule-extra-four").checked,
+      extraThrowOnEight: $("rule-extra-eight").checked,
+      allowConsecutiveExtraThrows: $("rule-allow-consecutive").checked,
+      maxConsecutiveExtraThrows: Number($("rule-max-consecutive").value) || 0,
+      capturesEnabled: $("rule-captures").checked,
+      extraThrowOnCapture: $("rule-extra-capture").checked,
+      captureMode: $("rule-capture-mode").value,
+      safeSquaresEnabled: $("rule-safe-enabled").checked,
+      useOuterSafeSquares: $("rule-outer-safe").checked,
+      useMiddleSafeSquares: $("rule-middle-safe").checked,
+      useInnerSafeSquares: $("rule-inner-safe").checked,
+      sharedSafeSquares: $("rule-shared-safe").checked,
+      exactHomeEntry: $("rule-exact-home").checked,
+      extraThrowOnHome: $("rule-extra-home").checked,
+      allowStacking: $("rule-stacking").checked,
+      allowPassThrough: $("rule-pass-through").checked,
+      blockByOwnStack: $("rule-block-own-stack").checked,
+      requireCaptureForInner: $("rule-req-capture-inner").checked
+    });
+    Storage.saveSettings(settings);
+    syncCustomRulesUI();
+  }
+
   function bindEvents() {
-    // Throw button
     dom.throwBtn.addEventListener("click", () => handleThrow());
 
-    // Keyboard shortcuts (Space/Enter to throw when ready)
     document.addEventListener("keydown", (e) => {
       const anyModalOpen = [
-        dom.menuModal, dom.setupModal, dom.settingsModal,
-        dom.rulesModal, dom.statsModal, dom.pauseModal,
-        dom.confirmModal, dom.winModal
+        dom.menuModal, dom.setupModal, dom.settingsModal, dom.rulesModal,
+        dom.statsModal, dom.passModal, dom.pauseModal, dom.confirmModal, dom.winModal
       ].some((m) => m && !m.hidden);
       if (anyModalOpen) return;
 
@@ -852,15 +1004,12 @@
           handleThrow();
         }
       }
-      if (e.key === "p" || e.key === "P") {
-        if (state && state.winnerSeatId === null) {
-          tm.pause(state);
-          openModal(dom.pauseModal);
-        }
+      if ((e.key === "p" || e.key === "P") && state && state.winnerSeatId === null) {
+        tm.pause(state);
+        openModal(dom.pauseModal);
       }
     });
 
-    // Header actions
     dom.quickLang.addEventListener("change", (e) => setLanguage(e.target.value));
     dom.btnSound.addEventListener("click", () => {
       settings.soundEnabled = !settings.soundEnabled;
@@ -884,10 +1033,14 @@
       if (!state) return;
       requestConfirm(tr("restart"), tr("confirmRestartBody"), () => {
         startNewGame({
+          boardVariant: state.boardVariant,
           mode: state.mode,
-          playerCount: state.playerCount,
           aiDifficulty: state.aiDifficulty,
-          rulesProfile: state.rules.profile
+          rulesProfile: state.rules.profile,
+          passTheDevice: state.passTheDevice,
+          privacyCover: state.privacyCover,
+          playerNames: settings.playerNames,
+          playerColors: settings.playerColors
         });
       });
     });
@@ -904,11 +1057,17 @@
     $("btn-menu-new").addEventListener("click", () => {
       const goSetup = () => {
         setupDraft = {
-          mode: settings.lastMode,
-          playerCount: settings.lastPlayerCount,
-          aiDifficulty: settings.aiDifficulty,
-          rulesProfile: settings.rulesProfile
+          boardVariant: settings.lastBoardVariant || "5x5",
+          mode: settings.lastMode || "pvc",
+          playerCount: settings.lastPlayerCount || 2,
+          aiDifficulty: settings.aiDifficulty || "medium",
+          rulesProfile: settings.rulesProfile || "classic",
+          passTheDevice: Boolean(settings.passTheDevice),
+          privacyCover: settings.privacyCover !== false,
+          playerNames: Object.assign({}, settings.playerNames),
+          playerColors: Object.assign({}, settings.playerColors)
         };
+        renderBoardPreviews();
         updateSetupUI();
         closeModal(dom.menuModal);
         openModal(dom.setupModal);
@@ -938,16 +1097,19 @@
       closeModal(dom.setupModal);
       openModal(dom.menuModal);
     });
-    document.querySelectorAll("#setup-mode-grid .cb-choice-card").forEach((btn) => {
+    $("btn-setup-customize").addEventListener("click", () => {
+      syncCustomRulesUI();
+      openModal(dom.settingsModal);
+    });
+    document.querySelectorAll("#setup-board-picker .cb-board-option").forEach((btn) => {
       btn.addEventListener("click", () => {
-        setupDraft.mode = btn.getAttribute("data-mode");
-        setupDraft.playerCount = Config.GAME_MODES[setupDraft.mode].playerCount;
+        setupDraft.boardVariant = btn.getAttribute("data-variant");
         updateSetupUI();
       });
     });
-    document.querySelectorAll("#setup-count-group-btns .cb-seg-btn").forEach((btn) => {
+    document.querySelectorAll("#setup-mode-grid .cb-choice-card").forEach((btn) => {
       btn.addEventListener("click", () => {
-        setupDraft.playerCount = Number(btn.getAttribute("data-count"));
+        setupDraft.mode = btn.getAttribute("data-mode");
         updateSetupUI();
       });
     });
@@ -963,9 +1125,26 @@
         settings.rulesProfile = setupDraft.rulesProfile;
         Storage.saveSettings(settings);
         updateSetupUI();
+        syncCustomRulesUI();
       });
     });
+    $("setup-pass-device").addEventListener("change", (e) => {
+      setupDraft.passTheDevice = e.target.checked;
+      $("setup-privacy-row").hidden = !setupDraft.passTheDevice;
+    });
+    $("setup-privacy-cover").addEventListener("change", (e) => {
+      setupDraft.privacyCover = e.target.checked;
+    });
     $("btn-start-match").addEventListener("click", () => startNewGame(setupDraft));
+
+    // Pass the Device Continue
+    $("btn-pass-continue").addEventListener("click", () => {
+      closeModal(dom.passModal);
+      if (dom.boardCard) dom.boardCard.classList.remove("is-privacy-hidden");
+      tm.resume();
+      matchTimerStart = Date.now();
+      renderAll();
+    });
 
     // Settings Modal
     const closeSettings = () => closeModal(dom.settingsModal);
@@ -987,6 +1166,18 @@
       Storage.saveSettings(settings);
       renderAll();
     });
+    $("opt-pass-device").addEventListener("change", (e) => {
+      settings.passTheDevice = e.target.checked;
+      setupDraft.passTheDevice = settings.passTheDevice;
+      if (state) state.passTheDevice = settings.passTheDevice;
+      Storage.saveSettings(settings);
+    });
+    $("opt-privacy-cover").addEventListener("change", (e) => {
+      settings.privacyCover = e.target.checked;
+      setupDraft.privacyCover = settings.privacyCover;
+      if (state) state.privacyCover = settings.privacyCover;
+      Storage.saveSettings(settings);
+    });
 
     document.querySelectorAll("#settings-profile-btns .cb-seg-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -997,40 +1188,30 @@
       });
     });
 
-    const saveCustomField = () => {
-      settings.rulesProfile = "custom";
-      settings.customRules = Rules.sanitizeRules({
-        profile: "custom",
-        entryRequirement: $("rule-entry").value,
-        extraThrowOnFour: $("rule-extra-four").checked,
-        extraThrowOnEight: $("rule-extra-eight").checked,
-        extraThrowOnCapture: $("rule-extra-capture").checked,
-        extraThrowOnHome: $("rule-extra-home").checked,
-        useOuterSafeSquares: $("rule-outer-safe").checked,
-        useInnerSafeSquares: $("rule-inner-safe").checked,
-        capturesEnabled: $("rule-captures").checked,
-        captureMode: $("rule-capture-mode").value,
-        exactHomeEntry: $("rule-exact-home").checked,
-        allowStacking: $("rule-stacking").checked,
-        requireCaptureForInner: $("rule-req-capture-inner").checked
-      });
+    $("btn-reset-rules").addEventListener("click", () => {
+      settings.rulesProfile = "classic";
+      setupDraft.rulesProfile = "classic";
+      settings.customRules = Rules.sanitizeRules(Object.assign({}, Config.CLASSIC_RULES, { profile: "custom" }));
       Storage.saveSettings(settings);
       syncCustomRulesUI();
-    };
-    [
-      "rule-entry", "rule-extra-four", "rule-extra-eight", "rule-extra-capture",
-      "rule-extra-home", "rule-outer-safe", "rule-inner-safe", "rule-captures",
-      "rule-capture-mode", "rule-exact-home", "rule-stacking", "rule-req-capture-inner"
-    ].forEach((id) => {
-      const node = $(id);
-      if (node) node.addEventListener("change", saveCustomField);
+      showToast(tr("defaultsRestored"), 1800);
     });
 
-    // Rules Modal
+    [
+      "rule-entry", "rule-shell-count", "rule-extra-four", "rule-extra-eight",
+      "rule-allow-consecutive", "rule-max-consecutive", "rule-captures",
+      "rule-extra-capture", "rule-capture-mode", "rule-safe-enabled",
+      "rule-outer-safe", "rule-middle-safe", "rule-inner-safe", "rule-shared-safe",
+      "rule-exact-home", "rule-extra-home", "rule-stacking", "rule-pass-through",
+      "rule-block-own-stack", "rule-req-capture-inner"
+    ].forEach((id) => {
+      const node = $(id);
+      if (node) node.addEventListener("change", saveCustomFromForm);
+    });
+
+    // Rules, Stats, Pause, Confirm, Winner modals
     $("rules-close-btn").addEventListener("click", () => closeModal(dom.rulesModal));
     $("rules-ok-btn").addEventListener("click", () => closeModal(dom.rulesModal));
-
-    // Stats Modal
     $("stats-close-btn").addEventListener("click", () => closeModal(dom.statsModal));
     $("stats-ok-btn").addEventListener("click", () => closeModal(dom.statsModal));
     $("btn-reset-stats").addEventListener("click", () => {
@@ -1038,8 +1219,6 @@
       renderStatsModal();
       showToast(tr("statsResetDone"), 1800);
     });
-
-    // Pause Modal
     $("btn-pause-resume").addEventListener("click", () => {
       closeModal(dom.pauseModal);
       tm.resume();
@@ -1054,10 +1233,12 @@
       closeModal(dom.pauseModal);
       if (state) {
         startNewGame({
+          boardVariant: state.boardVariant,
           mode: state.mode,
-          playerCount: state.playerCount,
           aiDifficulty: state.aiDifficulty,
-          rulesProfile: state.rules.profile
+          rulesProfile: state.rules.profile,
+          passTheDevice: state.passTheDevice,
+          privacyCover: state.privacyCover
         });
       }
     });
@@ -1068,8 +1249,6 @@
       dom.menuCloseBtn.hidden = !state;
       openModal(dom.menuModal);
     });
-
-    // Confirm Modal
     $("confirm-cancel-btn").addEventListener("click", () => {
       confirmAction = null;
       closeModal(dom.confirmModal);
@@ -1080,15 +1259,15 @@
       closeModal(dom.confirmModal);
       if (typeof fn === "function") fn();
     });
-
-    // Winner Modal
     $("btn-win-again").addEventListener("click", () => {
       closeModal(dom.winModal);
       startNewGame({
+        boardVariant: state ? state.boardVariant : settings.lastBoardVariant,
         mode: state ? state.mode : settings.lastMode,
-        playerCount: state ? state.playerCount : settings.lastPlayerCount,
         aiDifficulty: state ? state.aiDifficulty : settings.aiDifficulty,
-        rulesProfile: state ? state.rules.profile : settings.rulesProfile
+        rulesProfile: state ? state.rules.profile : settings.rulesProfile,
+        passTheDevice: state ? state.passTheDevice : settings.passTheDevice,
+        privacyCover: state ? state.privacyCover : settings.privacyCover
       });
     });
     $("btn-win-menu").addEventListener("click", () => {
@@ -1100,7 +1279,6 @@
       openModal(dom.menuModal);
     });
 
-    // Auto-save before unload/visibility hidden
     window.addEventListener("pagehide", persistElapsedAndSave);
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) persistElapsedAndSave();
@@ -1117,6 +1295,7 @@
 
   function init() {
     bindEvents();
+    renderBoardPreviews();
     applyTranslations();
     syncCustomRulesUI();
     updateSetupUI();
@@ -1125,7 +1304,6 @@
     registerSW();
   }
 
-  // Expose safe read/debug API for automated Playwright tests
   root.ChowkaBaraApp = {
     getState: () => state,
     getSettings: () => settings,
@@ -1140,7 +1318,7 @@
         lastShellDisplay = res.roll.shells.slice();
         if (res.autoAction === "auto_pass") {
           const nextP = Movement.getCurrentPlayer(state);
-          setStatus(tr("autoPassed", { value: res.roll.value, next: getPlayerName(nextP.seatId) }));
+          setStatus(tr("autoPassed", { value: res.roll.value, next: getDisplayPlayerName(nextP) }));
         } else if (res.autoAction === "auto_extra_throw") {
           setStatus(tr("autoExtraThrow", { value: res.roll.value }));
         } else {

@@ -1,7 +1,7 @@
 /* ============================================================================
    चौका बारा (Chowka Bara) — Computer AI (Easy, Medium, Hard)
-   Only inspects the current board state and current rolled value.
-   Never accesses future cowrie throws.
+   Supports both 5×5 and 7×7 boards and configurable cowrie probability maps.
+   Never peeks at future cowrie throws.
    ============================================================================ */
 (function (root, factory) {
   "use strict";
@@ -17,12 +17,14 @@
 })(typeof window !== "undefined" ? window : globalThis, function (BoardData, Rules, Cowrie) {
   "use strict";
 
-  // Probability that an opponent can land on a specific board square in one throw
   function estimateThreatProbability(state, mySeatId, targetCoordKey, rules) {
     if (!rules.capturesEnabled) return 0;
+    const variant = state.boardVariant || "5x5";
+    const boardCfg = BoardData.getBoardConfig(variant);
     const coordParts = targetCoordKey.split(",").map(Number);
-    if (BoardData.isSafeCoord(coordParts, rules)) return 0;
+    if (BoardData.isSafeCoord(coordParts, rules, variant)) return 0;
 
+    const probs = Cowrie.getOutcomeProbabilities(rules);
     let maxThreat = 0;
     let combinedSafeProb = 1;
 
@@ -35,24 +37,24 @@
 
       for (let t = 0; t < opp.tokens.length; t++) {
         const oppPos = opp.tokens[t];
-        if (oppPos < 0 || oppPos >= BoardData.HOME_INDEX) continue;
+        if (oppPos < 0 || oppPos >= boardCfg.homeIndex) continue;
 
-        const path = BoardData.getPath(opp.seatId);
-        for (const rollStr of Object.keys(Cowrie.OUTCOME_PROBABILITIES)) {
+        const path = BoardData.getPath(opp.seatId, variant);
+        for (const rollStr of Object.keys(probs)) {
           const r = Number(rollStr);
           const nextPos = oppPos + r;
-          if (nextPos >= BoardData.HOME_INDEX) continue;
+          if (nextPos >= boardCfg.homeIndex) continue;
           if (
             rules.requireCaptureForInner &&
-            oppPos < BoardData.INNER_RING_START_INDEX &&
-            nextPos >= BoardData.INNER_RING_START_INDEX &&
+            oppPos < boardCfg.innerRingStartIndex &&
+            nextPos >= boardCfg.innerRingStartIndex &&
             !opp.hasCaptured
           ) {
             continue;
           }
           if (BoardData.coordKey(path[nextPos]) === targetCoordKey && !seenRolls.has(opp.seatId + ":" + r)) {
             seenRolls.add(opp.seatId + ":" + r);
-            oppProbSum += Cowrie.OUTCOME_PROBABILITIES[r];
+            oppProbSum += probs[r];
           }
         }
       }
@@ -63,105 +65,95 @@
       }
     }
 
-    const totalThreat = 1 - combinedSafeProb;
-    return Math.max(maxThreat, totalThreat);
+    return Math.max(maxThreat, 1 - combinedSafeProb);
   }
 
   function scoreMoveMedium(state, player, move) {
     const rules = state.rules;
+    const variant = state.boardVariant || "5x5";
+    const boardCfg = BoardData.getBoardConfig(variant);
     let score = 0;
 
     if (move.reachesHome) score += 120;
     if (move.captures.length > 0) score += 85 + move.captures.length * 25;
     if (move.isEntry) score += 55;
     if (move.isSafeSquare) score += 28;
-    // Prefer advancing further tokens along the track
-    score += move.toProgress * 2.1;
+    // Normalize progress weight across 5×5 (24) and 7×7 (47)
+    score += (move.toProgress / boardCfg.homeIndex) * 52;
 
-    // Slight caution if moving off a safe square into an exposed square
     const wasSafe = move.fromProgress >= 0
-      ? BoardData.isSafeCoord(BoardData.getCoordForProgress(player.seatId, move.fromProgress), rules)
+      ? BoardData.isSafeCoord(BoardData.getCoordForProgress(player.seatId, move.fromProgress, variant), rules, variant)
       : true;
     const threatAfter = move.reachesHome ? 0 : estimateThreatProbability(state, player.seatId, move.toKey, rules);
     if (!move.isSafeSquare && threatAfter > 0.2) {
       score -= threatAfter * (wasSafe ? 32 : 18);
     }
-
     return score;
   }
 
   function scoreMoveHard(state, player, move) {
     const rules = state.rules;
+    const variant = state.boardVariant || "5x5";
+    const boardCfg = BoardData.getBoardConfig(variant);
+    const probs = Cowrie.getOutcomeProbabilities(rules);
     let score = 0;
 
-    const myHomeCount = player.tokens.filter((p) => p === BoardData.HOME_INDEX).length;
-    const myBoardCount = player.tokens.filter((p) => p >= 0 && p < BoardData.HOME_INDEX).length;
+    const myHomeCount = player.tokens.filter((p) => p === boardCfg.homeIndex).length;
+    const myBoardCount = player.tokens.filter((p) => p >= 0 && p < boardCfg.homeIndex).length;
 
-    // Winning move is always absolute top priority
     if (move.reachesHome && myHomeCount === 3) {
       return 10000;
     }
 
-    // Bringing a token home
     if (move.reachesHome) {
       score += 220 + myHomeCount * 35;
     }
 
-    // Capturing opponent tokens (value scales with how far the victim had progressed!)
     if (move.captures.length > 0) {
       let victimProgressValue = 0;
       for (let i = 0; i < move.captures.length; i++) {
-        victimProgressValue += (move.captures[i].progress + 1) * 4.2;
+        victimProgressValue += ((move.captures[i].progress + 1) / boardCfg.homeIndex) * 100;
       }
       score += 110 + move.captures.length * 45 + victimProgressValue;
       if (rules.extraThrowOnCapture) score += 45;
       if (rules.requireCaptureForInner && !player.hasCaptured) score += 160;
     }
 
-    // Entering new tokens is valuable early/mid game for mobility and options
     if (move.isEntry) {
       const entryBonus = myBoardCount === 0 ? 150 : (myBoardCount === 1 ? 85 : 52);
       score += entryBonus;
     }
 
-    // Progress & inner-ring entry value
-    score += move.toProgress * 3.4;
+    // Normalized progress across both board sizes
+    score += (move.toProgress / boardCfg.homeIndex) * 85;
     if (
-      move.fromProgress < BoardData.INNER_RING_START_INDEX &&
-      move.toProgress >= BoardData.INNER_RING_START_INDEX
+      move.fromProgress < boardCfg.innerRingStartIndex &&
+      move.toProgress >= boardCfg.innerRingStartIndex
     ) {
-      score += 65; // Crossing into inner ring is a major milestone
+      score += 65;
     }
 
-    // Threat evaluation before and after move
     const fromKey = move.fromProgress >= 0
-      ? BoardData.getCoordKeyForProgress(player.seatId, move.fromProgress)
+      ? BoardData.getCoordKeyForProgress(player.seatId, move.fromProgress, variant)
       : null;
     const threatBefore = fromKey ? estimateThreatProbability(state, player.seatId, fromKey, rules) : 0;
     const threatAfter = move.reachesHome ? 0 : estimateThreatProbability(state, player.seatId, move.toKey, rules);
 
-    // Reward escaping danger!
     if (threatBefore > 0 && (move.isSafeSquare || move.reachesHome || threatAfter < threatBefore)) {
-      score += (threatBefore - threatAfter) * (40 + move.fromProgress * 2.8);
+      score += (threatBefore - threatAfter) * (40 + (move.fromProgress / boardCfg.homeIndex) * 68);
     }
 
-    // Reward landing on safe squares
     if (move.isSafeSquare && !move.reachesHome) {
       score += 36;
     }
 
-    // Penalize exposing a far-advanced token to opponent capture
     if (!move.isSafeSquare && !move.reachesHome && threatAfter > 0) {
-      const exposurePenalty = threatAfter * (35 + move.toProgress * 3.6);
-      score -= exposurePenalty;
+      score -= threatAfter * (35 + (move.toProgress / boardCfg.homeIndex) * 88);
     }
 
-    // Slightly favor unlocking exact-home finish range (e.g., progress 20..23 -> easy 1..4 throws)
-    if (!move.reachesHome && move.toProgress >= 20) {
-      const dist = BoardData.HOME_INDEX - move.toProgress;
-      if (Cowrie.OUTCOME_PROBABILITIES[dist]) {
-        score += Cowrie.OUTCOME_PROBABILITIES[dist] * 40;
-      }
+    const dist = boardCfg.homeIndex - move.toProgress;
+    if (!move.reachesHome && dist > 0 && probs[dist]) {
+      score += probs[dist] * 40;
     }
 
     return score;
@@ -176,8 +168,7 @@
     const player = state.players.find((p) => p.seatId === seatId);
 
     if (diff === "easy") {
-      const idx = Math.floor(Math.random() * legalMoves.length);
-      return legalMoves[idx];
+      return legalMoves[Math.floor(Math.random() * legalMoves.length)];
     }
 
     let bestMove = legalMoves[0];
@@ -188,15 +179,12 @@
       const base = diff === "hard"
         ? scoreMoveHard(state, player, move)
         : scoreMoveMedium(state, player, move);
-      // Small deterministic-free tie breaker so equal moves feel natural
-      const jitter = Math.random() * (diff === "hard" ? 0.5 : 4.0);
-      const total = base + jitter;
+      const total = base + Math.random() * (diff === "hard" ? 0.5 : 4.0);
       if (total > bestScore) {
         bestScore = total;
         bestMove = move;
       }
     }
-
     return bestMove;
   }
 
