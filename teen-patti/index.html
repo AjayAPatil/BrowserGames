@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Teen Patti (तीन पत्ती) — Classic Indian 3-card poker game. Play blind or seen against smart AI personalities, local pass-and-play (2–6 players), or Practice Mode. Virtual chips only, 100% offline.">
+<meta name="application-name" content="Teen Patti">
+<meta name="theme-color" content="#1d2b53">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Teen Patti">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon-180.png">
+<link rel="stylesheet" href="../shared/common.css">
+<link rel="stylesheet" href="./style.css">
+<title>Teen Patti (तीन पत्ती) — Graph Paper Games</title>
+</head>
+<body class="gpg-screen-fixed">
+  <!-- Victory confetti overlay -->
+  <canvas id="confetti-canvas" class="tp-confetti" aria-hidden="true"></canvas>
+
+  <!-- Screen-reader live region -->
+  <div id="sr-announcer" class="gpg-sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <div class="tp-app" id="tp-app">
+    <!-- Top Header & Compact HUD -->
+    <header class="tp-header">
+      <div class="tp-header-left">
+        <a href="../index.html" class="tp-icon-btn tp-home-btn" aria-label="Back to Graph Paper Games" title="Main Hub">
+          <span aria-hidden="true">&larr;</span>
+          <span class="tp-btn-text">Hub</span>
+        </a>
+        <div class="tp-brand">
+          <h1 class="tp-title">Teen Patti</h1>
+          <span class="tp-mode-tag" id="header-mode-tag">vs AI</span>
+        </div>
+      </div>
+
+      <div class="tp-hud" role="region" aria-label="Round information">
+        <div class="tp-hud-pill" title="Current round number">
+          <span class="tp-hud-lbl">Rnd</span>
+          <strong id="hud-round">0</strong>
+        </div>
+        <div class="tp-hud-pill" title="Boot amount per player">
+          <span class="tp-hud-lbl">Boot</span>
+          <strong id="hud-boot">10</strong>
+        </div>
+        <div class="tp-hud-pill" title="Current blind stake (seen pays 2x)">
+          <span class="tp-hud-lbl">Stake</span>
+          <strong id="hud-stake">10</strong>
+        </div>
+        <div class="tp-hud-pill tp-hud-pot" title="Total pot chips">
+          <span class="tp-hud-lbl">Pot</span>
+          <strong id="hud-pot">0</strong>
+        </div>
+      </div>
+
+      <div class="tp-header-right">
+        <button type="button" id="btn-sound" class="tp-icon-btn" aria-pressed="false" aria-label="Turn sound on" title="Sound">
+          <span id="sound-icon" aria-hidden="true">&#128263;</span>
+        </button>
+        <button type="button" id="btn-help" class="tp-icon-btn" aria-haspopup="dialog" aria-label="Rules and Hand Rankings" title="Rules &amp; Rankings">
+          <span aria-hidden="true">?</span>
+        </button>
+        <button type="button" id="btn-stats" class="tp-icon-btn" aria-haspopup="dialog" aria-label="Statistics and History" title="Statistics">
+          <span aria-hidden="true">&#128202;</span>
+        </button>
+        <button type="button" id="btn-new-round" class="tp-icon-btn" aria-label="New round" title="New Round">
+          <span aria-hidden="true">&#8635;</span>
+        </button>
+        <button type="button" id="btn-settings" class="tp-icon-btn" aria-haspopup="dialog" aria-label="Open settings" title="Settings">
+          <span aria-hidden="true">&#9881;</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Table Area -->
+    <main class="tp-table-shell" id="table-shell">
+      <div class="tp-felt" id="game-table">
+        <!-- Decorative stitching -->
+        <div class="tp-felt-ring" aria-hidden="true"></div>
+
+        <!-- Dynamic Opponent Seats Container (positioned around top/left/right) -->
+        <div class="tp-opponents-top" id="opponents-top" aria-label="Top opponents"></div>
+        <div class="tp-mid-band">
+          <div class="tp-opponents-side tp-opponents-left" id="opponents-left" aria-label="Left opponents"></div>
+
+          <!-- Center Pot, Status & Side Pots -->
+          <section class="tp-center" id="table-center" aria-live="polite">
+            <div class="tp-pot-box" id="pot-box">
+              <div class="tp-chip-stack" id="pot-chips" aria-hidden="true">
+                <span class="tp-chip tp-chip-gold"></span>
+                <span class="tp-chip tp-chip-red"></span>
+                <span class="tp-chip tp-chip-blue"></span>
+              </div>
+              <div class="tp-pot-readout">
+                <span class="tp-pot-lbl">TOTAL POT</span>
+                <strong class="tp-pot-val" id="center-pot">0</strong>
+              </div>
+            </div>
+            <div class="tp-side-pots" id="side-pots" hidden></div>
+
+            <div class="tp-status-banner" id="status-banner">
+              <span id="status-text">Configure your table to start playing Teen Patti!</span>
+            </div>
+
+            <div class="tp-timer-wrap" id="timer-wrap" hidden aria-label="Turn timer">
+              <div class="tp-timer-track">
+                <div class="tp-timer-fill" id="timer-fill"></div>
+              </div>
+              <span class="tp-timer-sec" id="timer-sec">30s</span>
+            </div>
+
+            <div class="tp-last-feed" id="last-feed" aria-hidden="true"></div>
+          </section>
+
+          <div class="tp-opponents-side tp-opponents-right" id="opponents-right" aria-label="Right opponents"></div>
+        </div>
+
+        <!-- Active Player Bottom Zone -->
+        <section class="tp-player-zone" id="player-zone" aria-label="Your seat">
+          <!-- Practice / Hint strip (visible in Practice Mode or when hints toggled) -->
+          <div class="tp-hint-bar" id="hint-bar" hidden>
+            <span class="tp-hint-icon" aria-hidden="true">&#128161;</span>
+            <div class="tp-hint-body">
+              <strong id="hint-action">Tip</strong>
+              <span id="hint-detail"></span>
+            </div>
+          </div>
+
+          <div class="tp-player-row">
+            <!-- Player Profile Chip -->
+            <div class="tp-hero-profile" id="hero-profile">
+              <div class="tp-hero-avatar-wrap">
+                <span class="tp-avatar tp-hero-avatar" id="hero-avatar" aria-hidden="true">&#129489;</span>
+                <span class="tp-dealer-badge" id="hero-dealer" hidden title="Dealer">D</span>
+              </div>
+              <div class="tp-hero-meta">
+                <div class="tp-hero-name-row">
+                  <strong class="tp-hero-name" id="hero-name">You</strong>
+                  <span class="tp-state-badge tp-badge-blind" id="hero-state-badge">BLIND</span>
+                </div>
+                <div class="tp-hero-chips-row">
+                  <span class="tp-chip-dot" aria-hidden="true"></span>
+                  <strong class="tp-hero-chips" id="hero-chips">1000</strong>
+                  <span class="tp-hero-contrib" id="hero-contrib">In: 0</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Player 3 Cards -->
+            <div class="tp-hero-cards-wrap">
+              <div class="tp-hero-cards" id="hero-cards" aria-label="Your three cards"></div>
+              <div class="tp-hand-rank-badge" id="hand-rank-badge" hidden></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Chip animation layer -->
+        <div class="tp-fx-layer" id="fx-layer" aria-hidden="true"></div>
+      </div>
+
+      <!-- Large Touch-Friendly Gameplay Action Bar -->
+      <nav class="tp-action-bar" id="action-bar" aria-label="Gameplay actions">
+        <button type="button" id="act-see" class="tp-act-btn tp-act-see" data-action="see">
+          <span class="tp-act-label">See Cards</span>
+          <span class="tp-act-sub" id="sub-see">Peek (free)</span>
+        </button>
+        <button type="button" id="act-blind" class="tp-act-btn tp-act-blind" data-action="blind">
+          <span class="tp-act-label">Blind</span>
+          <span class="tp-act-sub" id="sub-blind">10</span>
+        </button>
+        <button type="button" id="act-chaal" class="tp-act-btn tp-act-chaal" data-action="chaal">
+          <span class="tp-act-label">Chaal</span>
+          <span class="tp-act-sub" id="sub-chaal">20</span>
+        </button>
+        <button type="button" id="act-raise" class="tp-act-btn tp-act-raise" data-action="raise">
+          <span class="tp-act-label" id="lbl-raise">Raise 2x</span>
+          <span class="tp-act-sub" id="sub-raise">40</span>
+        </button>
+        <button type="button" id="act-sideshow" class="tp-act-btn tp-act-sideshow" data-action="sideshow">
+          <span class="tp-act-label">Sideshow</span>
+          <span class="tp-act-sub" id="sub-sideshow">Ask prev</span>
+        </button>
+        <button type="button" id="act-show" class="tp-act-btn tp-act-show" data-action="show">
+          <span class="tp-act-label">Show</span>
+          <span class="tp-act-sub" id="sub-show">Compare</span>
+        </button>
+        <button type="button" id="act-pack" class="tp-act-btn tp-act-pack" data-action="pack">
+          <span class="tp-act-label">Pack</span>
+          <span class="tp-act-sub">Fold</span>
+        </button>
+      </nav>
+    </main>
+  </div>
+
+  <!-- Local Multiplayer Privacy Curtain -->
+  <div class="gpg-modal-backdrop tp-privacy-overlay" id="privacy-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="privacy-title">
+    <div class="gpg-modal-sheet tp-modal-card tp-privacy-card">
+      <div class="tp-privacy-icon" aria-hidden="true">&#128274;</div>
+      <h2 id="privacy-title">Pass the Device</h2>
+      <p id="privacy-desc">Hand the device to <strong>Player 1</strong>. Cards are hidden so nobody else can peek.</p>
+      <button type="button" id="btn-privacy-ready" class="tp-btn tp-btn-primary tp-btn-lg">I'm Ready — Show My Turn</button>
+    </div>
+  </div>
+
+  <!-- Setup Modal (First Launch / New Match) -->
+  <div class="gpg-modal-backdrop tp-modal-backdrop" id="setup-modal" hidden role="dialog" aria-modal="true" aria-labelledby="setup-title">
+    <div class="gpg-modal-sheet tp-modal-card tp-setup-card">
+      <div class="tp-modal-head">
+        <div>
+          <h2 id="setup-title">Teen Patti (तीन पत्ती)</h2>
+          <p class="tp-modal-sub">Classic Indian 3-card poker &bull; Virtual chips only &bull; Offline ready</p>
+        </div>
+      </div>
+
+      <div class="tp-form-section">
+        <span class="tp-field-label">Game Mode</span>
+        <div class="tp-seg-group" id="setup-mode-group" role="radiogroup" aria-label="Game mode">
+          <button type="button" class="tp-seg is-active" data-mode="ai" aria-pressed="true">vs Computer</button>
+          <button type="button" class="tp-seg" data-mode="local" aria-pressed="false">Local Multi</button>
+          <button type="button" class="tp-seg" data-mode="practice" aria-pressed="false">Practice</button>
+        </div>
+        <p class="tp-mode-desc" id="setup-mode-desc">Play against 2–5 distinct AI personalities (Aggressive, Conservative, Balanced, Bluffer, Unpredictable).</p>
+      </div>
+
+      <div class="tp-form-grid">
+        <label class="tp-field" id="setup-ai-count-wrap">
+          <span>AI Opponents</span>
+          <select id="setup-ai-count">
+            <option value="2">2 AI (3 Players)</option>
+            <option value="3" selected>3 AI (4 Players)</option>
+            <option value="4">4 AI (5 Players)</option>
+            <option value="5">5 AI (6 Players)</option>
+          </select>
+        </label>
+
+        <label class="tp-field" id="setup-local-count-wrap" hidden>
+          <span>Players (Pass &amp; Play)</span>
+          <select id="setup-local-count">
+            <option value="2">2 Players</option>
+            <option value="3">3 Players</option>
+            <option value="4" selected>4 Players</option>
+            <option value="5">5 Players</option>
+            <option value="6">6 Players</option>
+          </select>
+        </label>
+
+        <label class="tp-field" id="setup-difficulty-wrap">
+          <span>AI Difficulty</span>
+          <select id="setup-difficulty">
+            <option value="easy">Easy</option>
+            <option value="medium" selected>Medium</option>
+            <option value="hard">Hard</option>
+          </select>
+        </label>
+
+        <label class="tp-field">
+          <span>Starting Chips</span>
+          <select id="setup-chips">
+            <option value="500">500</option>
+            <option value="1000" selected>1,000</option>
+            <option value="2500">2,500</option>
+            <option value="5000">5,000</option>
+            <option value="10000">10,000</option>
+          </select>
+        </label>
+
+        <label class="tp-field">
+          <span>Boot Amount</span>
+          <select id="setup-boot">
+            <option value="5">5</option>
+            <option value="10" selected>10</option>
+            <option value="20">20</option>
+            <option value="50">50</option>
+            <option value="100">100</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="tp-setup-footer">
+        <button type="button" id="btn-setup-rules" class="tp-btn tp-btn-ghost">Hand Rankings &amp; Rules</button>
+        <button type="button" id="btn-start-game" class="tp-btn tp-btn-primary tp-btn-lg">Deal Cards</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings & House Rules Modal -->
+  <div class="gpg-modal-backdrop tp-modal-backdrop" id="settings-modal" hidden role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="gpg-modal-sheet tp-modal-card">
+      <div class="tp-modal-head">
+        <h2 id="settings-title">Settings &amp; Rules</h2>
+        <button type="button" class="tp-close-btn" data-close="settings-modal" aria-label="Close settings">&times;</button>
+      </div>
+
+      <div class="tp-settings-body">
+        <div class="tp-form-grid">
+          <label class="tp-field">
+            <span>Your Name</span>
+            <input type="text" id="set-player-name" maxlength="18" placeholder="You">
+          </label>
+          <label class="tp-field">
+            <span>AI Opponents</span>
+            <select id="set-ai-count">
+              <option value="2">2 AI (3 Players)</option>
+              <option value="3">3 AI (4 Players)</option>
+              <option value="4">4 AI (5 Players)</option>
+              <option value="5">5 AI (6 Players)</option>
+            </select>
+          </label>
+          <label class="tp-field">
+            <span>AI Difficulty</span>
+            <select id="set-difficulty">
+              <option value="easy">Easy</option>
+              <option value="medium">Medium</option>
+              <option value="hard">Hard</option>
+            </select>
+          </label>
+          <label class="tp-field">
+            <span>Starting Chips</span>
+            <select id="set-chips">
+              <option value="500">500</option>
+              <option value="1000">1,000</option>
+              <option value="2500">2,500</option>
+              <option value="5000">5,000</option>
+              <option value="10000">10,000</option>
+            </select>
+          </label>
+          <label class="tp-field">
+            <span>Boot Amount</span>
+            <select id="set-boot">
+              <option value="5">5</option>
+              <option value="10">10</option>
+              <option value="20">20</option>
+              <option value="50">50</option>
+              <option value="100">100</option>
+            </select>
+          </label>
+          <label class="tp-field">
+            <span>Max Bet Limit</span>
+            <select id="set-max-bet">
+              <option value="16">16&times; Boot</option>
+              <option value="32">32&times; Boot</option>
+              <option value="64">64&times; Boot</option>
+              <option value="128">128&times; Boot</option>
+              <option value="256">256&times; Boot</option>
+            </select>
+          </label>
+          <label class="tp-field">
+            <span>A-2-3 Sequence Rule</span>
+            <select id="set-a23">
+              <option value="a23-second">Classic: A-K-Q &gt; A-2-3 &gt; K-Q-J</option>
+              <option value="a23-highest">High: A-2-3 &gt; A-K-Q &gt; K-Q-J</option>
+              <option value="a23-lowest">Low: 4-3-2 &gt; A-2-3</option>
+            </select>
+          </label>
+          <label class="tp-field">
+            <span>Max Blind Turns</span>
+            <select id="set-max-blind">
+              <option value="0">Unlimited</option>
+              <option value="2">2 turns</option>
+              <option value="4">4 turns</option>
+              <option value="6">6 turns</option>
+            </select>
+          </label>
+          <label class="tp-field">
+            <span>Turn Timeout</span>
+            <select id="set-timeout">
+              <option value="0">Off</option>
+              <option value="15">15 sec</option>
+              <option value="30">30 sec</option>
+              <option value="45">45 sec</option>
+              <option value="60">60 sec</option>
+            </select>
+          </label>
+          <label class="tp-field">
+            <span>Timeout Action</span>
+            <select id="set-timeout-action">
+              <option value="pack">Auto Pack / Fold</option>
+              <option value="auto-call">Auto Call / Blind</option>
+            </select>
+          </label>
+          <label class="tp-field">
+            <span>Animation Speed</span>
+            <select id="set-speed">
+              <option value="slow">Slow</option>
+              <option value="normal">Normal</option>
+              <option value="fast">Fast</option>
+              <option value="instant">Instant</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="tp-toggles">
+          <label class="tp-toggle"><input type="checkbox" id="set-blind-enabled"><span>Enable Blind / Seen rules</span></label>
+          <label class="tp-toggle"><input type="checkbox" id="set-sideshow-enabled"><span>Allow Sideshow requests</span></label>
+          <label class="tp-toggle"><input type="checkbox" id="set-sideshow-decline"><span>Target can decline Sideshow</span></label>
+          <label class="tp-toggle"><input type="checkbox" id="set-show-enabled"><span>Allow Show at 2 players</span></label>
+          <label class="tp-toggle"><input type="checkbox" id="set-seen-show-blind"><span>Seen can force Show vs Blind (4&times;)</span></label>
+          <label class="tp-toggle"><input type="checkbox" id="set-all-in"><span>Allow All-in &amp; Side Pots</span></label>
+          <label class="tp-toggle"><input type="checkbox" id="set-sound"><span>Sound effects</span></label>
+          <label class="tp-toggle"><input type="checkbox" id="set-anim"><span>Card &amp; chip animations</span></label>
+          <label class="tp-toggle"><input type="checkbox" id="set-autosort"><span>Auto-sort cards</span></label>
+          <label class="tp-toggle"><input type="checkbox" id="set-hints"><span>Show practice hints</span></label>
+          <label class="tp-toggle"><input type="checkbox" id="set-confirm-pack"><span>Confirm before Pack</span></label>
+          <label class="tp-toggle"><input type="checkbox" id="set-confirm-show"><span>Confirm before Show</span></label>
+        </div>
+      </div>
+
+      <div class="tp-modal-footer">
+        <button type="button" id="btn-open-setup" class="tp-btn tp-btn-ghost">Switch Mode</button>
+        <div class="tp-modal-footer-right">
+          <button type="button" class="tp-btn tp-btn-ghost" data-close="settings-modal">Cancel</button>
+          <button type="button" id="btn-save-settings" class="tp-btn tp-btn-primary">Save &amp; Apply</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rules & Hand Rankings Modal -->
+  <div class="gpg-modal-backdrop tp-modal-backdrop" id="rules-modal" hidden role="dialog" aria-modal="true" aria-labelledby="rules-title">
+    <div class="gpg-modal-sheet tp-modal-card">
+      <div class="tp-modal-head">
+        <h2 id="rules-title">Rules &amp; Hand Rankings</h2>
+        <button type="button" class="tp-close-btn" data-close="rules-modal" aria-label="Close rules">&times;</button>
+      </div>
+
+      <div class="tp-rules-content">
+        <p class="tp-rules-intro">
+          <strong>Teen Patti (तीन पत्ती)</strong> uses a standard 52-card deck (no jokers) with virtual chips only. Each player contributes the <strong>Boot</strong> and receives <strong>3 face-down cards</strong>.
+        </p>
+
+        <h3>Hand Rankings (Strongest &rarr; Weakest)</h3>
+        <div class="tp-rank-list" id="rules-rank-list"></div>
+
+        <h3>Default Betting &amp; Action Rules</h3>
+        <ul class="tp-rules-ul">
+          <li><strong>Blind:</strong> Play without looking at your cards. Call costs <strong>1&times; stake</strong>; Raise costs <strong>2&times; stake</strong> (doubles stake).</li>
+          <li><strong>See Cards / Seen:</strong> View your 3 cards anytime on your turn. Seen players pay <strong>2&times; stake</strong> to call (Chaal) or <strong>4&times; stake</strong> to raise.</li>
+          <li><strong>Pack / Fold:</strong> Exit the round. Contributed chips stay in the pot.</li>
+          <li><strong>Sideshow:</strong> With 3+ active players, a Seen player may pay Chaal to compare cards privately with the previous Seen player. Weaker hand packs (ties pack requester).</li>
+          <li><strong>Show:</strong> With 2 active players left, pay the Show cost to reveal cards. Stronger hand wins (on an exact tie, requester loses).</li>
+          <li><strong>All-in &amp; Side Pots:</strong> Short stacks can go all-in for their remaining chips. Separate side pots ensure everyone only competes for chips they matched.</li>
+          <li><strong>Shortcuts:</strong> <code>V</code> See, <code>B</code> Blind, <code>C</code> Chaal, <code>R</code> Raise, <code>S</code> Sideshow, <code>W</code> Show, <code>P</code> Pack, <code>H</code> Rules.</li>
+        </ul>
+      </div>
+
+      <div class="tp-modal-footer">
+        <button type="button" class="tp-btn tp-btn-primary" data-close="rules-modal">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Statistics Modal -->
+  <div class="gpg-modal-backdrop tp-modal-backdrop" id="stats-modal" hidden role="dialog" aria-modal="true" aria-labelledby="stats-title">
+    <div class="gpg-modal-sheet tp-modal-card">
+      <div class="tp-modal-head">
+        <h2 id="stats-title">Your Statistics</h2>
+        <button type="button" class="tp-close-btn" data-close="stats-modal" aria-label="Close statistics">&times;</button>
+      </div>
+
+      <div class="tp-stats-grid" id="stats-grid"></div>
+
+      <h3 class="tp-subhead">Recent Rounds</h3>
+      <div class="tp-history-list" id="history-list"></div>
+
+      <div class="tp-modal-footer">
+        <button type="button" id="btn-reset-stats" class="tp-btn tp-btn-danger">Reset Statistics</button>
+        <button type="button" class="tp-btn tp-btn-primary" data-close="stats-modal">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sideshow Request / Response Modal -->
+  <div class="gpg-modal-backdrop tp-modal-backdrop" id="sideshow-modal" hidden role="dialog" aria-modal="true" aria-labelledby="sideshow-title">
+    <div class="gpg-modal-sheet tp-modal-card tp-small-card">
+      <div class="tp-modal-head">
+        <h2 id="sideshow-title">Sideshow Request</h2>
+      </div>
+      <p id="sideshow-desc"></p>
+      <div class="tp-sideshow-hands" id="sideshow-hands" hidden></div>
+      <div class="tp-modal-footer" id="sideshow-actions">
+        <button type="button" id="btn-sideshow-decline" class="tp-btn tp-btn-ghost">Decline</button>
+        <button type="button" id="btn-sideshow-accept" class="tp-btn tp-btn-primary">Accept &amp; Compare</button>
+      </div>
+      <div class="tp-modal-footer" id="sideshow-ok-wrap" hidden>
+        <button type="button" id="btn-sideshow-ok" class="tp-btn tp-btn-primary">Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirmation Dialog (Pack / Show / Reset Stats) -->
+  <div class="gpg-modal-backdrop tp-modal-backdrop" id="confirm-modal" hidden role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="gpg-modal-sheet tp-modal-card tp-small-card">
+      <div class="tp-modal-head">
+        <h2 id="confirm-title">Confirm Action</h2>
+      </div>
+      <p id="confirm-desc"></p>
+      <div class="tp-modal-footer">
+        <button type="button" id="btn-confirm-cancel" class="tp-btn tp-btn-ghost">Cancel</button>
+        <button type="button" id="btn-confirm-ok" class="tp-btn tp-btn-primary">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Round End / Showdown Modal -->
+  <div class="gpg-modal-backdrop tp-modal-backdrop" id="round-modal" hidden role="dialog" aria-modal="true" aria-labelledby="round-title">
+    <div class="gpg-modal-sheet tp-modal-card tp-round-card">
+      <div class="tp-round-banner" id="round-banner">
+        <div class="tp-round-trophy" id="round-trophy" aria-hidden="true">&#127942;</div>
+        <h2 id="round-title">Round Complete</h2>
+        <p id="round-message"></p>
+      </div>
+
+      <div class="tp-showdown-grid" id="showdown-grid"></div>
+
+      <div class="tp-modal-footer">
+        <button type="button" id="btn-round-setup" class="tp-btn tp-btn-ghost">Table Setup</button>
+        <button type="button" id="btn-next-round" class="tp-btn tp-btn-primary tp-btn-lg">Deal Next Round</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shared Repository Scripts -->
+  <script src="../shared/common.js"></script>
+  <script src="../shared/storage-manager.js"></script>
+  <script src="../shared/accessibility.js"></script>
+  <script src="../shared/fullscreen.js"></script>
+
+  <!-- Teen Patti Modules -->
+  <script src="./js/config.js"></script>
+  <script src="./js/rules.js"></script>
+  <script src="./js/game-engine.js"></script>
+  <script src="./js/ai.js"></script>
+  <script src="./js/storage.js"></script>
+  <script src="./js/audio.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

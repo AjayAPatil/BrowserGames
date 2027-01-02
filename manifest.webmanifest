@@ -134,6 +134,12 @@
       "short_name": "Mendikot",
       "url": "./mendikot/index.html",
       "icons": [{ "src": "./mendikot/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Teen Patti",
+      "short_name": "Teen Patti",
+      "url": "./teen-patti/index.html",
+      "icons": [{ "src": "./teen-patti/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }

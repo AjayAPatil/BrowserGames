@@ -1,0 +1,23 @@
+{
+  "id": "./",
+  "name": "Teen Patti",
+  "short_name": "Teen Patti",
+  "description": "Classic Indian 3-card poker game (तीन पत्ती). Play blind or seen against smart AI personalities, local pass-and-play (2–6 players), or Practice Mode, 100% offline.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#f4f8fc",
+  "theme_color": "#1d2b53",
+  "categories": ["games", "entertainment", "cards"],
+  "prefer_related_applications": false,
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "./icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

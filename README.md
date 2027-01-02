@@ -25,6 +25,7 @@ Zero-dependency graph-paper browser games you can play directly in the browser o
 | **Music Chair** | `./music-chair/` | Party | Desktop • Android Mobile • Offline PWA | [Play Music Chair](https://ajayapatil.github.io/BrowserGames/music-chair/) |
 | **Dice Roll** | `./dice-roll/` | Casual | Desktop • Android Mobile • Offline PWA | [Play Dice Roll](https://ajayapatil.github.io/BrowserGames/dice-roll/) |
 | **Mendikot** | `./mendikot/` | Strategy | Desktop • Android Mobile • Offline PWA | [Play Mendikot](https://ajayapatil.github.io/BrowserGames/mendikot/) |
+| **Teen Patti** | `./teen-patti/` | Strategy | Desktop • Android Mobile • Offline PWA | [Play Teen Patti](https://ajayapatil.github.io/BrowserGames/teen-patti/) |
 
 ### Homepage Features
 - Search games by name, skill, or controls.
@@ -65,6 +66,7 @@ BrowserGames/
 ├── music-chair/                # Offline party Music Chair using local device audio files
 ├── dice-roll/                  # Relaxing 3D dice roller with 1–6 dice, modes, themes & stats
 ├── mendikot/                   # Traditional 4-player Indian card game (AI, pass-and-play & practice)
+├── teen-patti/                 # Classic Indian 3-card poker (AI, pass-and-play 2–6P & practice)
 ├── tests/                      # Dev-only Playwright tests & static test server
 │   ├── serve.js                # Serves "/" and "/BrowserGames/" subpath
 │   └── browser-games.spec.js   # Desktop, mobile, corruption, gameplay & offline specs
@@ -97,10 +99,11 @@ BrowserGames/
 - **Music Chair (`./music-chair/`):** Offline-ready party **Music Chair** game built with `LocalAudioProvider`, `MusicChairSongSelector`, and `MusicChairController`. Includes one large central Play/Stop button, **Random (5–120s)** and **Fixed Timer** modes with hidden/visible countdown, **up to 10 local device songs** (MP3/WAV/M4A/AAC/OGG/FLAC via File API + Blob URLs, 100% offline), Random/Specific selection with no-repeat, and responsive desktop/Android layouts.
 - **Dice Roll (`./dice-roll/`):** Relaxing **3D CSS dice rolling game** with authentic 1–6 dot patterns, **1–6 independently animated dice**, automatic Total/Highest/Lowest breakdown, 4 modes (**Single Roll**, **Continuous Roll** at 1s/2s/5s, **Target Number**, **Relax Mode**), 6 colour presets + custom dice/dot colours & 5 background themes, procedural Web Audio SFX + optional vibration, `localStorage` roll history (last 20) & 1–6 frequency statistics, and offline PWA support.
 - **Mendikot (`./mendikot/`):** Traditional **4-player Indian trick-taking card game** (Dehla Pakad) with **Play vs Computer** (fair Easy/Medium/Hard AI using only public play info), **Local Multiplayer** (2–4 players pass-and-play with privacy curtain), and **Practice Mode** (guided hints & explanations). Includes a configurable rules engine (**Cut Hukam**, **Band Hukam**, **Open Hukam**, **No Trump**), multiple winning modes, desktop drag-and-drop & keyboard navigation, mobile two-tap safety, sound/music OFF by default, local match history & stats, and full offline PWA support.
+- **Teen Patti (`./teen-patti/`):** Classic Indian **3-card poker game** (तीन पत्ती) with **virtual chips only**, **Play vs Computer** (2–5 strategic AI opponents with 5 personalities and Easy/Medium/Hard difficulty), **Local Multiplayer** (2–6 players pass-and-play with privacy curtain), and **Practice Mode** (hand-ranking explanations & decision hints). Includes configurable A-2-3 sequence rules, blind/seen betting, sideshow, show, side-pot all-in handling, local statistics & round history, sound OFF by default, responsive desktop/mobile layouts, and full offline PWA support.
 
 ## How PWA & Offline Caching Work
 
-1. Both the **root hub** and **each individual game** have their own `manifest.webmanifest`, bespoke icons, `service-worker.js`, and unique cache prefix (`graph-paper-games-`, `gpg-snake-`, `graph-paper-kids-academy-`, `gpg-memory-match-`, `gpg-paper-plane-`, `gpg-dots-boxes-`, `gpg-vehicle-parking-`, `gpg-tractor-trolley-`, `gpg-solitaire-`, `gpg-racing-`, `gpg-fruit-slice-`, `gpg-connect-four-`, `gpg-jigsaw-puzzle-`, `gpg-connect-pipe-`, `gpg-jcb-transport-`, `gpg-music-chair-`, `gpg-dice-roll-`, `gpg-mendikot-`).
+1. Both the **root hub** and **each individual game** have their own `manifest.webmanifest`, bespoke icons, `service-worker.js`, and unique cache prefix (`graph-paper-games-`, `gpg-snake-`, `graph-paper-kids-academy-`, `gpg-memory-match-`, `gpg-paper-plane-`, `gpg-dots-boxes-`, `gpg-vehicle-parking-`, `gpg-tractor-trolley-`, `gpg-solitaire-`, `gpg-racing-`, `gpg-fruit-slice-`, `gpg-connect-four-`, `gpg-jigsaw-puzzle-`, `gpg-connect-pipe-`, `gpg-jcb-transport-`, `gpg-music-chair-`, `gpg-dice-roll-`, `gpg-mendikot-`, `gpg-teen-patti-`).
 2. **Essential vs. Optional Assets:** Each service worker separates `ESSENTIAL_ASSETS` from `OPTIONAL_ASSETS`. If any essential asset fails to fetch/cache during `install`, installation fails and logs the error loudly instead of silently caching a broken app.
 3. **Cache Update Strategy:**
    - **Navigations (`.html`) and code/style/manifest files (`.js`, `.css`, `.webmanifest`):** Network-first with cache fallback when offline, preventing stale HTML/JS mismatches after deployments.
