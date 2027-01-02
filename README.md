@@ -28,6 +28,7 @@ Zero-dependency graph-paper browser games you can play directly in the browser o
 | **Teen Patti** | `./teen-patti/` | Strategy | Desktop • Android Mobile • Offline PWA | [Play Teen Patti](https://ajayapatil.github.io/BrowserGames/teen-patti/) |
 | **Pyramid Solitaire** | `./pyramid-solitaire/` | Puzzle | Desktop • Mobile • Offline PWA | [Play Pyramid Solitaire](https://ajayapatil.github.io/BrowserGames/pyramid-solitaire/) |
 | **गायीचा खेळ (Gaayicha Khel)** | `./gaayicha-khel/` | Strategy | Desktop • Mobile • Offline PWA | [Play Gaayicha Khel](https://ajayapatil.github.io/BrowserGames/gaayicha-khel/) |
+| **Pallanguzhi (पल्लांगुळी)** | `./pallanguzhi/` | Strategy | Desktop • Mobile • Offline PWA | [Play Pallanguzhi](https://ajayapatil.github.io/BrowserGames/pallanguzhi/) |
 
 ### Homepage Features
 - Search games by name, skill, or controls.
@@ -71,6 +72,7 @@ BrowserGames/
 ├── teen-patti/                 # Classic Indian 3-card poker (AI, pass-and-play 2–6P & practice)
 ├── pyramid-solitaire/          # 50-level Pyramid Solitaire (Endless & Relaxed modes, hints, undo)
 ├── gaayicha-khel/              # Traditional Marathi seed-sowing game (2–6 players, गाय नियम)
+├── pallanguzhi/                # Traditional South Indian 14-pit Mancala game (84 seeds, Pasu rule)
 ├── tests/                      # Dev-only Playwright tests & static test server
 │   ├── serve.js                # Serves "/" and "/BrowserGames/" subpath
 │   └── browser-games.spec.js   # Desktop, mobile, corruption, gameplay & offline specs
@@ -106,10 +108,11 @@ BrowserGames/
 - **Teen Patti (`./teen-patti/`):** Classic Indian **3-card poker game** (तीन पत्ती) with **virtual chips only**, **Play vs Computer** (2–5 strategic AI opponents with 5 personalities and Easy/Medium/Hard difficulty), **Local Multiplayer** (2–6 players pass-and-play with privacy curtain), and **Practice Mode** (hand-ranking explanations & decision hints). Includes configurable A-2-3 sequence rules, blind/seen betting, sideshow, show, side-pot all-in handling, local statistics & round history, sound OFF by default, responsive desktop/mobile layouts, and full offline PWA support.
 - **Pyramid Solitaire (`./pyramid-solitaire/`):** Clear the 7-row playing card pyramid (28 cards + 24 stock) by matching accessible pairs summing to **13** (Kings solo). Features **50 solver-verified solvable levels** across Beginner, Easy, Medium, Hard, and Expert tiers, **Endless Mode**, stress-free **Relaxed Mode**, smart hints, unlimited consecutive undo, drag-and-drop & tap controls, 4 table themes, 4 card backs, Classic & Large Print card faces, local stats & progress, procedural Web Audio SFX, and offline PWA support.
 - **गायीचा खेळ / Gaayicha Khel (`./gaayicha-khel/`):** Traditional Marathi seed-sowing and collection board game for **2–6 players** (5 boxes × 5 pieces each). Features circular/polygonal board layouts with clockwise sowing arrows, post-sowing **गाय नियम** (three-piece capture for all players), **empty-box collection** (single following box awarded to active player), Normal & Relaxed modes, save/resume via `localStorage`, procedural Web Audio SFX, reduced-animation toggle, bilingual Marathi/English rules modal, and full offline PWA support.
+- **Pallanguzhi / पल्लांगुळी (`./pallanguzhi/`):** Traditional South Indian **14-pit (7×6 = 84 seeds)** wooden board Mancala game (classic Tamil Nadu variant, separate from Gaayicha Khel). Features counter-clockwise relay sowing, gap capture (pit after an empty next pit), optional configurable **Pasu (பசு / Cow)** 4-seed rule, multi-round burnt-pit refill progression (or single-round quick play), Traditional / Relaxed / Practice modes (with move previews & optional local Computer opponent), custom board sizes, save/resume, procedural Web Audio SFX, and full offline PWA support.
 
 ## How PWA & Offline Caching Work
 
-1. Both the **root hub** and **each individual game** have their own `manifest.webmanifest`, bespoke icons, `service-worker.js`, and unique cache prefix (`graph-paper-games-`, `gpg-snake-`, `graph-paper-kids-academy-`, `gpg-memory-match-`, `gpg-paper-plane-`, `gpg-dots-boxes-`, `gpg-vehicle-parking-`, `gpg-tractor-trolley-`, `gpg-solitaire-`, `gpg-racing-`, `gpg-fruit-slice-`, `gpg-connect-four-`, `gpg-jigsaw-puzzle-`, `gpg-connect-pipe-`, `gpg-jcb-transport-`, `gpg-music-chair-`, `gpg-dice-roll-`, `gpg-mendikot-`, `gpg-teen-patti-`, `gpg-pyramid-solitaire-`, `gpg-gaayicha-khel-`).
+1. Both the **root hub** and **each individual game** have their own `manifest.webmanifest`, bespoke icons, `service-worker.js`, and unique cache prefix (`graph-paper-games-`, `gpg-snake-`, `graph-paper-kids-academy-`, `gpg-memory-match-`, `gpg-paper-plane-`, `gpg-dots-boxes-`, `gpg-vehicle-parking-`, `gpg-tractor-trolley-`, `gpg-solitaire-`, `gpg-racing-`, `gpg-fruit-slice-`, `gpg-connect-four-`, `gpg-jigsaw-puzzle-`, `gpg-connect-pipe-`, `gpg-jcb-transport-`, `gpg-music-chair-`, `gpg-dice-roll-`, `gpg-mendikot-`, `gpg-teen-patti-`, `gpg-pyramid-solitaire-`, `gpg-gaayicha-khel-`, `gpg-pallanguzhi-`).
 2. **Essential vs. Optional Assets:** Each service worker separates `ESSENTIAL_ASSETS` from `OPTIONAL_ASSETS`. If any essential asset fails to fetch/cache during `install`, installation fails and logs the error loudly instead of silently caching a broken app.
 3. **Cache Update Strategy:**
    - **Navigations (`.html`) and code/style/manifest files (`.js`, `.css`, `.webmanifest`):** Network-first with cache fallback when offline, preventing stale HTML/JS mismatches after deployments.

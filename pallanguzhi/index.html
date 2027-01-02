@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Traditional South Indian Pallanguzhi (पल्लांगुळी) 14-pit seed-sowing board game with relay sowing, gap capture, optional Pasu rule, and offline PWA support.">
+<meta name="application-name" content="Pallanguzhi">
+<meta name="theme-color" content="#1d2b53">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Pallanguzhi">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon-180.png">
+<link rel="stylesheet" href="../shared/common.css">
+<link rel="stylesheet" href="./style.css">
+<title>Pallanguzhi (पल्लांगुळी) — Graph Paper Games</title>
+</head>
+<body>
+  <div class="pz-shell">
+    <!-- Top Notebook Header -->
+    <header class="pz-header">
+      <a class="pz-icon-btn pz-back-btn" href="../index.html" aria-label="Back to Graph Paper Games hub">
+        <span aria-hidden="true">&#8592;</span>
+        <span class="pz-btn-label">Games</span>
+      </a>
+      <div class="pz-brand">
+        <h1 class="pz-title">Pallanguzhi <span class="pz-title-dev" lang="mr">(पल्लांगुळी)</span></h1>
+        <span class="pz-subtitle" lang="ta">பல்லாங்குழி &bull; Traditional Seed-Sowing Game</span>
+      </div>
+      <div class="pz-header-actions">
+        <button type="button" id="btn-sound" class="pz-icon-btn" aria-pressed="true" aria-label="Sound On" title="Toggle Sound (M)">
+          <span id="sound-icon" aria-hidden="true">&#128266;</span>
+          <span class="pz-btn-label">Sound</span>
+        </button>
+        <button type="button" id="btn-rules" class="pz-icon-btn" aria-label="Rules and Help" title="Rules (R)">
+          <span aria-hidden="true">?</span>
+          <span class="pz-btn-label">Rules</span>
+        </button>
+        <button type="button" id="btn-menu" class="pz-icon-btn" aria-label="Game Setup and Menu" title="Setup &amp; Menu">
+          <span aria-hidden="true">&#9776;</span>
+          <span class="pz-btn-label">Menu</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Game Arena -->
+    <main class="pz-main">
+      <!-- Status HUD Strip -->
+      <section class="pz-hud" aria-label="Game status">
+        <div id="turn-indicator" class="pz-turn-pill" data-active-player="0" role="status" aria-live="polite">
+          <span class="pz-turn-dot" aria-hidden="true"></span>
+          <span id="turn-text">Player 1's Turn</span>
+          <span id="hand-badge" class="pz-hand-badge" hidden>Hand: 0</span>
+        </div>
+        <div class="pz-hud-stats">
+          <span class="pz-stat-chip" title="Current Round">R<strong id="hud-round-num">1</strong></span>
+          <span class="pz-stat-chip" title="Current Turn">Turn <strong id="hud-turn-num">1</strong></span>
+          <span class="pz-stat-chip" title="Seeds remaining on board">Board <strong id="hud-board-count">84</strong></span>
+          <span class="pz-stat-chip" title="Total captured seeds">Captured <strong id="hud-captured-count">0</strong></span>
+          <span id="hud-mode-badge" class="pz-mode-badge">Traditional</span>
+          <span id="hud-pasu-badge" class="pz-pasu-badge" title="Pasu (4-seed cow) rule status">Pasu: ON</span>
+        </div>
+      </section>
+
+      <!-- Responsive Board + Side Storage Bowls -->
+      <section class="pz-arena" aria-label="Pallanguzhi Board">
+        <!-- Player 2 Store (Top on mobile portrait, Left on desktop/landscape) -->
+        <aside id="store-p1" class="pz-store pz-store-p1" data-store-player="1" aria-label="Player 2 captured seeds">
+          <div class="pz-store-head">
+            <span class="pz-player-swatch pz-swatch-p1" aria-hidden="true"></span>
+            <span id="store-name-p1" class="pz-store-name">Player 2</span>
+            <span id="store-cpu-p1" class="pz-cpu-tag" hidden>CPU</span>
+          </div>
+          <div class="pz-store-bowl" aria-hidden="true">
+            <div id="store-seeds-p1" class="pz-store-seeds"></div>
+          </div>
+          <div class="pz-store-score-row">
+            <span class="pz-store-score-label">Captured</span>
+            <strong id="store-score-p1" class="pz-store-score">0</strong>
+          </div>
+          <div id="store-pasu-p1" class="pz-store-pasu" hidden>Pasu: 0</div>
+        </aside>
+
+        <!-- Handcrafted Wooden Pallanguzhi Board -->
+        <div class="pz-board-wrap">
+          <div class="pz-board-label pz-board-label-top" id="row-label-p1">
+            <span><span id="row-name-p1">Player 2</span>'s Row</span>
+            <span class="pz-dir-hint" aria-hidden="true">&#8592; Sow counter-clockwise</span>
+          </div>
+
+          <div id="wooden-board" class="pz-wooden-board" role="grid" aria-label="Traditional wooden Pallanguzhi board">
+            <span class="pz-brass-pin pz-pin-tl" aria-hidden="true"></span>
+            <span class="pz-brass-pin pz-pin-tr" aria-hidden="true"></span>
+            <span class="pz-brass-pin pz-pin-bl" aria-hidden="true"></span>
+            <span class="pz-brass-pin pz-pin-br" aria-hidden="true"></span>
+
+            <!-- Outer CCW direction chevrons -->
+            <div class="pz-edge-arrow pz-edge-left" aria-hidden="true" title="Wraps downward to Player 1">&#8595;</div>
+            <div class="pz-edge-arrow pz-edge-right" aria-hidden="true" title="Wraps upward to Player 2">&#8593;</div>
+
+            <!-- Top Row: Player 2 (indices 2N-1 down to N) -->
+            <div id="row-top" class="pz-pit-row pz-row-top" role="row" aria-label="Player 2 pits"></div>
+
+            <!-- Carved center divider ridge -->
+            <div class="pz-board-divider" aria-hidden="true">
+              <span class="pz-divider-glyph">&#10022; पल्लांगुळी &#10022;</span>
+            </div>
+
+            <!-- Bottom Row: Player 1 (indices 0 up to N-1) -->
+            <div id="row-bottom" class="pz-pit-row pz-row-bottom" role="row" aria-label="Player 1 pits"></div>
+
+            <!-- Floating event toast (e.g. Pasu! / Capture!) -->
+            <div id="board-toast" class="pz-board-toast" hidden aria-hidden="true"></div>
+          </div>
+
+          <div class="pz-board-label pz-board-label-bottom" id="row-label-p0">
+            <span><span id="row-name-p0">Player 1</span>'s Row</span>
+            <span class="pz-dir-hint" aria-hidden="true">Sow counter-clockwise &#8594;</span>
+          </div>
+        </div>
+
+        <!-- Player 1 Store (Bottom on mobile portrait, Right on desktop/landscape) -->
+        <aside id="store-p0" class="pz-store pz-store-p0" data-store-player="0" aria-label="Player 1 captured seeds">
+          <div class="pz-store-head">
+            <span class="pz-player-swatch pz-swatch-p0" aria-hidden="true"></span>
+            <span id="store-name-p0" class="pz-store-name">Player 1</span>
+          </div>
+          <div class="pz-store-bowl" aria-hidden="true">
+            <div id="store-seeds-p0" class="pz-store-seeds"></div>
+          </div>
+          <div class="pz-store-score-row">
+            <span class="pz-store-score-label">Captured</span>
+            <strong id="store-score-p0" class="pz-store-score">0</strong>
+          </div>
+          <div id="store-pasu-p0" class="pz-store-pasu" hidden>Pasu: 0</div>
+        </aside>
+      </section>
+
+      <!-- Live Move Narration / Practice Guide -->
+      <section class="pz-narration" aria-label="Move explanation" aria-live="polite">
+        <p id="narration-text" class="pz-narration-text">Select a pit on Player 1's row to pick up seeds and begin sowing counter-clockwise.</p>
+        <p id="preview-text" class="pz-preview-text" hidden></p>
+      </section>
+
+      <!-- Compact Action Bar -->
+      <footer class="pz-controls-bar">
+        <button type="button" id="btn-new-game" class="pz-btn pz-btn-secondary">New Game</button>
+        <button type="button" id="btn-reset-game" class="pz-btn pz-btn-secondary">Reset Round</button>
+        <button type="button" id="btn-rules-footer" class="pz-btn pz-btn-secondary">Rules</button>
+        <button type="button" id="btn-skip-anim" class="pz-btn pz-btn-accent" hidden>Skip Anim</button>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Setup / Welcome Modal -->
+  <div id="setup-modal" class="pz-modal-backdrop gpg-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="setup-title">
+    <div class="pz-modal-sheet gpg-modal-sheet">
+      <div class="pz-binder-holes" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="pz-modal-head">
+        <div>
+          <span class="pz-kicker">Classic Tamil Nadu Variant</span>
+          <h2 id="setup-title" class="pz-modal-title">Pallanguzhi <span lang="mr">(पल्लांगुळी)</span></h2>
+        </div>
+        <button type="button" id="setup-close-btn" class="pz-close-btn" aria-label="Close setup" hidden>&times;</button>
+      </div>
+
+      <!-- Resume Saved Game Box -->
+      <div id="resume-box" class="pz-resume-box" hidden>
+        <div class="pz-resume-info">
+          <strong>Saved Game Found</strong>
+          <span id="resume-summary">Round 1 &bull; Turn 1</span>
+        </div>
+        <div class="pz-resume-actions">
+          <button type="button" id="btn-resume-game" class="pz-btn pz-btn-primary">Resume Game</button>
+          <button type="button" id="btn-discard-save" class="pz-btn pz-btn-ghost">Discard</button>
+        </div>
+      </div>
+
+      <div class="pz-form-grid">
+        <!-- Mode Selector -->
+        <fieldset class="pz-fieldset">
+          <legend>Game Mode</legend>
+          <div class="pz-segmented" role="radiogroup" aria-label="Game Mode">
+            <button type="button" class="pz-seg-btn pz-mode-btn" data-mode="traditional" role="radio" aria-checked="true">Traditional</button>
+            <button type="button" class="pz-seg-btn pz-mode-btn" data-mode="relaxed" role="radio" aria-checked="false">Relaxed</button>
+            <button type="button" class="pz-seg-btn pz-mode-btn" data-mode="practice" role="radio" aria-checked="false">Practice</button>
+          </div>
+          <p id="mode-desc" class="pz-help-text">Classic 14-pit board, 6 seeds per pit, relay sowing, gap capture, and optional Pasu rule.</p>
+        </fieldset>
+
+        <!-- Opponent Selector -->
+        <fieldset class="pz-fieldset">
+          <legend>Players</legend>
+          <div class="pz-segmented" role="radiogroup" aria-label="Opponent">
+            <button type="button" class="pz-seg-btn pz-opp-btn" data-opponent="human" role="radio" aria-checked="true">2 Players (Local)</button>
+            <button type="button" class="pz-seg-btn pz-opp-btn" data-opponent="cpu" role="radio" aria-checked="false">vs Computer</button>
+          </div>
+          <div id="cpu-diff-row" class="pz-sub-row" hidden>
+            <label for="opt-ai-diff">Computer Difficulty:</label>
+            <select id="opt-ai-diff" class="pz-select">
+              <option value="easy">Easy (Friendly)</option>
+              <option value="normal" selected>Normal (Smart)</option>
+            </select>
+          </div>
+          <div class="pz-names-grid">
+            <label class="pz-field">
+              <span>Player 1 (Bottom)</span>
+              <input type="text" id="input-name-p0" maxlength="18" value="Player 1" autocomplete="off">
+            </label>
+            <label class="pz-field">
+              <span id="label-name-p1">Player 2 (Top)</span>
+              <input type="text" id="input-name-p1" maxlength="18" value="Player 2" autocomplete="off">
+            </label>
+          </div>
+        </fieldset>
+
+        <!-- Board Variant -->
+        <fieldset class="pz-fieldset">
+          <legend>Board Setup</legend>
+          <div class="pz-segmented" role="radiogroup" aria-label="Board Variant">
+            <button type="button" class="pz-seg-btn pz-variant-btn" data-variant="traditional" role="radio" aria-checked="true">Traditional (7&times;6 = 84)</button>
+            <button type="button" class="pz-seg-btn pz-variant-btn" data-variant="custom" role="radio" aria-checked="false">Custom</button>
+          </div>
+          <div id="custom-board-row" class="pz-custom-row" hidden>
+            <label class="pz-field">
+              <span>Pits per player (3–9)</span>
+              <input type="number" id="opt-pits" min="3" max="9" value="7">
+            </label>
+            <label class="pz-field">
+              <span>Seeds per pit (2–10)</span>
+              <input type="number" id="opt-seeds" min="2" max="10" value="6">
+            </label>
+          </div>
+          <p id="board-summary-text" class="pz-help-text">14 pits total &bull; 6 seeds per pit &bull; 84 starting seeds.</p>
+        </fieldset>
+
+        <!-- Regional Rule Options -->
+        <fieldset class="pz-fieldset">
+          <legend>Traditional Rule Options</legend>
+          <label class="pz-check-row">
+            <input type="checkbox" id="opt-pasu-enabled" checked>
+            <span><strong>Pasu (பசு / Cow) Rule</strong> — harvest pit immediately when it reaches 4 seeds</span>
+          </label>
+          <div id="pasu-owner-row" class="pz-sub-row">
+            <label for="opt-pasu-owner">Pasu awarded to:</label>
+            <select id="opt-pasu-owner" class="pz-select">
+              <option value="row_owner" selected>Row Owner (Tamil Nadu default)</option>
+              <option value="active_player">Active Player (Alternative)</option>
+            </select>
+          </div>
+          <div class="pz-sub-row">
+            <label for="opt-round-variant">Round Progression:</label>
+            <select id="opt-round-variant" class="pz-select">
+              <option value="multi_round" selected>Multi-Round Refill (Traditional)</option>
+              <option value="single_round">Single Round (Quick Game)</option>
+            </select>
+          </div>
+          <div class="pz-sub-row">
+            <label for="opt-capture-variant">Capture Rule:</label>
+            <select id="opt-capture-variant" class="pz-select">
+              <option value="gap_capture" selected>Gap Capture (Traditional)</option>
+              <option value="none">No Capture (Sowing Drill)</option>
+            </select>
+          </div>
+        </fieldset>
+
+        <!-- Display & Sound Options -->
+        <fieldset class="pz-fieldset">
+          <legend>Speed, Sound &amp; Hints</legend>
+          <div class="pz-segmented" role="radiogroup" aria-label="Animation Speed">
+            <button type="button" class="pz-seg-btn pz-speed-btn" data-speed="slow" role="radio" aria-checked="false">Slow</button>
+            <button type="button" class="pz-seg-btn pz-speed-btn" data-speed="normal" role="radio" aria-checked="true">Normal</button>
+            <button type="button" class="pz-seg-btn pz-speed-btn" data-speed="fast" role="radio" aria-checked="false">Fast</button>
+          </div>
+          <label class="pz-check-row">
+            <input type="checkbox" id="opt-sound" checked>
+            <span>Sound effects (wooden seed clacks &amp; chimes)</span>
+          </label>
+          <label class="pz-check-row">
+            <input type="checkbox" id="opt-reduce-anim">
+            <span>Reduce animations (instant crisp moves)</span>
+          </label>
+          <label class="pz-check-row">
+            <input type="checkbox" id="opt-preview" checked>
+            <span>Show move preview in Practice Mode</span>
+          </label>
+        </fieldset>
+      </div>
+
+      <div class="pz-modal-actions">
+        <button type="button" id="btn-setup-rules" class="pz-btn pz-btn-secondary">Read Rules</button>
+        <button type="button" id="btn-start-game" class="pz-btn pz-btn-primary">Start Game</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rules & Help Modal -->
+  <div id="rules-modal" class="pz-modal-backdrop gpg-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="rules-title" hidden>
+    <div class="pz-modal-sheet gpg-modal-sheet pz-rules-sheet">
+      <div class="pz-binder-holes" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="pz-modal-head">
+        <div>
+          <span class="pz-kicker">Traditional Rules Guide</span>
+          <h2 id="rules-title" class="pz-modal-title">How to Play Pallanguzhi</h2>
+        </div>
+        <button type="button" id="rules-close-btn" class="pz-close-btn" aria-label="Close rules">&times;</button>
+      </div>
+
+      <div class="pz-rules-content">
+        <div class="pz-rule-card">
+          <h3>1. Board Setup (Traditional)</h3>
+          <p>2 rows &times; 7 pits per player (<strong>14 pits total</strong>). Every pit begins with <strong>6 seeds</strong> (<strong>84 total seeds</strong>). Player 1 owns the bottom row; Player 2 owns the top row facing opposite.</p>
+        </div>
+        <div class="pz-rule-card">
+          <h3>2. Sowing Direction</h3>
+          <p>On your turn, pick up all seeds from any non-empty pit on your own row. Sow <strong>one seed at a time</strong> in a fixed <strong>counter-clockwise</strong> loop across both rows (bottom row left&rarr;right, top row right&rarr;left).</p>
+        </div>
+        <div class="pz-rule-card">
+          <h3>3. Relay Sowing</h3>
+          <p>When your last seed lands, inspect the <strong>next pit</strong> immediately after it. If that pit contains seeds, scoop all of them up and keep sowing from the following pit. Repeat until the next pit is <strong>empty</strong>.</p>
+        </div>
+        <div class="pz-rule-card">
+          <h3>4. Gap Capture</h3>
+          <p>When sowing stops because the next pit is empty, inspect the pit <strong>immediately following that empty pit</strong>. If it holds seeds, capture all of them into your store! If that pit is also empty, your turn ends with no capture.</p>
+        </div>
+        <div class="pz-rule-card pz-rule-pasu">
+          <h3>5. Pasu (பசு / Cow) Rule — Optional</h3>
+          <p>A group of <strong>4 seeds</strong> is called a <em>Pasu</em>. When enabled, whenever a pit reaches exactly 4 seeds during sowing, those 4 seeds are immediately collected.</p>
+          <p class="pz-rule-note"><strong>Regional note:</strong> Different regions award Pasu differently. In the classic Tamil Nadu default, the <strong>owner of that pit's row</strong> collects the 4 seeds (even if the opponent dropped the 4th seed). You can switch this to <em>Active Player</em> or turn Pasu OFF in Setup.</p>
+        </div>
+        <div class="pz-rule-card">
+          <h3>6. Round End &amp; Progression</h3>
+          <p>When a player has no seeds on their side to move (or all pits are empty), the round ends. Any remaining seeds left on a row are swept by that row's owner.</p>
+          <ul>
+            <li><strong>Multi-Round Refill (Traditional default):</strong> Each player refills their pits left-to-right from captured seeds (6 per pit). Unfilled pits are marked <strong>burnt/blocked</strong> and skipped next round. If a player cannot fill even 1 pit, the game ends.</li>
+            <li><strong>Single Round (Optional):</strong> Game ends immediately after the first round sweep.</li>
+          </ul>
+          <p class="pz-rule-note">Higher captured seed total wins. Equal totals result in a tie. Pallanguzhi is a completely separate traditional game from Gaayicha Khel.</p>
+        </div>
+      </div>
+
+      <div class="pz-modal-actions">
+        <button type="button" id="rules-ok-btn" class="pz-btn pz-btn-primary">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Round Summary Modal -->
+  <div id="round-modal" class="pz-modal-backdrop gpg-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="round-title" hidden>
+    <div class="pz-modal-sheet gpg-modal-sheet pz-compact-sheet">
+      <div class="pz-binder-holes" aria-hidden="true"><span></span><span></span></div>
+      <div class="pz-modal-head">
+        <div>
+          <span class="pz-kicker">Round Complete</span>
+          <h2 id="round-title" class="pz-modal-title">Round 1 Finished</h2>
+        </div>
+      </div>
+      <div id="round-summary-body" class="pz-summary-body"></div>
+      <div class="pz-modal-actions">
+        <button type="button" id="btn-continue-round" class="pz-btn pz-btn-primary">Start Round 2</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over / Final Scoreboard Modal -->
+  <div id="gameover-modal" class="pz-modal-backdrop gpg-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="gameover-title" hidden>
+    <div class="pz-modal-sheet gpg-modal-sheet pz-compact-sheet">
+      <div class="pz-binder-holes" aria-hidden="true"><span></span><span></span></div>
+      <div class="pz-modal-head pz-gameover-head">
+        <div>
+          <span class="pz-kicker">Final Scoreboard</span>
+          <h2 id="gameover-title" class="pz-modal-title">Player 1 Wins!</h2>
+        </div>
+      </div>
+      <div id="gameover-body" class="pz-summary-body"></div>
+      <div class="pz-modal-actions">
+        <button type="button" id="btn-go-setup" class="pz-btn pz-btn-secondary">Change Rules</button>
+        <button type="button" id="btn-play-again" class="pz-btn pz-btn-primary">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../shared/common.js"></script>
+  <script src="../shared/storage-manager.js"></script>
+  <script src="../shared/audio-manager.js"></script>
+  <script src="../shared/accessibility.js"></script>
+  <script src="./js/config.js"></script>
+  <script src="./js/game-logic.js"></script>
+  <script src="./js/ai.js"></script>
+  <script src="./js/storage.js"></script>
+  <script src="./js/audio.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

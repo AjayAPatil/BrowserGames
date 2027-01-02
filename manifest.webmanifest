@@ -152,6 +152,12 @@
       "short_name": "Gaayicha Khel",
       "url": "./gaayicha-khel/index.html",
       "icons": [{ "src": "./gaayicha-khel/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Pallanguzhi",
+      "short_name": "Pallanguzhi",
+      "url": "./pallanguzhi/index.html",
+      "icons": [{ "src": "./pallanguzhi/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }
