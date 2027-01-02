@@ -146,6 +146,12 @@
       "short_name": "Pyramid 13",
       "url": "./pyramid-solitaire/index.html",
       "icons": [{ "src": "./pyramid-solitaire/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Gaayicha Khel",
+      "short_name": "Gaayicha Khel",
+      "url": "./gaayicha-khel/index.html",
+      "icons": [{ "src": "./gaayicha-khel/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }

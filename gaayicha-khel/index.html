@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="गायीचा खेळ (Gaayicha Khel) — Traditional Marathi seed-sowing and collection game for 2–6 players on Graph Paper. 100% offline PWA.">
+<meta name="application-name" content="Gaayicha Khel">
+<meta name="theme-color" content="#1d2b53">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Gaayicha Khel">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon-180.png">
+<link rel="stylesheet" href="../shared/common.css">
+<link rel="stylesheet" href="./style.css">
+<title>गायीचा खेळ — Gaayicha Khel</title>
+</head>
+<body>
+  <div id="app" class="gk-app gpg-app-shell">
+    <!-- Top Compact Toolbar -->
+    <header class="gk-header">
+      <div class="gk-header-left">
+        <a href="../index.html" class="gk-icon-btn gk-home-btn" aria-label="Return to Main Menu" title="Main Menu">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 18l-6-6 6-6"/>
+          </svg>
+          <span class="gk-btn-label">Menu</span>
+        </a>
+        <div class="gk-title-block">
+          <h1 class="gk-title" lang="mr">गायीचा खेळ</h1>
+          <span class="gk-subtitle">Gaayicha Khel</span>
+        </div>
+      </div>
+
+      <div class="gk-header-stats" aria-live="polite">
+        <div class="gk-pill gk-pill-turn">
+          <span class="gk-pill-label">Turn</span>
+          <strong id="hud-turn-num">1</strong>
+        </div>
+        <div class="gk-pill gk-pill-board" title="Pieces remaining on board">
+          <span class="gk-pill-label">Board</span>
+          <strong id="hud-board-count">50</strong>
+        </div>
+        <div class="gk-pill gk-pill-collected" title="Total pieces collected by all players">
+          <span class="gk-pill-label">Collected</span>
+          <strong id="hud-collected-count">0</strong>
+        </div>
+        <div id="hud-mode-badge" class="gk-mode-badge" title="Current game mode">Normal</div>
+      </div>
+
+      <div class="gk-header-actions">
+        <button type="button" id="btn-rules" class="gk-icon-btn" aria-label="Game Rules & Help" title="Rules (R)">
+          <span aria-hidden="true" class="gk-symbol">?</span>
+          <span class="gk-btn-label">Rules</span>
+        </button>
+        <button type="button" id="btn-sound" class="gk-icon-btn" aria-pressed="true" aria-label="Sound Effects On" title="Toggle Sound (M)">
+          <span id="sound-icon" aria-hidden="true" class="gk-symbol">&#128266;</span>
+        </button>
+        <button type="button" id="btn-motion" class="gk-icon-btn" aria-pressed="false" aria-label="Reduce Animations Off" title="Toggle Animations">
+          <span id="motion-icon" aria-hidden="true" class="gk-symbol">&#10024;</span>
+        </button>
+        <button type="button" id="btn-menu" class="gk-icon-btn" aria-label="Game Menu & Setup" title="New / Reset / Players">
+          <span aria-hidden="true" class="gk-symbol">&#9881;</span>
+          <span class="gk-btn-label">Setup</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Play Area -->
+    <main class="gk-main">
+      <!-- Active Turn & Live Status Bar -->
+      <section class="gk-status-strip" aria-label="Current turn status">
+        <div id="turn-banner" class="gk-turn-banner">
+          <span id="turn-dot" class="gk-turn-dot" aria-hidden="true"></span>
+          <span id="turn-text">Player 1's Turn — Select a box</span>
+        </div>
+        <div id="action-feed" class="gk-action-feed" aria-live="polite">
+          Every player starts with 5 boxes × 5 pieces = 25 seeds.
+        </div>
+      </section>
+
+      <!-- Responsive Board Stage + Scoreboard Sidebar/Strip -->
+      <div class="gk-play-grid">
+        <!-- Board Wrapper -->
+        <section class="gk-board-section" aria-label="Game board">
+          <div id="board-stage" class="gk-board-stage" data-player-count="2">
+            <!-- Decorative Graph Paper Corner Markers + Traditional Wood Board SVG -->
+            <svg id="board-svg" class="gk-board-svg" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+
+            <!-- Center Hub Info inside the Board -->
+            <div id="board-center" class="gk-board-center" aria-hidden="true">
+              <div class="gk-center-emblem">
+                <span class="gk-center-mr" lang="mr">गाय नियम</span>
+                <strong id="center-phase" class="gk-center-phase">SOW → 3 → 0</strong>
+                <span id="center-total" class="gk-center-total">Total: 50</span>
+              </div>
+            </div>
+
+            <!-- Interactive Pits & Sector Labels injected by JS -->
+            <div id="pits-layer" class="gk-pits-layer" role="group" aria-label="Seed sowing boxes"></div>
+
+            <!-- Flying Seed Animation Layer -->
+            <div id="anim-layer" class="gk-anim-layer" aria-hidden="true"></div>
+          </div>
+
+          <div class="gk-board-legend">
+            <span class="gk-legend-item"><span class="gk-swatch gk-swatch-active"></span> Playable</span>
+            <span class="gk-legend-item"><span class="gk-swatch gk-swatch-relay"></span> Relay pickup</span>
+            <span class="gk-legend-item"><span class="gk-swatch gk-swatch-three"></span> Exactly 3 (<span lang="mr">गाय</span>)</span>
+            <span class="gk-legend-item"><span class="gk-swatch gk-swatch-empty-skip"></span> Empty skipped</span>
+            <span class="gk-legend-item"><span class="gk-swatch gk-swatch-empty-cap"></span> Empty-box capture</span>
+          </div>
+        </section>
+
+        <!-- Captured Pieces Scoreboard Panel -->
+        <aside class="gk-scoreboard-panel" aria-label="Player scores">
+          <div class="gk-panel-head">
+            <h2 class="gk-panel-title">Scoreboard</h2>
+            <span id="conservation-chip" class="gk-conservation-chip" title="Total starting pieces = On board + Collected">50 = 50 + 0</span>
+          </div>
+          <div id="player-cards" class="gk-player-cards"></div>
+
+          <div class="gk-quick-controls">
+            <button type="button" id="btn-quick-new" class="gk-btn gk-btn-secondary">New Game</button>
+            <button type="button" id="btn-quick-reset" class="gk-btn gk-btn-ghost">Reset</button>
+            <button type="button" id="btn-quick-change" class="gk-btn gk-btn-ghost">Players</button>
+          </div>
+        </aside>
+      </div>
+    </main>
+
+    <!-- Screen Reader Live Announcer -->
+    <div id="sr-live" class="gpg-sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- Setup / Welcome Modal -->
+    <div id="setup-modal" class="gpg-modal-backdrop gk-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="setup-title">
+      <div class="gpg-modal-sheet gk-modal-sheet gk-notebook-card">
+        <div class="gk-binder-holes" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="gk-modal-header">
+          <div>
+            <span class="gk-kicker">Traditional Marathi Board Game</span>
+            <h2 id="setup-title" class="gk-modal-title">
+              <span lang="mr">गायीचा खेळ</span>
+              <span class="gk-modal-subtitle">Gaayicha Khel</span>
+            </h2>
+          </div>
+          <button type="button" id="setup-close-btn" class="gk-close-btn" aria-label="Close setup" hidden>&times;</button>
+        </div>
+
+        <div id="resume-box" class="gk-resume-box" hidden>
+          <div class="gk-resume-info">
+            <strong>Saved Game Found</strong>
+            <span id="resume-summary">2 Players · Turn 1 · 50 pieces</span>
+          </div>
+          <div class="gk-resume-actions">
+            <button type="button" id="btn-resume-game" class="gk-btn gk-btn-accent">Resume Game</button>
+          </div>
+        </div>
+
+        <form id="setup-form" class="gk-setup-form">
+          <div class="gk-field">
+            <span class="gk-field-label">Number of Players (2–6)</span>
+            <div id="player-count-group" class="gk-count-group" role="radiogroup" aria-label="Number of players">
+              <button type="button" class="gk-count-btn" data-count="2" role="radio" aria-checked="true">
+                <strong>2</strong><span>50 seeds</span>
+              </button>
+              <button type="button" class="gk-count-btn" data-count="3" role="radio" aria-checked="false">
+                <strong>3</strong><span>75 seeds</span>
+              </button>
+              <button type="button" class="gk-count-btn" data-count="4" role="radio" aria-checked="false">
+                <strong>4</strong><span>100 seeds</span>
+              </button>
+              <button type="button" class="gk-count-btn" data-count="5" role="radio" aria-checked="false">
+                <strong>5</strong><span>125 seeds</span>
+              </button>
+              <button type="button" class="gk-count-btn" data-count="6" role="radio" aria-checked="false">
+                <strong>6</strong><span>150 seeds</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="gk-field">
+            <span class="gk-field-label">Game Mode</span>
+            <div class="gk-mode-group" role="radiogroup" aria-label="Game mode">
+              <button type="button" class="gk-mode-btn" data-mode="normal" role="radio" aria-checked="true">
+                <strong>Normal Mode</strong>
+                <span>Standard rules &amp; full flow</span>
+              </button>
+              <button type="button" class="gk-mode-btn" data-mode="relaxed" role="radio" aria-checked="false">
+                <strong>Relaxed Mode</strong>
+                <span>Same rules · No time pressure</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="gk-field">
+            <div class="gk-field-row">
+              <span class="gk-field-label">Players &amp; Computer (Solo)</span>
+              <div class="gk-preset-group" role="group" aria-label="Quick player setup">
+                <button type="button" id="btn-preset-pvp" class="gk-preset-btn">Pass &amp; Play</button>
+                <button type="button" id="btn-preset-solo" class="gk-preset-btn">Solo vs Computer</button>
+              </div>
+            </div>
+            <div id="player-names-grid" class="gk-names-grid"></div>
+            <div id="ai-diff-row" class="gk-ai-diff-row" hidden>
+              <span class="gk-speed-label">Computer Difficulty</span>
+              <div class="gk-speed-group" role="radiogroup" aria-label="Computer difficulty">
+                <button type="button" class="gk-ai-diff-btn" data-ai-diff="easy" role="radio" aria-checked="false">Easy</button>
+                <button type="button" class="gk-ai-diff-btn" data-ai-diff="smart" role="radio" aria-checked="true">Smart</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="gk-setup-toggles">
+            <div class="gk-speed-row">
+              <span class="gk-speed-label">Sowing Speed</span>
+              <div class="gk-speed-group" role="radiogroup" aria-label="Animation speed">
+                <button type="button" class="gk-speed-btn" data-speed="slow" role="radio" aria-checked="true">Slow</button>
+                <button type="button" class="gk-speed-btn" data-speed="normal" role="radio" aria-checked="false">Normal</button>
+                <button type="button" class="gk-speed-btn" data-speed="fast" role="radio" aria-checked="false">Fast</button>
+              </div>
+            </div>
+            <label class="gk-toggle-row">
+              <input type="checkbox" id="opt-sound" checked>
+              <span>Sound Effects (seeds, chimes &amp; captures)</span>
+            </label>
+            <label class="gk-toggle-row">
+              <input type="checkbox" id="opt-reduce-anim">
+              <span>Reduce / Instant Animations</span>
+            </label>
+            <label class="gk-toggle-row">
+              <input type="checkbox" id="opt-arrows" checked>
+              <span>Show Sowing Direction Arrows</span>
+            </label>
+          </div>
+
+          <div class="gk-modal-footer">
+            <button type="button" id="btn-setup-rules" class="gk-btn gk-btn-secondary">How to Play</button>
+            <button type="submit" id="btn-start-game" class="gk-btn gk-btn-primary">Start New Game</button>
+          </div>
+          <div class="gk-modal-links">
+            <a href="../index.html" class="gk-text-link">&larr; Return to Main Menu</a>
+            <button type="button" id="btn-setup-reset" class="gk-text-link gk-text-danger" hidden>Clear Saved Game</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Rules / Help Modal -->
+    <div id="rules-modal" class="gpg-modal-backdrop gk-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="rules-title" hidden>
+      <div class="gpg-modal-sheet gk-modal-sheet gk-notebook-card gk-rules-sheet">
+        <div class="gk-binder-holes" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="gk-modal-header">
+          <div>
+            <span class="gk-kicker">Simple Rules · सोपे नियम</span>
+            <h2 id="rules-title" class="gk-modal-title">How to Play <span lang="mr">गायीचा खेळ</span></h2>
+          </div>
+          <button type="button" id="rules-close-btn" class="gk-close-btn" aria-label="Close rules">&times;</button>
+        </div>
+
+        <div class="gk-rules-body">
+          <div class="gk-rule-card">
+            <h3>1. Setup</h3>
+            <p>Each player (2–6 players) gets <strong>5 boxes</strong>, and every box starts with <strong>5 seeds</strong> (25 seeds per player). Total seeds stay constant throughout the game.</p>
+          </div>
+
+          <div class="gk-rule-card">
+            <h3>2. Relay Sowing (Pick Up &amp; Continue)</h3>
+            <p>On your turn, pick any <strong>non-empty box on your own side</strong>. Pick up ALL seeds and drop them <strong>1 by 1 clockwise</strong>. When the last seed drops, look at the <strong>next box</strong> clockwise:</p>
+            <p>If that next box is <strong>NOT empty</strong>, pick up ALL seeds from it and <strong>continue sowing again</strong>! Repeat until the next box IS empty. Sowing <strong>never stops</strong> mid-drop when a box hits 3.</p>
+          </div>
+
+          <div class="gk-rule-card gk-rule-accent">
+            <h3>3. Three-Piece Rule (<span lang="mr">गाय नियम</span>)</h3>
+            <p><strong>AFTER</strong> all relay sowing ends (the next box is empty), check <strong>every box of every player</strong>. Any box holding <strong>EXACTLY 3 seeds</strong> is collected and emptied. Each box's owner keeps those 3 seeds in their own score — including opponents!</p>
+          </div>
+
+          <div class="gk-rule-card gk-rule-bonus">
+            <h3>4. Empty-Box Collection</h3>
+            <p>When sowing ends and the <strong>next box is empty</strong>, look at the box immediately <strong>AFTER that empty box</strong>. If it has seeds, <strong>you (the active player)</strong> collect ALL of them and your turn ends! If that box is also empty, you collect zero and your turn ends.</p>
+          </div>
+
+          <div class="gk-rule-card">
+            <h3>5. Elimination, Unused Boxes &amp; Last Survivor</h3>
+            <p>If <strong>all 5 boxes</strong> of any player become empty, that player is <strong>eliminated (Out)</strong>: they are not allowed in future turns AND their 5 boxes are <strong>skipped and no longer used</strong> for the rest of the match.</p>
+            <p><strong>2 Players:</strong> if Player 1's boxes all become empty, Player 2 collects ALL remaining seeds and the game ends (and vice versa).</p>
+            <p><strong>3–6 Players:</strong> remaining players continue playing without the eliminated player's boxes. When only <strong>1 active player</strong> remains, that player collects ALL remaining seeds and the game ends! Highest total captured score wins (ties are shared).</p>
+          </div>
+
+          <div class="gk-rule-card">
+            <h3>6. Solo Play vs Computer</h3>
+            <p>Use <strong>Solo vs Computer</strong> in Setup (or toggle any player between <strong>Human</strong> and <strong>CPU</strong>) to play solo against 1 to 5 Computer opponents.</p>
+          </div>
+
+          <div class="gk-rule-card gk-rule-mr" lang="mr">
+            <h3>मराठीत थोडक्यात नियम</h3>
+            <p>प्रत्येक खेळाडूकडे ५ घरे आणि प्रत्येक घरात ५ मणी (एकूण २५). आपल्या भरलेल्या घरातील सर्व मणी उचलून घड्याळाच्या दिशेने एक-एक टाका. मणी टाकून झाल्यावर <strong>पुढचे सक्रिय घर भरलेले असल्यास</strong> त्यातील सर्व मणी उचलून पुन्हा टाकणे चालू ठेवा. <strong>पुढचे सक्रिय घर रिकामे असल्यावरच</strong> थांबा: मग ज्या सक्रिय घरात <strong>नेमके ३ मणी</strong> असतील ते त्या घराच्या मालकाला मिळतात, आणि त्या <strong>रिकाम्या घराच्या पुढच्या सक्रिय घरातील</strong> सर्व मणी चालू खेळाडूला मिळतात (डाव संपतो). ज्या खेळाडूची सर्व ५ घरे रिकामी होतील तो पुढील डावांतून बाद होतो व त्याची घरे पुढे वापरली जात नाहीत. शेवटी <strong>फक्त एकच खेळाडू</strong> शिल्लक राहिल्यास तो उरलेले सर्व मणी घेतो आणि खेळ संपतो!</p>
+          </div>
+        </div>
+
+        <div class="gk-modal-footer">
+          <button type="button" id="rules-ok-btn" class="gk-btn gk-btn-primary">Got It!</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over / Final Scoreboard Modal -->
+    <div id="gameover-modal" class="gpg-modal-backdrop gk-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="gameover-title" hidden>
+      <div class="gpg-modal-sheet gk-modal-sheet gk-notebook-card gk-gameover-sheet">
+        <div class="gk-binder-holes" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="gk-gameover-hero">
+          <span class="gk-trophy" aria-hidden="true">&#127942;</span>
+          <span id="gameover-kicker" class="gk-kicker">Game Complete</span>
+          <h2 id="gameover-title" class="gk-modal-title">Player 1 Wins!</h2>
+          <p id="gameover-sub" class="gk-gameover-sub">All seeds have been collected.</p>
+        </div>
+
+        <div id="final-scoreboard" class="gk-final-scoreboard"></div>
+
+        <div id="final-conservation" class="gk-final-conservation"></div>
+
+        <div class="gk-gameover-actions">
+          <button type="button" id="btn-play-again" class="gk-btn gk-btn-primary">Play Again</button>
+          <button type="button" id="btn-gameover-new" class="gk-btn gk-btn-secondary">New Game</button>
+          <button type="button" id="btn-gameover-players" class="gk-btn gk-btn-ghost">Change Players</button>
+          <a href="../index.html" class="gk-btn gk-btn-ghost">Main Menu</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Confirm Reset Modal -->
+    <div id="confirm-modal" class="gpg-modal-backdrop gk-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirm-title" hidden>
+      <div class="gpg-modal-sheet gk-modal-sheet gk-notebook-card gk-confirm-sheet">
+        <div class="gk-binder-holes" aria-hidden="true"><span></span></div>
+        <h2 id="confirm-title" class="gk-modal-title">Reset Current Game?</h2>
+        <p id="confirm-message" class="gk-confirm-msg">This will reset the board back to 5 pieces in every box with the same players.</p>
+        <div class="gk-modal-footer">
+          <button type="button" id="confirm-cancel-btn" class="gk-btn gk-btn-ghost">Cancel</button>
+          <button type="button" id="confirm-ok-btn" class="gk-btn gk-btn-accent">Reset Game</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Floating Toast Message -->
+    <div id="toast" class="gk-toast" role="status" aria-live="polite" hidden></div>
+  </div>
+
+  <script src="../shared/common.js"></script>
+  <script src="../shared/storage-manager.js"></script>
+  <script src="../shared/audio-manager.js"></script>
+  <script src="../shared/accessibility.js"></script>
+  <script src="./js/config.js"></script>
+  <script src="./js/game-logic.js"></script>
+  <script src="./js/ai.js"></script>
+  <script src="./js/storage.js"></script>
+  <script src="./js/audio.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

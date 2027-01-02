@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192" role="img" aria-label="Gaayicha Khel">
+  <defs>
+    <pattern id="gk-grid" width="16" height="16" patternUnits="userSpaceOnUse">
+      <path d="M 16 0 L 0 0 0 16" fill="none" stroke="#c8ddef" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="gk-wood" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#e59a4c"/>
+      <stop offset="55%" stop-color="#c96f28"/>
+      <stop offset="100%" stop-color="#9e4d18"/>
+    </linearGradient>
+    <linearGradient id="gk-pit" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#6c3413"/>
+      <stop offset="100%" stop-color="#8c471f"/>
+    </linearGradient>
+    <radialGradient id="gk-gold" cx="35%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#fff0a6"/>
+      <stop offset="60%" stop-color="#f2b705"/>
+      <stop offset="100%" stop-color="#b87d00"/>
+    </radialGradient>
+    <radialGradient id="gk-cowrie" cx="35%" cy="30%" r="65%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="70%" stop-color="#f5ead6"/>
+      <stop offset="100%" stop-color="#cfb896"/>
+    </radialGradient>
+    <radialGradient id="gk-seed-teal" cx="35%" cy="30%" r="65%">
+      <stop offset="0%" stop-color="#8ce8d5"/>
+      <stop offset="65%" stop-color="#1f9d88"/>
+      <stop offset="100%" stop-color="#0f5e52"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Graph paper card base -->
+  <rect x="6" y="6" width="180" height="180" rx="34" fill="#f4f8fc" stroke="#1d2b53" stroke-width="8"/>
+  <rect x="14" y="14" width="164" height="164" rx="27" fill="url(#gk-grid)"/>
+  <!-- Notebook red margin line -->
+  <line x1="34" y1="16" x2="34" y2="176" stroke="#f2b7b2" stroke-width="2.5"/>
+
+  <!-- Circular wooden seed-sowing board -->
+  <circle cx="96" cy="96" r="64" fill="url(#gk-wood)" stroke="#1d2b53" stroke-width="5.5"/>
+  <circle cx="96" cy="96" r="56" fill="none" stroke="rgba(255,245,220,0.45)" stroke-width="2" stroke-dasharray="5 5"/>
+
+  <!-- Inner center emblem -->
+  <circle cx="96" cy="96" r="21" fill="#fff6e3" stroke="#1d2b53" stroke-width="3.5"/>
+  <text x="96" y="103" text-anchor="middle" font-family="Nirmala UI, Kohinoor Devanagari, Noto Sans Devanagari, sans-serif" font-size="22" font-weight="900" fill="#c8431e">३</text>
+
+  <!-- 6 surrounding pits around the circular board -->
+  <!-- Top pit (highlighted 3-seed Gaay pit!) -->
+  <circle cx="96" cy="54" r="16" fill="url(#gk-pit)" stroke="#ffd86b" stroke-width="3.5"/>
+  <circle cx="91" cy="51" r="4.8" fill="url(#gk-gold)" stroke="#1d2b53" stroke-width="1.3"/>
+  <circle cx="101" cy="51" r="4.8" fill="url(#gk-gold)" stroke="#1d2b53" stroke-width="1.3"/>
+  <circle cx="96" cy="59" r="4.8" fill="url(#gk-gold)" stroke="#1d2b53" stroke-width="1.3"/>
+
+  <!-- Top-Right pit -->
+  <circle cx="132" cy="75" r="14.5" fill="url(#gk-pit)" stroke="#1d2b53" stroke-width="2.8"/>
+  <circle cx="128" cy="72" r="4.2" fill="url(#gk-cowrie)" stroke="#5c4632" stroke-width="1.1"/>
+  <circle cx="137" cy="73" r="4.2" fill="url(#gk-cowrie)" stroke="#5c4632" stroke-width="1.1"/>
+  <circle cx="132" cy="80" r="4.2" fill="url(#gk-seed-teal)" stroke="#1d2b53" stroke-width="1.1"/>
+
+  <!-- Bottom-Right pit -->
+  <circle cx="132" cy="117" r="14.5" fill="url(#gk-pit)" stroke="#1d2b53" stroke-width="2.8"/>
+  <circle cx="127" cy="114" r="4.2" fill="url(#gk-seed-teal)" stroke="#1d2b53" stroke-width="1.1"/>
+  <circle cx="137" cy="115" r="4.2" fill="url(#gk-gold)" stroke="#1d2b53" stroke-width="1.1"/>
+  <circle cx="129" cy="122" r="4.2" fill="url(#gk-cowrie)" stroke="#5c4632" stroke-width="1.1"/>
+  <circle cx="136" cy="122" r="4" fill="#d94f30" stroke="#1d2b53" stroke-width="1.1"/>
+
+  <!-- Bottom pit -->
+  <circle cx="96" cy="138" r="14.5" fill="url(#gk-pit)" stroke="#1d2b53" stroke-width="2.8"/>
+  <circle cx="91" cy="135" r="4.2" fill="#d94f30" stroke="#1d2b53" stroke-width="1.1"/>
+  <circle cx="101" cy="135" r="4.2" fill="url(#gk-cowrie)" stroke="#5c4632" stroke-width="1.1"/>
+  <circle cx="96" cy="143" r="4.2" fill="url(#gk-gold)" stroke="#1d2b53" stroke-width="1.1"/>
+
+  <!-- Bottom-Left pit -->
+  <circle cx="60" cy="117" r="14.5" fill="url(#gk-pit)" stroke="#1d2b53" stroke-width="2.8"/>
+  <circle cx="56" cy="114" r="4.2" fill="url(#gk-cowrie)" stroke="#5c4632" stroke-width="1.1"/>
+  <circle cx="65" cy="115" r="4.2" fill="#d94f30" stroke="#1d2b53" stroke-width="1.1"/>
+  <circle cx="60" cy="122" r="4.2" fill="url(#gk-seed-teal)" stroke="#1d2b53" stroke-width="1.1"/>
+
+  <!-- Top-Left pit -->
+  <circle cx="60" cy="75" r="14.5" fill="url(#gk-pit)" stroke="#1d2b53" stroke-width="2.8"/>
+  <circle cx="55" cy="73" r="4.2" fill="url(#gk-gold)" stroke="#1d2b53" stroke-width="1.1"/>
+  <circle cx="65" cy="73" r="4.2" fill="url(#gk-cowrie)" stroke="#5c4632" stroke-width="1.1"/>
+  <circle cx="57" cy="80" r="4.1" fill="#d94f30" stroke="#1d2b53" stroke-width="1.1"/>
+  <circle cx="64" cy="80" r="4.1" fill="url(#gk-gold)" stroke="#1d2b53" stroke-width="1.1"/>
+
+  <!-- Tiny sowing arrow badge -->
+  <circle cx="152" cy="40" r="14" fill="#c8431e" stroke="#1d2b53" stroke-width="3"/>
+  <text x="152" y="45" text-anchor="middle" font-family="Trebuchet MS, sans-serif" font-size="14" font-weight="900" fill="#fff">↻</text>
+</svg>
